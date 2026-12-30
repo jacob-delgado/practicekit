@@ -39,14 +39,17 @@ public final class MIDIListener {
         let created = MIDIInputPortCreateWithProtocol(
             client, "PracticeKit input" as CFString, ._1_0, &port
         ) { [weak self] events, source in
-            guard let presses = self?.reading.withLock({ Self.presses(in: events, reading: &$0) }),
-                !presses.isEmpty
-            else { return }
             // Each source was connected with its index (plus one) as its
             // reference, so a press says where it came from.
-            let index = source.map { Int(bitPattern: $0) - 1 }
+            let index = source.map { Int(bitPattern: $0) - 1 } ?? -1
+            guard
+                let presses = self?.reading.withLock({
+                    Self.presses(in: events, from: index, reading: &$0)
+                }),
+                !presses.isEmpty
+            else { return }
             Task { @MainActor in
-                if let self, let index, index >= 0, index < self.sourceNames.count {
+                if let self, index >= 0, index < self.sourceNames.count {
                     self.lastPress[self.sourceNames[index]] = .now
                 }
                 presses.forEach { self?.onPress($0) }
@@ -57,7 +60,10 @@ public final class MIDIListener {
         return true
     }
 
+    /// Listens to every source connected now, each by its index, which
+    /// may now name another source, so every controller starts up again.
     private func connectAll() {
+        reading.withLock { $0.releaseAll() }
         var names: [String] = []
         for index in 0..<MIDIGetNumberOfSources() {
             let source = MIDIGetSource(index)
@@ -72,10 +78,10 @@ public final class MIDIListener {
         sources.withLock { $0 = names }
     }
 
-    /// The presses in a list of MIDI 1.0 universal packets, read on from
-    /// `reading`.
+    /// The presses in a list of MIDI 1.0 universal packets from `source`,
+    /// read on from `reading`.
     nonisolated private static func presses(
-        in list: UnsafePointer<MIDIEventList>, reading: inout MIDIPresses
+        in list: UnsafePointer<MIDIEventList>, from source: Int, reading: inout MIDIPresses
     ) -> [MIDITrigger] {
         var presses: [MIDITrigger] = []
         for packet in list.unsafeSequence() {
@@ -83,7 +89,8 @@ public final class MIDIListener {
                 Array(raw.bindMemory(to: UInt32.self).prefix(Int(packet.pointee.wordCount)))
             }
             if let bytes = bytes(ofUniversalPacket: words),
-                let press = reading.press(in: bytes, at: seconds(of: packet.pointee.timeStamp))
+                let press = reading.press(
+                    in: bytes, from: source, at: seconds(of: packet.pointee.timeStamp))
             {
                 presses.append(press)
             }

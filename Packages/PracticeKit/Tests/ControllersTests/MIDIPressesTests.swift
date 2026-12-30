@@ -20,7 +20,7 @@ struct MIDIPressesTests {
         in messages: [(seconds: TimeInterval, bytes: [UInt8])]
     ) -> [MIDITrigger] {
         var reading = MIDIPresses()
-        return messages.compactMap { reading.press(in: $0.bytes, at: $0.seconds) }
+        return messages.compactMap { reading.press(in: $0.bytes, from: 1, at: $0.seconds) }
     }
 
     @Test func aPedalSweptDownAndUpIsOnePress() {
@@ -148,6 +148,58 @@ struct MIDIPressesTests {
                 MIDITrigger(kind: .controlChange, channel: 1, number: 65),
                 MIDITrigger(kind: .controlChange, channel: 2, number: 64),
             ])
+    }
+
+    @Test func eachSourceGoesDownOnItsOwn() {
+        // Arrange: a keyboard's half-damper (source 1) held part way, and
+        // a footswitch (source 2) sending the same controller
+        var reading = MIDIPresses()
+        _ = reading.press(in: [0xB0, 64, 100], from: 1, at: 0)
+
+        // Act: the footswitch pressed and let up, then the half-damper
+        // moved, still held
+        let presses = [
+            reading.press(in: [0xB0, 64, 127], from: 2, at: 1),
+            reading.press(in: [0xB0, 64, 0], from: 2, at: 1.1),
+            reading.press(in: [0xB0, 64, 101], from: 1, at: 2),
+        ]
+
+        // Assert
+        #expect(presses == [Self.sustain, nil, nil])
+    }
+
+    /// A pedal unplugged while down, or a wireless one that dropped out,
+    /// sends no "up" before it is back.
+    @Test func everyControllerIsUpOnceTheDevicesChange() {
+        // Arrange: down, and the devices changed
+        var reading = MIDIPresses()
+        _ = reading.press(in: [0xB0, 64, 127], from: 1, at: 0)
+        reading.releaseAll()
+
+        // Act: down again, at once
+        let press = reading.press(in: [0xB0, 64, 127], from: 1, at: 0.1)
+
+        // Assert
+        #expect(press == Self.sustain)
+    }
+
+    /// Reset All Controllers, which many devices send as they connect,
+    /// puts every controller of its source's channel up.
+    @Test(arguments: [(UInt8(0xB0), Optional(sustain)), (0xB1, nil)])
+    func resetAllControllersPutsItsChannelsControllersUp(
+        resetOn status: UInt8, then expected: MIDITrigger?
+    ) {
+        // Arrange: CC 64 down on channel 1, then a reset on `status`'s
+        var reading = MIDIPresses()
+        _ = reading.press(in: [0xB0, 64, 127], from: 1, at: 0)
+        let reset = reading.press(in: [status, 121, 0], from: 1, at: 0.05)
+
+        // Act: down again, at once
+        let press = reading.press(in: [0xB0, 64, 127], from: 1, at: 0.1)
+
+        // Assert
+        #expect(reset == nil, "the reset no press")
+        #expect(press == expected)
     }
 
     @Test func notesAndProgramChangesArePresses() {
