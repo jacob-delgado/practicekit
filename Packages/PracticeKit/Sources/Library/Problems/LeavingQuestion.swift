@@ -7,8 +7,9 @@ import PracticeVocabulary
 /// as things are, then, once leaving has ended what it ends (a session
 /// under way, a take being recorded), again should that have lost more.
 /// What can be lost: saves that failed, a take still being saved, takes
-/// whose rows wait for the journal, replies this Mac couldn't keep, songs
-/// still importing or waiting to, and an export making mixes.
+/// whose rows wait for the journal or for their songs in the Trash,
+/// replies this Mac couldn't keep, songs still importing or waiting to,
+/// and an export making mixes.
 public struct LeavingQuestion: Equatable, Sendable {
     /// Quitting, or choosing another library.
     public typealias Leaving = LibraryProblems.Leaving
@@ -28,6 +29,10 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// ID, each with the title of the song it was recorded along with:
     /// quitting loses their rows.
     public var takesWaiting: [UUID: String]
+    /// The takes whose rows wait for their songs to come back from the
+    /// Trash while the app runs, by take ID, each with the title of its
+    /// song: quitting loses their rows.
+    public var takesWaitingForSongs: [UUID: String]
     /// What each review window would lose of its reply, which this Mac
     /// couldn't keep and Try Again may, known by the report it answers.
     public var replies: [Lost]
@@ -50,7 +55,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// ending what is `goingOn`, in `phase`.
     public init(
         _ leaving: Leaving, notSaved: Lost? = nil,
-        takesSaving: Set<UUID> = [], takesWaiting: [UUID: String] = [:], replies: [Lost] = [],
+        takesSaving: Set<UUID> = [], takesWaiting: [UUID: String] = [:],
+        takesWaitingForSongs: [UUID: String] = [:], replies: [Lost] = [],
         songsImporting: [String] = [],
         songsWaiting: [String] = [], export: Export? = nil, goingOn: [String] = [],
         everythingElseIsSaved: Bool, phase: Phase = .beforeEnding
@@ -60,6 +66,7 @@ public struct LeavingQuestion: Equatable, Sendable {
         self.notSaved = notSaved
         self.takesSaving = takesSaving
         self.takesWaiting = takesWaiting
+        self.takesWaitingForSongs = takesWaitingForSongs
         self.replies = replies
         self.songsImporting = songsImporting
         self.songsWaiting = songsWaiting
@@ -157,7 +164,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     private var known: Set<Known> {
         let lost = (notSaved.map { [$0] } ?? []) + repliesLost
         var known = Set(
-            (lost.flatMap(\.ids) + takesSaving + takesWaitingLost.keys).map(Known.lost))
+            (lost.flatMap(\.ids) + takesSaving + takesWaitingLost.keys
+                + takesInTheTrashLost.keys).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
         if exportCutShort { known.insert(.export) }
         return known
@@ -248,6 +256,14 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// notice, with Show in Finder.
     private var takesWaitingLost: [UUID: String] { leaving == .quitting ? takesWaiting : [:] }
 
+    /// The takes waiting for their songs in the Trash whose rows quitting
+    /// loses. Choosing another library asks about none: their rows wait
+    /// on while the app runs, and this library chosen again, a song put
+    /// back lists them.
+    private var takesInTheTrashLost: [UUID: String] {
+        leaving == .quitting ? takesWaitingForSongs : [:]
+    }
+
     /// One thing leaving would lose: its title, said when it comes first,
     /// what follows that, the whole of it, said after another's title, and
     /// what staying does about it, when it comes first.
@@ -283,6 +299,7 @@ public struct LeavingQuestion: Equatable, Sendable {
             losses.append(Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)"))
         }
         if !takesWaitingLost.isEmpty { losses.append(takesUnlisted) }
+        if !takesInTheTrashLost.isEmpty { losses.append(takesInTheTrash) }
         if !repliesLost.isEmpty {
             let title =
                 repliesLost.count == 1
@@ -319,11 +336,7 @@ public struct LeavingQuestion: Equatable, Sendable {
             ? "A take isn't in your practice history yet"
             : "\(count.prefix(1).uppercased() + count.dropFirst()) takes aren't in your "
                 + "practice history yet"
-        var songs: [String] = []
-        for song in takesWaitingLost.values.sorted() where !songs.contains(song) {
-            songs.append(song)
-        }
-        let along = "recorded along with \(songs.formatted(.list(type: .and)))"
+        let along = "recorded along with \(Self.songs(of: takesWaitingLost))"
         let leaves =
             one
             ? "the take \(along) leaves PracticeKit for good: its recording stays in the song's "
@@ -407,6 +420,45 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// `phrase` begun with a capital: "Your practice session".
     private static func capitalized(_ phrase: String) -> String {
         phrase.prefix(1).uppercased() + phrase.dropFirst()
+    }
+}
+
+/// The takes waiting for their songs in the Trash, as the question says
+/// them.
+extension LeavingQuestion {
+    /// The takes whose rows wait for their songs to come back from the
+    /// Trash, which quitting loses for good, their recordings in their
+    /// songs' folders there: only the songs put back first list them, and
+    /// staying, the default, leaves time to.
+    private var takesInTheTrash: Loss {
+        let one = takesInTheTrashLost.count == 1
+        let count = takesInTheTrashLost.count.spelledOut
+        let title =
+            one
+            ? "A take waits for its song in the Trash"
+            : "\(count.prefix(1).uppercased() + count.dropFirst()) takes wait for their songs "
+                + "in the Trash"
+        let songs = Self.songs(of: takesInTheTrashLost)
+        let leaves =
+            one
+            ? "the take recorded along with \(songs) leaves PracticeKit for good: its recording "
+                + "stays in the song's folder, in the Trash"
+            : "the takes recorded along with \(songs) leave PracticeKit for good: their "
+                + "recordings stay in their songs' folders, in the Trash"
+        let lost =
+            "\(leaving.ifNow), \(leaves), but can't be listed again. Put \(songs) back from the "
+            + "sidebar's Trash first, and \(one ? "it's" : "they're") listed."
+        return Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)")
+    }
+
+    /// The titles of the songs `takes` were recorded along with, each
+    /// once, in order, as a list: "Harbor Road and Night Drive".
+    private static func songs(of takes: [UUID: String]) -> String {
+        var songs: [String] = []
+        for song in takes.values.sorted() where !songs.contains(song) {
+            songs.append(song)
+        }
+        return songs.formatted(.list(type: .and))
     }
 }
 

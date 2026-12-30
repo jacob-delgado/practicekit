@@ -201,10 +201,11 @@ struct TakeRowsTests {
         // Act
         let outcome = rows.save(take)
 
-        // Assert
+        // Assert: waiting for its song, not for a journal
         #expect(outcome == .songGone)
         #expect(sounds.deleted.isEmpty)
         #expect(rows.waiting.isEmpty)
+        #expect(rows.waitingForSongs == [take])
     }
 
     /// A take saved as its song went to the Trash is listed once the
@@ -224,8 +225,9 @@ struct TakeRowsTests {
         // Act
         try journal.putBack(songA)
 
-        // Assert
+        // Assert: listed, no longer waiting
         #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+        #expect(rows.waitingForSongs.isEmpty)
     }
 
     /// A song dragged back from the Trash in Finder is found by the next

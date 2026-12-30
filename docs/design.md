@@ -951,7 +951,14 @@ Two strips stay visible on every screen, and the bar holds the click:
   the sidebar's Trash, before you quit.", *Put Back*, the default, which
   puts the song back, and *Cancel*), and listed once the song is back
   while PracticeKit runs: put back, or dragged back in Finder and found
-  by the library's next read. Removing
+  by the library's next read. Quit asks about one still waiting, as
+  quitting loses its row ("A take waits for its song in the Trash", "If
+  you quit now, the take recorded along with Harbor Road leaves
+  PracticeKit for good: its recording stays in the song's folder, in
+  the Trash, but can't be listed again. Put Harbor Road back from the
+  sidebar's Trash first, and it's listed.", *Cancel*, the default, and
+  *Quit Anyway*; "Two takes…" for more); choosing another library
+  doesn't, as the take waits on while the app runs. Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
   setup of each song, settings, rigs, pedals and 12 recorded takes are
