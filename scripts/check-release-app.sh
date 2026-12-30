@@ -82,11 +82,6 @@ readonly lame_notice='(&copy;|©) ?[0-9]{4}(&ndash;|–|-)[0-9]{4}[^<]* the LAME
 
 problems=0
 compared=0
-components=""
-if [[ -s "${resources}/Licenses/NOTICE" ]]; then
-  components="$(notice_components "${resources}/Licenses/NOTICE")"
-fi
-readonly components
 
 # refuse prints why the app fails, and counts it.
 #   refuse <reason>
@@ -94,6 +89,18 @@ refuse() {
   echo "check-release-app: $1" >&2
   problems=$((problems + 1))
 }
+
+# The checks that compare what the app ships with the NOTICE's
+# components pass on none, so a NOTICE whose components can't be read is
+# refused here, once.
+components=""
+if [[ -s "${resources}/Licenses/NOTICE" ]]; then
+  components="$(notice_components "${resources}/Licenses/NOTICE")"
+  if [[ -z "${components}" ]]; then
+    refuse "the NOTICE in Contents/Resources/Licenses holds text but no component notice_components can read ('- <name> <version>'), so the frameworks, binary targets and package checkouts the app ships were compared with nothing"
+  fi
+fi
+readonly components
 
 # check_lame_is_its_own_library refuses an app whose LAME isn't the
 # framework its executable loads.
