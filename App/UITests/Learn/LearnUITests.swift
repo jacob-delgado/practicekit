@@ -232,16 +232,20 @@ final class LearnUITests: UITestCase {
             "lesson 3's button")
         try app.auditAccessibility()
 
-        // Act: the relative minor's lesson
-        app.buttons["6. Every major key has a relative minor"].click()
+        // Act: the relative minor's lesson, scrolled into sight first
+        let relativeMinor = app.buttons["6. Every major key has a relative minor"]
+        ColdRunUITests.scroll(app.scrollViews["Detail"], toShow: relativeMinor)
+        relativeMinor.click()
 
         // Assert: its button, the same notes over G, then over E
         XCTAssertTrue(
             app.buttons["Hear G Major’s Notes over G, Then over E"].appears(within: 5),
             "the relative minor lesson's button")
 
-        // Act: the chapter's last lesson
-        app.buttons["9. Find a song’s key"].click()
+        // Act: the chapter's last lesson, scrolled into sight first
+        let songsKey = app.buttons["9. Find a song’s key"]
+        ColdRunUITests.scroll(app.scrollViews["Detail"], toShow: songsKey)
+        songsKey.click()
 
         // Assert: its task, on the person's own songs
         let rests = "the chord it rests on"
