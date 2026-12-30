@@ -30,6 +30,13 @@ if (($# > 1)); then
   usage
   exit 2
 fi
+# jq runs the jq JQ names, or the first on PATH: the release names
+# macOS's own, so no tool from outside the runner's system reads what the
+# app ships.
+jq() {
+  command "${JQ:-jq}" "$@"
+}
+
 readonly dmg="${1:-}"
 if [[ -n "${dmg}" && ! -f "${dmg}" ]]; then
   echo "check-sbom: no disk image at ${dmg}" >&2
@@ -95,6 +102,7 @@ readonly program='
 
 sbom="$(cat)"
 readonly sbom
+# shellcheck disable=SC2310 # jq passes on jq's own status
 if ! problems="$(jq -r --arg dmg "${dmg_sum}" "${program}" <<<"${sbom}")"; then
   echo "check-sbom: the SBOM isn't JSON jq can read" >&2
   exit 1

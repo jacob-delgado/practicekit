@@ -129,12 +129,15 @@ jobs:
       # What the app ships, with licenses, as SPDX: made from the NOTICE
       # inside the app, which the gates above and CI hold to the sources
       # and the app, the package pins, the frameworks' binaries and the
-      # disk image (scripts/release/make-sbom.sh), with macOS's own jq.
-      # just build-release makes one from every pull request's app.
+      # disk image (scripts/release/make-sbom.sh), and checked
+      # (check-sbom.sh), with macOS's own jq, which JQ names: the runner's
+      # PATH may put another first. just build-release makes one from
+      # every pull request's app.
       - name: Make the SBOM
         env:
           TAG: ${{ github.ref_name }}
           REPOSITORY: ${{ github.repository }}
+          JQ: /usr/bin/jq
         run: |
           set -euo pipefail
           version="${TAG#v}"
