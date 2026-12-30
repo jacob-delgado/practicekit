@@ -2321,8 +2321,11 @@ suggestion the user takes is recorded.
   a ring, its shape saying it as well as its color, the key under the
   board the same, the orange darker in the light appearance, where the
   system's measured 2.1:1 against the board; draws a faded note as a pale
-  dot outlined in the secondary label color (7:1 against the board in
-  both appearances), where a pale fill alone fell under 2:1 and an
+  dot outlined in the secondary label color (3.7:1 against the board
+  light and 5.1:1 dark at its darkest pixel, 3.4:1 and 4.4:1 where it
+  meets the fill, measured on the renders: little room over the 3:1 a
+  mark needs, so no thinner or fainter line), where a pale fill alone
+  fell under 2:1 and an
   accent outline depended on the Mac's accent color; a home note's
   faded dot keeps its orange edge; draws an open string's ring, and a
   barre's edge, in the label color for the same reason; draws a filled
