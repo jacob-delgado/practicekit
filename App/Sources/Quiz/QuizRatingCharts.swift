@@ -103,10 +103,12 @@ private struct TopicRatingChart: View {
                 )
                 .lineStyle(StrokeStyle(lineWidth: 2))
                 .interpolationMethod(.monotone)
+                .foregroundStyle(.chartSeries)
                 PointMark(
                     x: .value("Day", point.day, unit: .day), y: .value("Rating", point.rating)
                 )
                 .symbolSize(30)
+                .foregroundStyle(.chartSeries)
             }
         }
         .chartYScale(domain: domain)

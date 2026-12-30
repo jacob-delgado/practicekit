@@ -139,6 +139,7 @@ private struct LastThirtyDays: View {
                         .annotation(position: .top) { Text("Stopped").font(.caption) }
                 } else {
                     BarMark(x: .value("Day", day.day, unit: .day), y: .value("Score", day.score))
+                        .foregroundStyle(.chartSeries)
                 }
             }
             .chartYScale(domain: 0...10)
@@ -160,7 +161,9 @@ private struct LastThirtyDays: View {
             Chart(days, id: \.day) { day in
                 BarMark(
                     x: .value("Day", day.day, unit: .day),
-                    y: .value("Minutes", day.seconds / 60))
+                    y: .value("Minutes", day.seconds / 60)
+                )
+                .foregroundStyle(.chartSeries)
             }
             .chartYAxisLabel("Minutes")
         } values: {
@@ -177,6 +180,7 @@ private struct LastThirtyDays: View {
         ChartCard(title: "Points") {
             Chart(days, id: \.day) { day in
                 BarMark(x: .value("Day", day.day, unit: .day), y: .value("Points", day.points))
+                    .foregroundStyle(.chartSeries)
             }
             .chartYScale(domain: 0...Double(max(days.map(\.points).max() ?? 1, 1)))
         } values: {
