@@ -91,8 +91,9 @@ extension MixSettings {
 }
 
 extension StemSettings {
-    /// The fader as the mixer shows it, in whole percent.
-    fileprivate var percentShown: Int { Int((volume * 100).rounded()) }
+    /// The fader as the mixer shows it, in whole percent, which the floor
+    /// a run's band needs is read in.
+    public var percentShown: Int { Int((volume * 100).rounded()) }
 
     /// Whether the fader reads under ``MixSettings/leastPercentHeard``:
     /// at 0, or up only a little.

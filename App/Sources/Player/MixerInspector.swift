@@ -148,7 +148,7 @@ private struct StemStrip: View {
     }
 
     private var level: String {
-        settings.volume == 0 ? "Off" : "\(Int((settings.volume * 100).rounded()))%"
+        settings.volume == 0 ? "Off" : "\(settings.percentShown)%"
     }
 }
 
