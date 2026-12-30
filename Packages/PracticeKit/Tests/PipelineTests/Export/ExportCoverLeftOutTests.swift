@@ -72,6 +72,27 @@ struct ExportCoverLeftOutTests {
         #expect(made.coverLeftOut == .notAPicture)
     }
 
+    /// A cover of more pixels than a camera's photo, in a few kilobytes,
+    /// as one made to exhaust memory as it's read would be, is refused
+    /// before it is read whole, as a picture chosen is: left out of the
+    /// mixes, and said.
+    @Test func aCoverOfAbsurdlyManyPixelsIsLeftOut() async throws {
+        // Arrange: 12,000 pixels square, 144 million
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Fixture.song(
+            withCover: try PNGBytes.black(side: 12_000), in: workspace)
+
+        // Act
+        let made = try await SongExporter(
+            options: Fixture.options(.mp3), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(try await Fixture.cover(in: made.files) == nil)
+        #expect(made.coverLeftOut == .notAPicture)
+    }
+
     /// Mixes renamed for the song's tempo now, never made again, are
     /// retagged: their cover is left out the same, and said the same.
     @Test(arguments: [(AudioFileFormat.mp3, true), (.aac, true), (.flac, false)])

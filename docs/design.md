@@ -358,8 +358,9 @@ that fits rather than fills would otherwise letterbox it in every mix.
 It is always made anew, never kept as the file has it: a file can
 carry what no tag shows (a place, a comment, bytes after the picture),
 which every mix would carry to whoever it is shared with. A picture of
-more than 120 million pixels is refused unread (`CoverArt.cover`). It is
-written in the song's turn, as an import writes a cover, after any
+more than 120 million pixels is refused unread (`CoverArt.cover`), as
+every cover read for a mix or the sidebar is (`CoverArt.mostPixels`). It
+is written in the song's turn, as an import writes a cover, after any
 cover asked before it, and every window reads the library again, so
 the sidebar, the player and the pickers show it; VoiceOver hears
 "Artwork changed". A second *Choose Artwork…* waits, dimmed, until the
