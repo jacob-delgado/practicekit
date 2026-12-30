@@ -266,7 +266,9 @@ private struct NoteRollCanvas: View {
     /// The height a name in the gutter needs.
     private static let nameHeight: CGFloat = 11
 
-    /// Each note in view a bar, full while it sounds.
+    /// Each note in view a bar in the tint, full while it sounds, and
+    /// edged in the label color: the person picks the accent, and a faint
+    /// yellow note all but vanished on the roll.
     private func drawNotes(in context: inout GraphicsContext, layout: RollLayout) {
         let position = model.positionSeconds
         let window = layout.window
@@ -280,9 +282,9 @@ private struct NoteRollCanvas: View {
                 height: max(layout.rowHeight - 2, 2))
             let sounding = note.start <= position && position < note.end
             let opacity = sounding ? 1 : 0.35 + 0.5 * Double(note.strength)
-            context.fill(
-                Path(roundedRect: rect, cornerRadius: 2),
-                with: .color(.accentColor.opacity(opacity)))
+            let bar = Path(roundedRect: rect, cornerRadius: 2)
+            context.fill(bar, with: .style(.tint.opacity(opacity)))
+            context.edgeInLabelColor(bar)
         }
     }
 
@@ -321,6 +323,16 @@ private struct RollLayout {
     return NotesPanel(model: model)
         .frame(width: 720)
         .padding()
+}
+
+#Preview("The guitar's notes, a yellow accent") {
+    let model = PlayerModel.preview()
+    model.noteRolls[.other] = PlayerModel.previewNoteRoll
+    model.beatTimes = PlayerModel.previewBeats
+    return NotesPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .tint(.yellow)
 }
 
 #Preview("Finding notes") {
