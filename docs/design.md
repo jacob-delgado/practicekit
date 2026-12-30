@@ -4086,7 +4086,7 @@ suggestion the user takes is recorded.
   then export again."); artwork chosen as the export runs that isn't a
   picture is said so too, the mixes keeping the artwork they were made
   with, and a mix made then that couldn't take artwork chosen meanwhile
-  is dated as the artwork, so the next export gives it;
+  is dated before the artwork, so the next export gives it;
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so

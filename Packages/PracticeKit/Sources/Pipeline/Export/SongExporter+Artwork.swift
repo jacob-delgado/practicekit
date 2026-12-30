@@ -38,7 +38,7 @@ extension SongExporter {
     /// retagged keeps the artwork it had, to say, and the next export
     /// tries it again: one made before the artwork is still older than
     /// it, and ``artworkChanged(since:on:)`` dates one this export made
-    /// as the artwork. Stopped, it returns those given it so far.
+    /// before the artwork. Stopped, it returns those given it so far.
     func giveArtwork(
         _ tags: MixTags, to mixes: [(variant: ExportVariant, file: URL)]
     ) async -> ArtworkGiven {
@@ -62,7 +62,7 @@ extension SongExporter {
     /// meanwhile: to `made`, the mixes this export made or renamed with
     /// the artwork it read first, even once the export is stopped; and
     /// to those made before, now older than the artwork. A mix made
-    /// then that can't take it is dated as the artwork, so the next
+    /// then that can't take it is dated before the artwork, so the next
     /// export gives it as it gives one made before. None where it didn't
     /// change; where it can't go in a mix, why, to say. Those this export
     /// made count as made, so only one it couldn't give the artwork is
@@ -88,20 +88,25 @@ extension SongExporter {
                     of: made.count + earlier.count, as: options.format))
         }
         let again = await Task { await giveArtwork(tags, to: made) }.value
-        Self.date(again.notPut, as: now.coverArt?.written)
+        Self.date(again.notPut, before: now.coverArt?.written)
         var artwork = await giveArtwork(tags, to: earlier)
         artwork.notPut += again.notPut
         return artwork
     }
 
-    /// Dates each of `mixes` `written`, when the artwork they couldn't
-    /// take was, so the next export finds them made before it.
-    private static func date(_ mixes: [URL], as written: Date?) {
+    /// Dates each of `mixes` two seconds before `written`, when the
+    /// artwork they couldn't take was, so the next export finds them made
+    /// before it. Never at `written` itself: a date set reads back
+    /// rounded to the disk's precision, later than it about half the
+    /// time (2026-12-30, 98 of 200 on APFS), and a disk that keeps times
+    /// to two seconds rounds by as much.
+    private static func date(_ mixes: [URL], before written: Date?) {
         guard let written else { return }
+        let before = written.addingTimeInterval(-2)
         for mix in mixes {
             do {
                 try FileManager.default.setAttributes(
-                    [.modificationDate: written], ofItemAtPath: mix.path(percentEncoded: false))
+                    [.modificationDate: before], ofItemAtPath: mix.path(percentEncoded: false))
             } catch {
                 // Newer than the artwork, it is passed over by the next
                 // export, as it is now: the end names it all the same.
