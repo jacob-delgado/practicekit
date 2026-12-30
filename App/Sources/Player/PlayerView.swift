@@ -455,11 +455,17 @@ extension PlayerView {
     /// does.
     fileprivate var showsMixer: Binding<Bool> { ownersMixer ?? $showsOwnMixer }
 
-    /// The mixer, never beside a song that can't play.
+    /// The mixer, never beside a song that can't play. Only a change the
+    /// person makes is kept: the inspector closing as the song can't
+    /// play, or as its owner shows none, says so back, and the mixer kept
+    /// open would close for every song after.
     fileprivate var mixerShown: Binding<Bool> {
         Binding(
             get: { showsMixer.wrappedValue && !model.cannotPlay },
-            set: { showsMixer.wrappedValue = $0 })
+            set: { shown in
+                guard shown != (showsMixer.wrappedValue && !model.cannotPlay) else { return }
+                showsMixer.wrappedValue = shown
+            })
     }
 }
 

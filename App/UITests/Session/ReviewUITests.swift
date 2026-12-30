@@ -262,6 +262,48 @@ final class ReviewUITests: UITestCase {
         XCTAssertTrue(app.buttons["Stopped"].disappears(within: 5), "the question answered")
     }
 
+    /// The mixer a session keeps open from step to step shows none for a
+    /// song its player can't open, and shows again on a step that can:
+    /// the only check that a player whose song can't play closes only the
+    /// mixer it keeps itself, never its session's (`PlayerView`).
+    @MainActor
+    func testTheSessionsMixerStaysOpenPastASongThatCantPlay() throws {
+        // Arrange: a session on Song A, then the review of a song whose
+        // separated tracks can't be read; the mixer open on Song A's step
+        let reviewed = "Song B Unreadable"
+        let app = FixtureLibrary(songs: ["Song A", reviewed], reviewStopped: reviewed).launch()
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
+        let songAsStep = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Step 3 of 5' OR value BEGINSWITH 'Step 3 of 5'")
+        ).firstMatch
+        for _ in 0..<4 where !songAsStep.appears(within: 1) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(songAsStep.exists, "on Song A's last step")
+        let show = app.buttons["Show Mixer"]
+        XCTAssertTrue(show.appears(within: 10))
+        show.click()
+        let noGuitar = app.switches["No guitar"]
+        XCTAssertTrue(noGuitar.appears(within: 5), "the mixer open")
+
+        // Act: on to the review
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert: no mixer for a song that can't play
+        XCTAssertTrue(
+            app.staticTexts["Can't Play “\(reviewed)”"].appears(within: 10), "it can't play")
+        XCTAssertTrue(noGuitar.disappears(within: 5), "no mixer for it")
+
+        // Act: back to Song A's step
+        app.typeKey(.leftArrow, modifierFlags: .command)
+
+        // Assert: the session's mixer still open
+        XCTAssertTrue(noGuitar.appears(within: 10), "the mixer open on Song A's step")
+    }
+
     @MainActor
     func testALearnedSongStoppedAgainIsOfferedBackToWorkingOn() throws {
         // Arrange
