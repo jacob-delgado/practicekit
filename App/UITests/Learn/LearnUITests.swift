@@ -110,6 +110,17 @@ final class LearnUITests: UITestCase {
         // Assert: G♭ major, its IV written C♭, not B
         XCTAssertTrue(app.buttons["4: C flat major"].appears(within: 5))
         XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
+
+        // Act: C♭ major, its IV on the circle
+        app.buttons["C flat major, also written B major"].click()
+
+        // Assert: the circle writes C♭ major's ii D♭m, where C♯m sits, and
+        // VoiceOver names the key that button chooses, its spelling after
+        let cSharpMinor = app.buttons["C sharp minor, relative of E major"]
+        XCTAssertTrue(cSharpMinor.appears(within: 5), "the key the button chooses")
+        XCTAssertTrue(
+            (cSharpMinor.value as? String)?.contains("written D flat minor") ?? false,
+            "the chord row's spelling in its value")
     }
 
     /// Along the way, the window is titled for the screen it shows, its
