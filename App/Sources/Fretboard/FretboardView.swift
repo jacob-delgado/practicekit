@@ -222,6 +222,14 @@ struct FretboardView: View {
         }
     }
 
+    /// A label-color line just inside `shape`'s edge, so an accent dot or
+    /// barre holds against the board whatever accent the person chose.
+    static func edge(_ shape: Path, in context: GraphicsContext) {
+        var inside = context
+        inside.clip(to: shape)
+        inside.stroke(shape, with: .color(.primary), lineWidth: 2)
+    }
+
     /// The dashed ring round the finger that lifts, on the board's own
     /// background, which the string stops at.
     private func drawLiftingRing(
@@ -251,10 +259,10 @@ struct FretboardView: View {
         let isLifted = lifted.contains(place)
         let color: Color = note.isRoot ? Self.home : isMarked ? .purple : .accentColor
         // The accent is the person's, and yellow measures about 1.3:1 on
-        // the board, so where an accent mark has no fill or label to say
-        // it, its outline is in the label color: a faded dot's in the
-        // secondary one, which keeps it faded beside the dots played, and
-        // a played open string's ring in the primary one.
+        // the board, so an accent mark is outlined in the label color: a
+        // faded dot in the secondary one, which keeps it faded beside the
+        // dots played, and a played dot, an open string's ring and a
+        // lifting finger's dashed ring in the primary one.
         let isAccent = !note.isRoot && !isMarked
         // The note that makes the mode is a diamond, so its shape says it as
         // well as its color.
@@ -276,12 +284,15 @@ struct FretboardView: View {
                 shape, with: isAccent ? .color(.secondary) : .color(color), lineWidth: 1)
         } else if note.fret == 0 {
             context.stroke(shape, with: isAccent ? .color(.primary) : .color(color), lineWidth: 2)
-        } else if isLifted {
-            // Down like the rest, as the exercise starts.
-            drawLiftingRing(around: center, radius: radius, color: color, in: &context)
-            context.fill(shape, with: .color(color))
         } else {
+            if isLifted {
+                // Down like the rest, as the exercise starts.
+                drawLiftingRing(
+                    around: center, radius: radius, color: isAccent ? .primary : color,
+                    in: &context)
+            }
             context.fill(shape, with: .color(color))
+            if isAccent { Self.edge(shape, in: context) }
         }
         // Home is ringed, so its shape says it as well as its color.
         if note.isRoot {
@@ -341,12 +352,11 @@ extension FretboardView {
         let bar = CGRect(
             x: low.x - radius, y: high.y - radius, width: radius * 2,
             height: low.y - high.y + radius * 2)
-        context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
+        let shape = Path(roundedRect: bar, cornerRadius: radius)
+        context.fill(shape, with: .color(.accentColor))
         // Edged in the label color, so the strings it lies across show
         // whatever accent the person chose (``drawNote``).
-        context.stroke(
-            Path(roundedRect: bar.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius - 0.5),
-            with: .color(.primary), lineWidth: 1)
+        Self.edge(shape, in: context)
         context.draw(
             Text("\(barre.finger)")
                 .font(

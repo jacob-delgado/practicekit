@@ -131,6 +131,7 @@ struct FretboardKey: View {
         case .home: HomeMark(isFaded: false)
         case .finger:
             Circle().fill(Color.accentColor)
+                .overlay { AccentEdge() }
                 .overlay {
                     Text("1").font(.system(size: FretboardLayout.smallestLabel, weight: .semibold))
                         .foregroundStyle(DotInkStyle(fill: .accentColor))
@@ -138,17 +139,19 @@ struct FretboardKey: View {
         case .lifted:
             // A finger's dot in its dashed ring, as much smaller as the
             // board draws it.
-            Circle().strokeBorder(
-                Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])
-            )
-            .overlay {
-                Circle().fill(Color.accentColor)
-                    .frame(
-                        width: 14 / FretboardLayout.homeRing, height: 14 / FretboardLayout.homeRing)
-            }
+            Circle().strokeBorder(.primary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                .overlay {
+                    Circle().fill(Color.accentColor)
+                        .overlay { AccentEdge() }
+                        .frame(
+                            width: 14 / FretboardLayout.homeRing,
+                            height: 14 / FretboardLayout.homeRing)
+                }
         case .diamond: Diamond().fill(.purple)
-        case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
-        case .lit: Circle().fill(Color.accentColor)
+        case .added:
+            RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
+                .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.primary, lineWidth: 1) }
+        case .lit: Circle().fill(Color.accentColor).overlay { AccentEdge() }
         case .blank: BlankFret()
         case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
         case .openString: Circle().strokeBorder(.primary, lineWidth: 2)
@@ -158,6 +161,13 @@ struct FretboardKey: View {
 
     private func swatch(_ shape: some View) -> some View {
         shape.frame(width: 14, height: 14)
+    }
+}
+
+/// A played dot's edge as the board draws it, in the label color.
+private struct AccentEdge: View {
+    var body: some View {
+        Circle().strokeBorder(.primary, lineWidth: 1)
     }
 }
 

@@ -286,9 +286,12 @@ private struct MajorScaleStepsFigure: View {
                 height: Self.radius * 2))
         if note.fret == 0 {
             context.fill(dot, with: .style(.background))
-            context.stroke(dot, with: .color(color), lineWidth: 2)
+            context.stroke(dot, with: .color(isHome ? color : .primary), lineWidth: 2)
         } else {
             context.fill(dot, with: .color(color))
+            // Edged in the label color, as the neck's are, whatever the
+            // accent the person chose.
+            if !isHome { FretboardView.edge(dot, in: context) }
         }
         context.draw(
             Text("\(note.number)").font(
