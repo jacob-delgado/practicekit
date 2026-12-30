@@ -2,14 +2,20 @@ import PracticeVocabulary
 
 /// The presses in what a pedal or controller sends, read a message at a
 /// time: a note on with a velocity, a program change, or a controller's
-/// value crossing its middle, 64, on the way up. A half-damper or an
-/// expression pedal sends many values at 64 and above in one press, and
-/// a value going back under 64 is the switch coming up, so a controller
+/// value reaching its middle, 64, while it is up. A half-damper or an
+/// expression pedal sends many values in one press, and one rested near
+/// its middle wavers across 64, so a controller comes up again only once
+/// its value falls to 40 or below, far enough that wavering can't, and
 /// counts as pressed again only once it has come up, each controller on
 /// each channel on its own.
 public struct MIDIPresses: Sendable {
-    /// The controllers at 64 or above, as their last values left them.
+    /// The controllers down, as their last values left them.
     private var down: Set<MIDITrigger> = []
+
+    /// The value a controller is pressed at, from up.
+    private static let pressedAt: UInt8 = 64
+    /// The value a controller comes up at, from down.
+    private static let releasedAt: UInt8 = 40
 
     /// Nothing read yet: every controller up.
     public init() {}
@@ -24,10 +30,9 @@ public struct MIDIPresses: Sendable {
             return MIDITrigger(kind: .note, channel: channel, number: number)
         case 0xB0 where bytes.count >= 3:
             let controller = MIDITrigger(kind: .controlChange, channel: channel, number: number)
-            guard bytes[2] >= 64 else {
-                down.remove(controller)
-                return nil
-            }
+            let value = bytes[2]
+            if value <= Self.releasedAt { down.remove(controller) }
+            guard value >= Self.pressedAt else { return nil }
             return down.insert(controller).inserted ? controller : nil
         case 0xC0:
             return MIDITrigger(kind: .programChange, channel: channel, number: number)

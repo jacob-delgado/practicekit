@@ -3,7 +3,7 @@ import PracticeVocabulary
 import Testing
 
 /// The presses in what a pedal or controller sends: a note, a program
-/// change, or a controller's value crossing its middle on the way up.
+/// change, or a controller's value reaching its middle while it is up.
 struct MIDIPressesTests {
     private static let sustain = MIDITrigger(kind: .controlChange, channel: 1, number: 64)
 
@@ -51,6 +51,31 @@ struct MIDIPressesTests {
 
         // Assert
         #expect(presses == [Self.sustain])
+    }
+
+    @Test func aPedalRestingNearTheMiddleIsOnePress() {
+        // Arrange: a half-damper rested about its middle, its value
+        // wavering across 64
+        let messages = [70, 63, 64, 62, 65].map { [0xB0, 64, UInt8($0)] }
+
+        // Act
+        let presses = Self.presses(in: messages)
+
+        // Assert
+        #expect(presses == [Self.sustain])
+    }
+
+    /// The switch comes up only at 40 or below.
+    @Test(arguments: [(UInt8(30), 2), (40, 2), (41, 1)])
+    func aPressComesUpOnlyFarBelowTheMiddle(fallingTo low: UInt8, presses expected: Int) {
+        // Arrange: down, back to `low`, down again
+        let messages: [[UInt8]] = [[0xB0, 64, 127], [0xB0, 64, low], [0xB0, 64, 127]]
+
+        // Act
+        let presses = Self.presses(in: messages)
+
+        // Assert
+        #expect(presses.count == expected)
     }
 
     @Test func eachControllerOnEachChannelGoesDownOnItsOwn() {
