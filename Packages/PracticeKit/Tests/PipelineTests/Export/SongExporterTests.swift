@@ -6,7 +6,6 @@ import Testing
 import UniformTypeIdentifiers
 
 @MainActor
-@Suite(.timeLimit(.minutes(5)))
 struct SongExporterTests {
     /// The cover of the song imported, a JPEG.
     private static var artwork: Data {

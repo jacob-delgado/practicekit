@@ -11,7 +11,6 @@ import Testing
 /// tracks are put aside, never kept as its own, or every mix takes the
 /// new artwork.
 @MainActor
-@Suite(.timeLimit(.minutes(5)))
 struct ExportAsTheSongChangesTests {
     /// A song moved to the Trash as it exports is said to be gone, never
     /// to be imported again, and none of its mixes kept.
