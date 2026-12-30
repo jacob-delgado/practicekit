@@ -63,9 +63,9 @@ final class LessonDayMarks {
         }
     }
 
-    /// Unmarks the lesson day asked about, as the person answered Unmark.
-    func unmarkAsAnswered() {
-        guard let asked = unmarkAsked else { return }
+    /// Unmarks the lesson day `asked` about, as the person answered
+    /// Unmark.
+    func unmark(_ asked: UnmarkQuestion) {
         unmarkAsked = nil
         attempt(on: asked.day) { [self] person in
             try unmark(asked.day, for: person, offeredAs: Self.unmarkName)
@@ -205,8 +205,10 @@ struct AsksBeforeUnmarkingALesson: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(
             UnmarkQuestion.title, isPresented: isAsking, presenting: marks.unmarkAsked
-        ) { _ in
-            Button(UnmarkQuestion.unmark, role: .destructive) { marks.unmarkAsAnswered() }
+        ) { asked in
+            // The question handed here, not the one the model holds, which
+            // the alert's closing clears.
+            Button(UnmarkQuestion.unmark, role: .destructive) { marks.unmark(asked) }
             Button(UnmarkQuestion.cancel, role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
         } message: { asked in
