@@ -68,32 +68,8 @@ private struct Summary: View {
             } else {
                 pointsRule
             }
-            streakLine
+            QuizStreakLine(streak: model.summary.streak)
             Text("Come back tomorrow for the next one.")
-        }
-    }
-
-    /// The streak once counted, a moment after the results show, as the
-    /// days before the 30 are read apart: nothing till then, never a
-    /// streak of 0 days.
-    @ViewBuilder private var streakLine: some View {
-        switch model.summary.streak {
-        case .counting:
-            EmptyView()
-        case .counted(let streak):
-            HStack(spacing: 16) {
-                // Not "in a row": as practice's, a quiz streak survives
-                // one day off a week (QuizScoring.streak).
-                Label("Quiz streak: ^[\(streak.current) day](inflect: true)", systemImage: "flame")
-                Text("Longest: ^[\(streak.longest) day](inflect: true)")
-                if streak.perfect > 0 {
-                    Label(
-                        streak.perfect == 1 ? "1 perfect 10" : "\(streak.perfect) perfect 10s",
-                        systemImage: "star")
-                }
-            }
-        case .unavailable:
-            Label("Your quiz streak couldn't be read.", systemImage: "flame")
         }
     }
 
