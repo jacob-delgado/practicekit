@@ -29,11 +29,14 @@ extension XCUIApplication {
     ///   "General" and "Pedals" every time and passed "Library", "People"
     ///   and "Advanced" every time (2026-12-27), each title 5.9:1 on the
     ///   same dithered ground as drawn, and passed every one of them three
-    ///   days before; and the sidebar's selected row, whose words AppKit
-    ///   draws in its selection style, white on the accent, which the
-    ///   audit failed on Today's row at 3.4:1 as drawn in Dark Mode, the
-    ///   blue accent tinted by the sidebar's glass (2026-12-30): the HIG
-    ///   asks an app to use the system's selection, not to change it. And
+    ///   days before; and the label of the sidebar's selected row, which
+    ///   AppKit draws on its selection's highlight, white on the accent,
+    ///   and which the audit failed on Today's row at 3.4:1 as drawn in
+    ///   Dark Mode, the blue accent tinted by the sidebar's glass
+    ///   (2026-12-30): the HIG asks an app to use the system's selection,
+    ///   not to change it. Only the texts of the row's cell, the label
+    ///   the system draws: anything else in the row is judged as the
+    ///   rest of the sidebar is. And
     ///   on the materials where the app draws, the sidebar, a popover's
     ///   own window and the inspector column (its content identified
     ///   "Inspector"), what the window's picture draws at 4.5:1 or more:
@@ -185,8 +188,8 @@ extension XCUIApplication {
         /// The elements not drawn whole, whose contrast can't be measured.
         private let undrawn: Set<Identity>
         /// The elements the system draws on a translucent material of its
-        /// own: a window's title, an alert's sheet, and the sidebar's
-        /// selected row, in its selection style.
+        /// own: a window's title, an alert's sheet, and the label of the
+        /// sidebar's selected row, on its selection's highlight.
         private let systemDrawn: Set<Identity>
         /// The app's elements on a translucent material of the system's
         /// other than the sidebar's, which is told by `sidebar`: in a
@@ -222,7 +225,7 @@ extension XCUIApplication {
             sidebar = outline?.frame ?? .null
             undrawn = Placement.undrawn(in: windows.map(PlacedElement.init))
             systemDrawn = Self.drawnBySystem(in: windows).union(
-                Self.elements(of: outline.map { [$0] } ?? [], inside: Self.isSelectedRow))
+                Self.labelOnSelection(in: outline))
             onMaterial = Self.onSystemMaterial(in: windows)
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
@@ -319,12 +322,20 @@ extension XCUIApplication {
             elements(of: windows, inside: isOnMaterial)
         }
 
-        /// Whether `element` is a row the system draws in its selection
-        /// style, its words white on the accent: a selected row of the
-        /// sidebar's outline.
+        /// The label the system draws on the highlight of `outline`'s
+        /// selected row, white on the accent: the texts of the row's cell
+        /// itself, and nothing else in the row, no image or control, and
+        /// no text in a group of its own.
         @MainActor
-        private static func isSelectedRow(_ element: any XCUIElementSnapshot) -> Bool {
-            element.elementType == .outlineRow && element.isSelected
+        private static func labelOnSelection(
+            in outline: (any XCUIElementSnapshot)?
+        ) -> Set<Identity> {
+            let selected = (outline?.children ?? []).filter {
+                $0.elementType == .outlineRow && $0.isSelected
+            }
+            let cells = selected.flatMap(\.children).filter { $0.elementType == .cell }
+            let texts = cells.flatMap(\.children).filter { $0.elementType == .staticText }
+            return Set(texts.map(Identity.init))
         }
 
         /// The elements of `windows` the system draws on a material: an
