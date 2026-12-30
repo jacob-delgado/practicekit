@@ -3938,7 +3938,9 @@ suggestion the user takes is recorded.
   chosen or found as the export runs reaches the mixes it made too, as
   each song's cover is read as the export reaches it and again once its
   mixes are made. Its end
-  says so ("Put the new artwork on 12 mixes."), and names a mix that
+  says so, as done ("Gave 12 mixes the new artwork.", before a stop:
+  "Gave 3 mixes the new artwork. Stopped before any mixes were made."),
+  and names a mix that
   couldn't take it, with what to do ("Harbor Road's mix “Harbor Road -
   1.m4a” still has its old artwork, as it couldn't be changed. Choose
   Harbor Road in the sidebar and export it again to try once more.").
