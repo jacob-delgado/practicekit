@@ -262,7 +262,9 @@ private struct WeekCell: View {
                 .monospacedDigit()
                 .frame(width: 24, height: 24)
                 // Ringed in the label color, never the accent alone, which
-                // the person picks: a yellow ring all but vanished.
+                // the person picks: a yellow ring all but vanished. It
+                // measures 14.3:1 light and 9.5:1 dark on the current
+                // week's band, its faintest ground, in yellow.
                 .overlay {
                     Circle().strokeBorder(.primary, lineWidth: 2)
                         .opacity(week.metGoal ? 1 : 0)

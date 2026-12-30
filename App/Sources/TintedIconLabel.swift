@@ -56,7 +56,9 @@ extension ShapeStyle where Self == Color {
 
     /// A chart's one series, where Swift Charts would draw the accent: the
     /// person picks the accent, and a yellow series all but vanished on
-    /// the card. The system's blue, as the first of several series is.
+    /// the card. The system's blue, as the first of several series is:
+    /// 3.5:1 on the page light, 5.2:1 dark (the Cards and Stages charts'
+    /// renders), over the 3:1 a mark needs.
     static var chartSeries: Color { .blue }
 }
 

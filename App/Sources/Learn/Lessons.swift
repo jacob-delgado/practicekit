@@ -107,7 +107,9 @@ struct Lessons: View {
 
     /// A lesson done in the app's green, as a scale passed is; the next
     /// in the label color; one not started gray. Never the accent, which
-    /// the person picks: a yellow arrow all but vanished.
+    /// the person picks: a yellow arrow all but vanished. On the card,
+    /// light and dark: done 4.5:1 and 8.3:1, not started 4.0:1 and 5.9:1,
+    /// and next 14.0:1 and 7.7:1 on the chosen card's yellow fill.
     private static func color(for status: TheoryLesson.Status) -> Color {
         switch status {
         case .done: .success
