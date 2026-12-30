@@ -48,20 +48,14 @@ final class FlashCardUITests: UITestCase {
         // Assert: the answer, counted up from a landmark, its note named
         // at its place, and lesson 1's names back
         XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
-        let counted = app.staticTexts.matching(
-            NSPredicate(
-                format:
-                    "label BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "From ", "From ", "Fret 12 is", "Fret 12 is"))
-        let prompt = app.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Which note is ",
-                "Which note is ")
-        ).firstMatch
-        let asked = prompt.label.isEmpty ? prompt.value as? String ?? "" : prompt.label
-        XCTAssertTrue(
-            asked.hasPrefix("Which note is the open") || counted.firstMatch.exists,
-            "the answer to \"\(asked)\" counted up from a landmark")
+        let counted = Self.countedUp(in: app)
+        let asked = Self.fretboardPrompt(in: app)
+        // The day's order may deal the open string first, which counts
+        // nothing; then the next card, which counts, is checked below.
+        let askedTheOpenString = asked.hasPrefix("Which note is the open")
+        XCTAssertEqual(
+            counted.firstMatch.exists, !askedTheOpenString,
+            "the answer to \"\(asked)\" counted up from a landmark, unless the open string")
         XCTAssertTrue(
             neck("Fretboard: the place the card asks about").disappears(within: 5))
         XCTAssertTrue(answered.appears(within: 5))
@@ -81,6 +75,16 @@ final class FlashCardUITests: UITestCase {
 
         // Assert: on to the next card
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+
+        // Act: after the open string, Return shows a card's answer that
+        // counts
+        guard askedTheOpenString else { return }
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: counted up from a landmark
+        XCTAssertTrue(
+            counted.firstMatch.appears(within: 5),
+            "the low E string's next landmark counted up from one below it")
     }
 
     @MainActor
@@ -312,5 +316,27 @@ final class FlashCardUITests: UITestCase {
             NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
         XCTAssertTrue(answer.firstMatch.appears(within: 5))
         try app.auditAccessibility()
+    }
+
+    /// A Fretboard answer's line counting up from a landmark: "From fret
+    /// 3, G: …", or "Fret 12 is …".
+    @MainActor
+    private static func countedUp(in app: XCUIApplication) -> XCUIElementQuery {
+        app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "From ", "From ", "Fret 12 is", "Fret 12 is"))
+    }
+
+    /// The Fretboard card's question, as its label or value says it.
+    @MainActor
+    private static func fretboardPrompt(in app: XCUIApplication) -> String {
+        let prompt = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Which note is ",
+                "Which note is ")
+        ).firstMatch
+        return prompt.label.isEmpty ? prompt.value as? String ?? "" : prompt.label
     }
 }
