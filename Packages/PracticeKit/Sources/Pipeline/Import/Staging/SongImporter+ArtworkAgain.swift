@@ -9,8 +9,8 @@ extension SongImporter {
         case missing
         /// The file couldn't be read, which may not happen twice.
         case unreadable
-        /// The file, read, has no artwork: the song stays as it is, but
-        /// for a cover looked up online.
+        /// The file, read, has no artwork, or none that is a picture: the
+        /// song stays as it is, but for a cover looked up online.
         case noArtwork
         /// The library couldn't be reached: its disk disconnected, most
         /// likely.
@@ -83,7 +83,14 @@ extension SongImporter {
         } catch {
             throw .unreadable
         }
-        guard let artwork = read else { throw .noArtwork }
+        guard let read else { throw .noArtwork }
+        // Made again from its picture, as the import makes it.
+        let artwork: Data
+        do {
+            artwork = try CoverArt.cover(from: read)
+        } catch {
+            throw .noArtwork
+        }
         let folder = SongFolder.folder(of: song, in: library)
         do {
             try await SongSaves.shared.oneAtATime(.tracks(of: song)) {

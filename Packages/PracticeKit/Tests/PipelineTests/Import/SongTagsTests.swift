@@ -2,6 +2,7 @@ import Foundation
 import Library
 import Pipeline
 import Testing
+import UniformTypeIdentifiers
 
 @MainActor
 struct SongTagsTests {
@@ -79,13 +80,15 @@ struct SongTagsTests {
         await #expect(throws: (any Error).self) { try await SongTags.artwork(of: file) }
     }
 
+    /// The file's artwork is kept as the song's cover, made again from
+    /// its picture (`SongFileCoverTests`), so it is a picture here.
     @Test func importingKeepsTheSongsArtworkAndTags() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
+        let artwork = try CoverFixture.picture(as: .jpeg)
         let file = try await workspace.writeTaggedSong(
-            named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: Self.artwork
-        )
+            named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: artwork)
         let importer = SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
 
@@ -94,8 +97,9 @@ struct SongTagsTests {
 
         // Assert
         let song = try #require(try workspace.listed().first)
-        let cover = try #require(song.coverArt?.url)
-        #expect(try Data(contentsOf: cover) == Self.artwork)
+        let cover = CoverFixture.read(try Data(contentsOf: try #require(song.coverArt?.url)))
+        #expect(cover.type == UTType.jpeg.identifier)
+        #expect(cover.width == CoverFixture.side)
         #expect(song.facts.title == "Morning Tone")
         #expect(song.facts.artist == "The Sines")
     }

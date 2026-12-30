@@ -254,7 +254,7 @@ public struct SongImporter: Sendable {
         try Task.checkCancellation()
         let recording = Recording(
             seconds: Double(audio.frameCount) / audio.sampleRate, findings: findings,
-            artist: tags.artist, album: tags.album, artwork: tags.artwork)
+            artist: tags.artist, album: tags.album, artwork: Recording.cover(of: tags.artwork))
         let placeAndSave = {
             let knownAtSave = try await LibrarySong.songs(of: self.library, known: self.songs)
             let atSave = place.atSave(of: file, seconds: seconds, among: knownAtSave)
@@ -511,7 +511,23 @@ private struct Recording {
     let findings: ImportFindings
     let artist: String?
     let album: String?
+    /// The cover, made again from the file's artwork, never its bytes.
     let artwork: Data?
+
+    /// The song file's `artwork` as the song's cover, made again from its
+    /// picture (``CoverArt/cover(from:)``), as a picture chosen is: a
+    /// song file's artwork carries what its maker left in it, a JPEG's
+    /// comments or bytes after the picture, which every mix would carry
+    /// on. None where it isn't a picture, for the song to import without.
+    static func cover(of artwork: Data?) -> Data? {
+        guard let artwork else { return nil }
+        do {
+            return try CoverArt.cover(from: artwork)
+        } catch {
+            // Not a picture ImageIO reads whole: no cover, as with none.
+            return nil
+        }
+    }
 
     /// What was found of the song `id`, titled `title`, its tracks in
     /// `stems-<stemsID>/`.

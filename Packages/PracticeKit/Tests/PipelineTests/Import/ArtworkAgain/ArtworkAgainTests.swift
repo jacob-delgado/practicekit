@@ -3,6 +3,7 @@ import Library
 import Pipeline
 import PracticeVocabulary
 import Testing
+import UniformTypeIdentifiers
 
 /// Save Artwork Again: a song whose new tracks are in, but whose artwork
 /// wasn't saved with them, has it saved from its file in a moment, never
@@ -16,7 +17,7 @@ struct ArtworkAgainTests {
         let separator = FakeSeparator()
         let importer = SongImporter(
             library: workspace.library, songs: workspace.songs, separator: separator)
-        let png = try CoverFixture.picture(as: .png)
+        let png = try CoverFixture.picture(as: .png, transparent: true)
         let file = try await workspace.writeTaggedSong(
             named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide", artwork: png)
         let saved = try await importer.importSong(from: file)
@@ -29,7 +30,9 @@ struct ArtworkAgainTests {
 
         // Assert: its cover saved, its tracks the ones it had
         let listed = try #require(try workspace.listed().first)
-        #expect(try Data(contentsOf: try #require(listed.coverArt?.url)) == png)
+        let cover = try Data(contentsOf: try #require(listed.coverArt?.url))
+        #expect(CoverFixture.read(cover).type == UTType.png.identifier)
+        #expect(CoverFixture.read(cover).width == CoverFixture.side)
         #expect(listed.stems?.folder.lastPathComponent == saved.stems.folder.lastPathComponent)
         #expect(separator.callCount == 1)
     }
@@ -179,9 +182,9 @@ struct ArtworkAgainTests {
             partly.runner.queue.items.map(\.status.foundLeftOut) == [
                 .imported(as: "Harbor Road", found: nil)
             ])
-        #expect(
-            try Data(contentsOf: try #require(workspace.listed().first?.coverArt?.url))
-                == partly.png)
+        let cover = try Data(contentsOf: try #require(workspace.listed().first?.coverArt?.url))
+        #expect(CoverFixture.read(cover).type == UTType.png.identifier)
+        #expect(CoverFixture.read(cover).width == CoverFixture.side)
         #expect(partly.separator.callCount == 2)
     }
 
@@ -239,7 +242,7 @@ struct ArtworkAgainTests {
     ) async throws -> (file: URL, song: SongID) {
         let file = try await workspace.writeTaggedSong(
             named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide",
-            artwork: try CoverFixture.picture(as: .png))
+            artwork: try CoverFixture.picture(as: .png, transparent: true))
         let saved = try await importer.importSong(from: file)
         return (file, try #require(SongID(folderName: saved.folder.lastPathComponent)))
     }
@@ -261,7 +264,7 @@ struct PartlyImported {
     init(in workspace: Workspace) async throws {
         separator = FakeSeparator()
         runner = try await ImportRunnerTests.runner(in: workspace, separator: separator)
-        png = try CoverFixture.picture(as: .png)
+        png = try CoverFixture.picture(as: .png, transparent: true)
         runner.add([
             try await workspace.writeTaggedSong(
                 named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide", artwork: png)
