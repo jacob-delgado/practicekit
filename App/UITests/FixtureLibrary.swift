@@ -312,6 +312,7 @@ struct FixtureLibrary {
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         // CI's runners always show scroll bars: a layout that fits only without them fails there.
         app.launchArguments += ["-AppleShowScrollBars", "Always"]
+        app.launchArguments += UITestLook.launchArguments
         app.launchArguments += ["-opensOnTuner", opensOnTuner ? "YES" : "NO"]
         app.launchArguments += [
             "-asksAboutOnlineLookups", asksAboutOnlineLookups ? "YES" : "NO",

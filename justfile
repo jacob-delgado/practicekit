@@ -226,9 +226,12 @@ test-ui: check-launch
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} tmp/app-coverage.json
     scripts/check-ui-test-leftovers.sh
 
-# Chosen UI test suites or tests (LearnUITests, LearnUITests/testX), audits included
+# PRACTICEKIT_UI_APPEARANCE=light|dark and PRACTICEKIT_UI_ACCENT=graphite|yellow, set for
+# the run, show the app in another look than this Mac's, which they leave as it is
+# (App/UITests/UITestLook.swift).
+# Chosen UI test suites or tests (LearnUITests, LearnUITests/testX), audits included, in the look PRACTICEKIT_UI_APPEARANCE and PRACTICEKIT_UI_ACCENT ask for
 test-ui-only +tests: check-launch
-    {{ xcodebuild }} test -quiet {{ ui_test_plan }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
+    TEST_RUNNER_PRACTICEKIT_UI_APPEARANCE="${PRACTICEKIT_UI_APPEARANCE:-}" TEST_RUNNER_PRACTICEKIT_UI_ACCENT="${PRACTICEKIT_UI_ACCENT:-}" {{ xcodebuild }} test -quiet {{ ui_test_plan }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
 # One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
 # and samples of an app a hung test left stuck (tmp/hang-samples). CI, passed on to the
