@@ -1,4 +1,5 @@
 import AppKit
+import AudioEngine
 import Library
 import PracticeVocabulary
 import SwiftUI
@@ -23,8 +24,9 @@ struct SectionStrip: View {
         let rows = sections.rows()
         GeometryReader { geometry in
             let placed = SectionBands.placing(
-                rows, width: geometry.size.width, duration: model.durationSeconds
-            ) { Self.title(of: $0, rigSlot: model.rigSlot(of: $0)) }
+                rows, width: geometry.size.width, duration: model.durationSeconds,
+                title: { Self.title(of: $0, rigSlot: model.rigSlot(of: $0)) },
+                measure: SectionBand.width(of:))
             ForEach(Array(sections.all.enumerated()), id: \.element.id) { index, section in
                 if let place = placed[section.id] {
                     band(section, setting: sections.setting(of: section), at: place)
@@ -137,6 +139,16 @@ struct SectionBand: View {
             .padding(.horizontal, SectionBands.namePadding)
             .frame(width: width, height: 24, alignment: .leading)
             .background(.tint.opacity(0.05))
+    }
+
+    /// How wide `text` is drawn in a band, at its widest, as the section
+    /// playing. Measured with AppKit's font for the callout style the
+    /// band sets, before layout: where the name goes decides what is
+    /// drawn, and SwiftUI measures a text only once it's laid out.
+    static func width(of text: String) -> CGFloat {
+        let size = NSFont.preferredFont(forTextStyle: .callout).pointSize
+        let font = NSFont.systemFont(ofSize: size, weight: .semibold)
+        return (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
     }
 }
 
