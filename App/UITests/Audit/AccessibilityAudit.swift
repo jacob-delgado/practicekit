@@ -42,10 +42,18 @@ extension XCUIApplication {
     ///   text there the picture measures under 4.5:1, or can't tell from
     ///   what's beside it (an icon, a cover), stays a failure
     ///   (`isLeftOutOnMaterial(framed:in:)`), so a faint caption added to
-    ///   the mixer fails (`UITestFaintText`). A control or graphic there
-    ///   the picture measures under 4.5:1 stays one too; one it can't
-    ///   measure, a bezel or a track and its knob around the label, is left
-    ///   to its preview's renders (`isControlLeftOutOnMaterial(framed:in:)`).
+    ///   the mixer fails (`UITestFaintText`). A control there the picture
+    ///   measures under 4.5:1 stays one too, its label being text; a
+    ///   graphic, an image or a symbol, under 3:1, the contrast WCAG asks
+    ///   of one. The audit of macOS 27.3 raised contrast for texts alone,
+    ///   none for a faint borderless button, symbol or symbol button in
+    ///   the mixer (2026-12-30), so `ContrastInPictureUITests`' pictures
+    ///   hold these two rules. One the
+    ///   picture can't measure, a bezel or a track and its knob around the
+    ///   label, is left to its preview's renders
+    ///   (`isControlLeftOutOnMaterial(framed:in:)`,
+    ///   `isGraphicLeftOutOnMaterial(framed:in:)`), and so is a disabled
+    ///   one, which WCAG exempts and AppKit dims.
     ///   A text running past the window, as a popover's can, is left out
     ///   as any such text is: the picture holds only the window. And the
     ///   bottom bar's display (identified "BarDisplay"), on the bar's
@@ -361,6 +369,10 @@ extension XCUIApplication {
         /// audit misjudges, and of the app's own on a material.
         static let readable = 4.5
 
+        /// The contrast WCAG asks of a graphic that conveys something, an
+        /// icon or a symbol (1.4.11), asked of the app's own on a material.
+        static let visible = 3.0
+
         /// Whether the audit misjudges a text framed `frame`: its top off a
         /// whole point down the screen.
         ///
@@ -395,16 +407,29 @@ extension XCUIApplication {
             drawsReadably(framed: frame, in: picture)
         }
 
-        /// Whether a control or a graphic of the app's own framed `frame`,
-        /// on a material of the system's, is left out of the audit: unless
+        /// Whether a control of the app's own framed `frame`, on a
+        /// material of the system's, is left out of the audit: unless
         /// `picture` measures it under 4.5:1, as a borderless button's
-        /// faint label measures. One it can't measure, a bezel or a track
-        /// and its knob around the label, is left to its preview's renders.
+        /// faint label measures, its label being text. One it can't
+        /// measure, a bezel or a track and its knob around the label, is
+        /// left to its preview's renders.
         static func isControlLeftOutOnMaterial(
             framed frame: CGRect, in picture: WindowPicture
         ) -> Bool {
             guard let contrast = picture.contrast(of: frame) else { return true }
             return contrast >= readable
+        }
+
+        /// Whether a graphic of the app's own framed `frame`, an image or
+        /// a symbol, on a material of the system's, is left out of the
+        /// audit: unless `picture` measures it under 3:1, the contrast WCAG
+        /// asks of a graphic (``visible``). One it can't measure is left
+        /// to its preview's renders.
+        static func isGraphicLeftOutOnMaterial(
+            framed frame: CGRect, in picture: WindowPicture
+        ) -> Bool {
+            guard let contrast = picture.contrast(of: frame) else { return true }
+            return contrast >= visible
         }
 
         /// Whether `picture` draws the text framed `frame` at 4.5:1 or
@@ -415,16 +440,26 @@ extension XCUIApplication {
         }
 
         /// Whether `element`, on a material where the app draws, is left
-        /// out: a text the window's picture draws readably; a control or
-        /// graphic it draws readably or can't measure; or the bar's
-        /// display, whose frame holds several texts, its strip and its own
-        /// ground, which the picture can't measure as one text.
+        /// out: a text the window's picture draws readably; a control it
+        /// draws at 4.5:1 or can't measure; a graphic it draws at 3:1 or
+        /// can't measure; a control or graphic that is disabled, as WCAG
+        /// asks nothing of an inactive one (1.4.3) and AppKit dims every
+        /// disabled control; or the bar's display, whose frame holds
+        /// several texts, its strip and its own ground, which the picture
+        /// can't measure as one text.
         @MainActor
         private func isLeftOutOnMaterial(_ element: any XCUIElementSnapshot) -> Bool {
             if element.identifier == Self.barDisplay { return true }
-            return element.elementType == .staticText
-                ? Self.isLeftOutOnMaterial(framed: element.frame, in: picture)
-                : Self.isControlLeftOutOnMaterial(framed: element.frame, in: picture)
+            switch element.elementType {
+            case .staticText:
+                return Self.isLeftOutOnMaterial(framed: element.frame, in: picture)
+            case _ where !element.isEnabled:
+                return true
+            case .image:
+                return Self.isGraphicLeftOutOnMaterial(framed: element.frame, in: picture)
+            default:
+                return Self.isControlLeftOutOnMaterial(framed: element.frame, in: picture)
+            }
         }
 
         /// Whether `element` is a text the audit misjudges that the window's

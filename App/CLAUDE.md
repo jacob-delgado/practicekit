@@ -764,7 +764,11 @@ The root's binding references apply; these are the decisions already made:
   again with its top off a whole point, and first in the mixer, on the
   inspector's material, the last two judged by the window's picture,
   and fails unless the audit reports all four, skipping itself on a 1x
-  screen. A text
+  screen. It shows texts alone: the audit of macOS 27.3 raised contrast
+  for texts only, none for a faint borderless button, symbol or symbol
+  button beside the mixer's (2026-12-30), so the rules below for a
+  control and a graphic on a material are held by
+  `ContrastInPictureUITests`' pictures. A text
   the audit can't reach (hidden from VoiceOver, or not drawn whole) is
   measured in a light-mode Retina render of its preview, the text's
   color against what's behind it, 4.5:1 for body text.
@@ -800,10 +804,12 @@ The root's binding references apply; these are the decisions already made:
   off a whole point is. A text is kept under 4.5:1, or inside the
   window where the picture can't tell it from what's beside it (an
   icon, a cover); so a `.secondary` caption added to the mixer fails.
-  A control or a graphic is kept under 4.5:1, as a borderless button's
-  faint label measures; one the picture can't measure, a bezel or a
-  track and its knob around its label, is left to its preview's
-  renders. A text past the window's frame, as a popover's can run, is
+  A control is kept under 4.5:1, its label being text, as a borderless
+  button's faint label measures; a graphic, an image or a symbol,
+  under 3:1, the contrast WCAG asks of one (1.4.11). One the picture
+  can't measure, a bezel or a track and its knob around its label, is
+  left to its preview's renders, and so is a disabled one, which WCAG
+  exempts (1.4.3) and AppKit dims. A text past the window's frame, as a popover's can run, is
   left out as any such text is: the picture holds only the window.
   What the system draws stays left out: a window's title and an
   alert's sheet. So does the bar's display, one element whose frame
