@@ -119,7 +119,7 @@ private struct WeekdayLetter: View {
                 if isToday { Circle().fill(.tint.opacity(0.15)) }
             }
             .overlay {
-                if isToday { Circle().strokeBorder(.primary, lineWidth: 1.5) }
+                if isToday { Circle().strokeBorder(.primary, lineWidth: 2) }
             }
     }
 }
