@@ -22,7 +22,11 @@ extension CoverArt {
         ]
         guard
             let source = CGImageSourceCreateWithURL(
-                url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
+                url as CFURL,
+                [
+                    kCGImageSourceShouldCache: false,
+                    kCGImageSourceAllowableTypes: songFilePictures,
+                ] as CFDictionary)
         else { throw Unreadable() }
         _ = try readable(source)
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)

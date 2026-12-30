@@ -183,6 +183,24 @@ struct CoverArtPictureTests {
         #expect(cover.width == 800)
     }
 
+    /// Artwork from a song file or found online is read only as a kind
+    /// of picture those carry: ImageIO reads dozens more, each a decoder
+    /// more for bytes no one chose to reach. A picture a person chooses
+    /// from a file is read as any kind ImageIO reads.
+    @Test func artworkOfAKindSongFilesDontCarryIsRefused() throws {
+        // Arrange: a JPEG 2000 picture, read only as a picture chosen
+        let jpeg2000 = try #require(UTType("public.jpeg-2000"))
+        let artwork = try TestPicture.make(as: jpeg2000, width: 400, height: 400)
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let chosen = folder.url.appending(path: "Poster.jp2")
+        try artwork.write(to: chosen)
+        _ = try CoverArt.cover(at: chosen)
+
+        // Act & Assert
+        #expect(throws: CoverArt.Unreadable.self) { try CoverArt.cover(from: artwork) }
+    }
+
     @Test func aPartlyClearPictureIsSavedAsPNG() throws {
         // Arrange: a TIFF whose left half is clear
         let chosen = try TestPicture.make(as: .tiff, width: 500, height: 500, transparent: true)
