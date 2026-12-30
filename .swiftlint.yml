@@ -106,6 +106,16 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Wait at an await (AsyncStream, a continuation, Event), never by blocking a thread: CI's pool has three (Packages/PracticeKit/CLAUDE.md, Tests)."
     severity: error
+  # AVAssetReader's async output provider calls the synchronous
+  # copyNextSampleBuffer from its next(), so each reader holds a
+  # cooperative thread while Core Media reads; three at once stopped CI's
+  # three-core pool for good (macOS 27.0.1, 2026-12-30).
+  no_asset_reader_output_provider:
+    name: AVAssetReader's output provider
+    regex: '\boutputProvider\(\s*for:'
+    excluded_match_kinds: *not_code
+    message: "Its async next() blocks a cooperative thread; read packets with AudioToolbox, or the reader's copyNextSampleBuffer on a thread of its own (Packages/PracticeKit/CLAUDE.md, Tests)."
+    severity: error
   # A UI test waits with App/UITests/Waits.swift, which looks at once and
   # then ten times a second: XCTest's own waits first look a second in,
   # and that second was a third of the UI suite's time.
