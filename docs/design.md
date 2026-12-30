@@ -2590,8 +2590,8 @@ suggestion the user takes is recorded.
   sharp or flat, or but for a minor chord C♭ or F♭, the other is used: G
   (♯IV), not A𝄫, in D♭; F♯7, not G♭7, in C; Cm, not B♯m, in F♯; Ddim
   (♭vii°), not C𝄪dim, in E. The chord is named as it sounds where its letter would read C♭ or F♭
-  ("B (♭VI)" in E♭), and its notes keep their letters with the sounding
-  note after ("C♭ (B)"). The first rule that fits names it:
+  ("B (♭VI)" in E♭), and its notes keep their letters with where each
+  is played after ("C♭ (played as B)"). The first rule that fits names it:
   - **V of …:** a dominant seventh, or a major chord on home or that
     no everyday mode holds, a fifth above the next chord, which isn't home
     or diminished, and which the key or a parallel mode holds or which
@@ -2659,8 +2659,12 @@ suggestion the user takes is recorded.
   A line above the boxes says how to read them: the numbers are fingers,
   × an unplayed string, ○ an open one, and the frets under each box run
   from the low E, each string's fret written one way ("x-3-2-0-1-0",
-  "x-x-10-9-8-8"); the chosen box has a checkmark as well as its accent
-  border. A chord typed that PracticeKit doesn't know is said under the
+  "x-x-10-9-8-8"); the chosen box has a checkmark in the label color
+  as well as its accent border, so the choice holds whatever accent the
+  person chose. Behind a capo the capo bar takes the nut's place,
+  opaque as a capo is, "Capo N" on it, ending a point above the first
+  row's dots; its gray measures only 1.37:1 against the window in light
+  and 1.77:1 in dark, so its label says what it is. A chord typed that PracticeKit doesn't know is said under the
   field it was typed in. One capo serves the whole song: until a way is
   chosen, the capo set on the person's guitar in the player's Tuning and
   Capo (standard tuning) fills it in, for this visit. It says what it does
@@ -4368,8 +4372,16 @@ and the key's text, which stays beside the circle with its chords in
 view; on the smallest, under everything. VoiceOver hears the sharps,
 flats and naturals of the circles' keys and modes, the chord buttons
 and the ladder's rungs as words ("B flat major", "flat 7: F major"), not
-as however a voice reads the symbols; the sentences around them are
-read as written.
+as however a voice reads the symbols, and so too the card's words and
+the key under the neck; the sentences around them are read as written.
+Wherever E♯, B♯, C♭, F♭ or a double sharp or flat shows, on a key's
+line, a diamond, a chord's tile or help, a lesson or a card, it says
+where it is played, "E♯ (played as F)", one function in the package
+building the gloss for all of them. A mode whose own home's major or
+minor would need a double sharp or flat is described by its parent's
+notes, never named so: F♯ major's seventh mode is "E♯ Locrian", "F♯
+major's notes with E♯ (played as F) as home: minor with its 2nd and
+5th lowered, to F♯ (♭2) and B (♭5)", never "E♯ minor".
 
 - **Keys or Modes**, a segmented switch in the toolbar, Keys first, as
   a Mac app switches views, with *Keys* and *Modes* in the View menu.
@@ -4387,8 +4399,24 @@ read as written.
   where its notes are written both ways, both counts, stacked in the
   order the names are, "5♭" over "7♯" by D♭ over C♯, so G♭ never seems
   to have six sharps; VoiceOver hears the counts as the value of the
-  major and the minor button alike); choosing
-  a key plays its chord. A minor key, on the inner ring, is chosen as
+  major and the minor button alike). The counts sit outside the outer
+  outline, as a clock's numerals, and a caption under the circle says
+  "Outside each key: its number of sharps or flats.", as "1♯" alone
+  read as a degree; while a card asks what the circle shows, the
+  caption hides with it. The chosen key's seven chords are shaded where
+  they sit, one wedge three places wide (I, IV and V outside; ii, iii
+  and vi inside them; vii°, which has no key of its own, innermost
+  beside the minor on its root, a button that plays it, read after the
+  twelve keys), each written as the key's chord row writes it (F♯
+  major's V is C♯, not D♭, and its iii A♯m), and outlined in the label
+  color over a faint fill of the accent, so the wedge is told by its
+  outline whatever accent the person chose: 15.7:1 against the light
+  preview's white and 12.5:1 against the dark window, with blue and
+  with yellow alike, never the accent-colored focus ring. VoiceOver
+  hears each shaded chord's place before its sharps, "the 5 chord of D
+  major". Keys written both ways stand a little shorter, so the bottom
+  of the circle, where they sit, never crowds its outlines. Choosing a
+  key plays its chord. A minor key, on the inner ring, is chosen as
   itself (Em chooses E minor, never its relative major G) and told from
   its own home like a major: its sharps or flats, its relative major,
   its neighbors on the inner ring ("A minor, a fifth below, and B minor,
@@ -4401,15 +4429,24 @@ read as written.
   as the minor key it is. Lessons 4 and 5 give the rule for the next one:
   a new sharp is the new key's 7th note, a fifth above the last; a new
   flat its 4th, a fourth above the last, and from B♭ on a key is named by
-  its next-to-last flat. A key written two ways shows its other name
+  its next-to-last flat; lesson 4 says why F♯ major's sixth sharp is E♯,
+  played at F's fret: a key writes each letter once. A key written two ways shows its other name
   small, the chosen spelling large (G♭ over F♯ once G♭ major is chosen);
   *Also written F♯ major* beside the key's name chooses the other.
-  Beside it: the key, its sharps or flats, relative minor, its
+  Beside it: the key, its sharps or flats (one on a letter with no fret
+  of its own saying where it's played: "6 sharps: F♯, C♯, G♯, D♯, A♯,
+  E♯ (played as F)"; a minor key's V line too, "its F𝄪 (played as G)
+  leads up to G♯"), relative minor, its
   neighbors in plain words ("Beside it on the circle: F major, a fifth
   below, and G major, a fifth above. Their chords, F and G, are its IV
   and V."; a chord whose key is written the other way says so: C♯
   major's V is "G♯ (the same as A♭)"), the seven chords (each plays,
-  numbered I to vii°), *Hear the Scale over a Drone* (up and back
+  numbered I to vii°, as triads or sevenths by a *Triads* / *Sevenths*
+  switch over them, one switch shared with the Modes view; each tile's
+  help says it plays, "Hear G", and where its name has no fret of its
+  own, where it's played, "Hear C♭ (played as B)", as the tile has no
+  room to; under them, "Click a chord to hear it."), *Hear the Scale
+  over a Drone* (up and back
   down, over a drone on the tonic, as a mode's scale plays, and through
   the same player: it loops until *Stop the Scale*, another key plays
   its own, and its click, in the same buffer as its notes, is the only
@@ -4417,11 +4454,21 @@ read as written.
   where it once clicked 100 BPM against the bar's tempo; its help,
   "Up and down over a steady C", says what a drone is, as the Modes
   view's checkbox, "A steady C (a drone)", does), *Hear C,
-  F, G, C* (named by its chords, "I, IV, V, I" in its help), *Show Its
-  Modes*; "Hear", as the Modes view says it, since "Play" reads as
+  F, G, C* (named by its chords, "I, IV, V, I" in its help), *Hear the
+  Four-Chord Loop* (I, V, vi and IV, "C, G, Am, F, I, V, vi, IV: the
+  loop of four chords so many songs ride" in its help, named for what
+  it is, as two buttons of chords read as one thing twice; a minor
+  key's from its home, i, ♭VI, ♭III and ♭VII; a mode has none), *Show
+  Its Modes*; "Hear", as the Modes view says it, since "Play" reads as
   homework for the guitarist. Below the buttons, so they stay on the
   first screen, the person's songs in the key's notes (*Your songs
-  that use G major's notes*: its relative minor and modes too), then
+  that use G major's notes*: its relative minor and modes too, under
+  the heading the one box that fits over all of them, "Over any of
+  these, your minor pentatonic box 1 fits at fret 5: A minor
+  pentatonic.", at fret 12 "(or open, from fret 0)" as well, for E
+  minor, which most beginners first learn open; a song on another home
+  saying where to end its phrases, "(D Mixolydian: end phrases on D)"),
+  then
   those with its tonic as home and other notes (*Your other songs on
   G*), each saying after its name what it plays instead of the key's
   notes, "(G Mixolydian: F, not F♯)", "(G minor: B♭, E♭ and F, not B,
@@ -4429,7 +4476,10 @@ read as written.
   songs; five of each until *Show All 9*. Lesson 7 says
   what the numerals mean: upper case major, lower case minor, °
   diminished.
-- **Modes: the key's family on the circle.** An arc covers the seven notes
+- **Modes: the key's family on the circle.** An arc, edged in the label
+  color over a faint fill of the accent as the Keys circle's wedge is
+  (with yellow, 15.0:1 against the light preview's white and 12.7:1
+  against the dark window), covers the seven notes
   of one major key, each captioned with the mode it starts (F Lydian, C
   Ionian, G Mixolydian…); choosing one moves home and keeps the notes. A
   note on the circle is a key, as on the Keys circle: it shows that key's
@@ -4438,7 +4488,7 @@ read as written.
   follows the seven notes moving, and its captions fade in; with Reduce
   Motion on, both change at once. The shown mode's caption is filled,
   as the ladder fills its rung, and its family's key on the circle only
-  ringed, a lighter mark: the mode is what the panel beside it shows,
+  ringed, in the label color, a lighter mark: the mode is what the panel beside it shows,
   the key only where its notes come from. The center names home, the mode and the key it shares its notes with
   ("shares its notes with C major", not "C major's notes": the parent
   key is a spelling shortcut, not the sound). Under the circle: "Around
@@ -4447,7 +4497,14 @@ read as written.
   darker lowers one note, so it shares its notes with the key one step
   counterclockwise, which has one sharp fewer or one flat more." The
   reason, one sharp fewer or one flat more, ties it to the Keys lessons
-  on the circle.
+  on the circle. A second line works the rule on the home shown, each
+  count with its kind, as a bare "Phrygian 3" read as a position: "On
+  G, darker step by step: G Lydian has 2 sharps, G Ionian 1 sharp, G
+  Mixolydian none, G Dorian 1 flat, G Aeolian 2 flats, G Phrygian 3
+  flats and G Locrian 4 flats."; where the row writes home anew, the
+  rule's count beside it, "C♯ Dorian 5 sharps (as D♭ Dorian, 7 flats)",
+  as 5 sharps after 6 flats seemed to break "one flat more". Both lines
+  start at the circle's left edge.
   Beside it: the
   mode's name and feel, what it is, and a ladder of the seven modes on the
   same home, each written as it is wherever it is reached, with the
@@ -4471,7 +4528,9 @@ read as written.
   heard (a comparison stops on major or minor, which have none). The
   row is one control, one stop on the way round the window, as a
   segmented control is: a rung clicked gives it the keys, and ← and →
-  step brighter or darker; ↑, ↓, Home and End scroll the page as
+  step brighter or darker, as each rung's help says ("Show G Dorian; ←
+  and → step brighter or darker, and Space starts the backing chords or
+  stops what's playing"), VoiceOver hearing its place, "3 of 7"; ↑, ↓, Home and End scroll the page as
   ever, Space plays and stops as everywhere on the page, and with ⌘,
   ⌥ or ⌃ held the arrows are the app's. Focus shows
   as a table's does: the shown rung in the selection color while the
@@ -4488,7 +4547,8 @@ read as written.
   the F chord: the backing plays it against home because it holds F, the
   note that makes the mode" ("the F chord", since chord and note share a
   name), the row's own chord named beside it with Sevenths on ("the F
-  chord (Fmaj7)"). Locrian's is its home chord, diminished ("The diamond
+  chord (Fmaj7)"), and "Click a chord to hear it." under the row, as on
+  Keys. Locrian's is its home chord, diminished ("The diamond
   marks home, Bdim: F, the ♭5, makes the home chord diminished, and no
   other mode's home chord is.", Bm7♭5 with Sevenths on), as the ♭II
   beside it is Phrygian's too. The
@@ -4499,7 +4559,9 @@ read as written.
   what it plays over, *Hear G Major, Then G Mixolydian*, named as the
   scale step's is, its title wrapping onto a second line on the
   narrowest panel rather than cut short, and a slash chord in the backing said in words
-  under its checkbox ("F/G, an F chord over G in the bass."). Then
+  under its checkbox ("F/G, an F chord over G in the bass."), a
+  respelled root saying where it's played ("C♭/B♭, a C♭ chord (played as
+  B) over B♭ in the bass."). Then
   *Practice G Mixolydian in Today*,
   which sets Today's scale to it, in the path's shape where the path has
   it so its runs count toward the path's gate. A line says where the path
@@ -4527,25 +4589,38 @@ read as written.
   scale faded, the neck drawn past the 12th fret where the box runs
   there (D's, from fret 10). A
   key under the neck draws each mark the board shows and says what it
-  means: home note (root), finger (1 index to 4 pinky), the note that
+  means: home note (root), finger ("Numbers in the dots are fingers,
+  not scale degrees: 1 index, 2 middle, 3 ring, 4 pinky"), the note that
   makes the mode, named with what it changes ("F (♭7): the note that
   turns G major into G Mixolydian"; Dorian's in words, "E (raised 6th)";
-  both notes, for Locrian's two), added
-  note (named plainly, "C", not "+C",
-  which reads as C augmented), Targets' bright notes ("the chord's notes,
+  both notes, for Locrian's two), a square, named by the mode that
+  adds it, as "the notes the full scale adds" was as true of the
+  diamond ("Not in G major pentatonic: added by G Mixolydian"; the
+  legend names each added note plainly, "C", not "+C", which reads as C
+  augmented), Targets' bright notes ("the chord's notes,
   to land on", the legend naming the chord), open string where one is played, faded
   notes, and "Click any note to hear it". The From Pentatonic legend
   names the shape as players do, a major pentatonic's by its own
   position and the minor box it is: "The major pentatonic's position 1
-  (the minor pentatonic's box 2 shape), moved to G, bright."; the key,
-  "Bright: the pentatonic shape you know".
+  (the minor pentatonic's box 2 shape), moved to G, bright. Index finger
+  at fret 2, one finger per fret. It adds C, marked by squares, and F,
+  the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the
+  scale.", a note drawn wherever the box reaches it; the key, "Bright:
+  the pentatonic shape you know". On Keys, the Notes and Degrees views
+  draw the key's newest sharp or flat as a diamond, "F♯: the newest
+  sharp" in the key under the neck, "E♯ (played as F): the newest
+  sharp" in F♯ major, and under it "Diamond: the newest sharp, always
+  the key's 7th note, a fret below home." (Degrees: "The diamond is F♯,
+  the newest sharp."), each said once; the Home Chord view draws none,
+  and C major and A minor have no diamond.
 - **Flash card** linked to everything: decks *Due* (the cards answered
   before that are due today, in the day's order so no answer follows from
   the one before, the missed first; a card the page answers waits until
   the page turns, by the rule A Fifth Up leaves such cards out by, a
   mode's own cards beside it too, and beside G Ionian or E Aeolian,
   whose panel shows G major's or E minor's notes and chords, that key's
-  as well, so I Knew It never moves up a card read off the page: "1
+  as well, as on Keys the cards about the scale it shows as a mode, G
+  Ionian or E Aeolian, whose notes its neck shows, so I Knew It never moves up a card read off the page: "1
   due card waits: this page shows its answer. Choose another key on the
   circle to see it. Or learn new cards about D major, …" ("2 due cards
   wait: this page shows their answers. Choose another mode to see
@@ -4565,11 +4640,20 @@ read as written.
   or whose answer is its home chord, which the page answers: G major's
   neighbors line answers "a fifth above G major?", its own key "a fifth
   below D major?", and its I chord "the IV chord in D major?"; a mode's
-  asks what changes, its parent key, its chords, and where each note
+  asks what changes, its parent key, its chords, its notes ("Which
+  notes are in D Mixolydian?", "D E F♯ G A B C"), the pentatonic it
+  grows from in one question ("D Mixolydian is D major pentatonic plus
+  which two notes?", "G and C"; none for Locrian), and where each note
   that makes it sits on the low E string from its home there, "On the
   low E string, A is at fret 5. Where is F♯, the raised 6th that makes A
   Dorian?" answered "Fret 2, 3 frets below A", the fret nearest home, a
-  shape the hand learns), *Which Mode*
+  shape the hand learns; where its cards write the key or mode the
+  other way from the page's circle, a line under the decks says so
+  once, as every card names its key and answers right: "Some of these
+  cards write it F♯ major: the same notes as G♭ major." beside C♭
+  major, "These cards write it D♭ Mixolydian: the same notes as C♯
+  Mixolydian." beside F♯ Mixolydian, the deck titled as its cards spell
+  it), *Which Mode*
   (a drone, then the scale up and down or the mode's backing chords over
   it: which mode? Each showing draws one of the twelve homes, never the
   one just heard, and one of the two sounds, so neither names the mode:
@@ -4589,7 +4673,15 @@ read as written.
   no answer follows from the one before; the cards due first, those
   missed lately before the rest, then the new ones from the low E string
   and then the A string, where a beginner learns root notes, then the
-  others, an order kept while the deck is open; while a Fretboard card is
+  high e, the low E's notes, then D and G, their octaves, then B, on
+  each string the landmarks first (open, 3, 5, 7, 9 and 12), then the
+  rest, an order kept while the deck is open; its answer counts up
+  from the nearest landmark below with a natural note, each note at
+  its fret, as a bare "(4)" read as a degree: "From the open string, E:
+  F (fret 1), F♯ (fret 2), G (fret 3).", "Fret 12 is the open string's
+  A, an octave up.", the note a string is tuned to adding "It's the
+  next string's open note, as you tune.", and a high e "The same as the
+  low E string, two octaves up."; while a Fretboard card is
   up, in any deck, the neck shows only its place, "The card's place on the
   neck", with no other notes to count from and no home ring: a question
   mark and the strings numbered 6 to 1 while it asks, as the letters would
@@ -4601,9 +4693,28 @@ read as written.
   *Chord Notes* ("Which notes are in the D chord?", answered "D F♯ A
   (root, 3rd, 5th)", ♭3rd in a minor chord; the cards due first, then the
   new ones from the open chords a beginner plays first, E, Em, A, Am, D,
-  Dm, G and C, then the rest, each group in the day's order),
-  *Intervals* (by ear and by
-  size, lesson 2's, in the day's order too). A deck keeps the order of the
+  Dm, G and C, then the rest, each group in the day's order, then twelve
+  7 chords, the open ones first, E7, A7, D7, G7, C7 and B7, "A C♯ E G
+  (root, 3rd, 5th, ♭7th)", named "Notes in 7 chords (E7, A7…)", not
+  "seventh chords", as the Keys row's Sevenths show maj7, m7 and m7♭5
+  too and these ask only the 7 chord; each card
+  plays its notes 500 ms apart, then the chord; until Keys lesson 7 is
+  done, "Best after Keys lesson 7, “Chords that live in a key”. You can
+  answer these now; this is only advice."), *Intervals* (by ear and by
+  size, lesson 3's, in the day's order too: "How many half steps
+  (frets) are in a minor second?", "1 (1 fret)", in the word the
+  lessons teach, never "semitones"; by ear, the line under the answer
+  names lesson 3's tune, "7 frets: the leap that starts “Twinkle,
+  Twinkle, Little Star”"). The "IV and V in each key" cards ask no I
+  chord, and each answer counts up the key to it, "D E F♯ G: the 4th
+  note of D major". The decks list in a beginner's order, Due,
+  Fretboard, Chord Notes, Intervals, A Fifth Up, Which Mode, and under
+  them the deck chosen says how much of it is learned, a card in the
+  weekly box, as Progress's *Cards learned* counts it: "Fretboard: 14 of
+  48 learned" (Due says nothing). A deck's advice comes after the
+  card's prompt, where VoiceOver reads it next: Chord Notes' above, and
+  Which Mode's, "Best after the Modes lessons. You can answer these
+  now; this is only advice.", until every Modes lesson is done. A deck keeps the order of the
   day it was chosen while it's open, and the card asked, its question or
   its answer, while the person is on another page or in a session and
   back, unless it was answered elsewhere; on a new day it is dealt again
@@ -4619,12 +4730,22 @@ read as written.
   through). Due ends as it
   empties, on its nothing-due sentence. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
-  a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
-  box 3 weekly; right moves a card due up a box, right before it is due
+  a drone, or a mode's backing chords, and play as they come on the
+  person's own action (a deck chosen, once the choice settles for 0.3
+  seconds, so arrowing through the decks plays nothing on the way;
+  *Go Again*; the card before answered), never as the page opens, nor
+  under VoiceOver, which reads the prompt as the card comes, *Play the
+  Sound* after it playing it; a card's sound stops whatever played
+  before it. Leitner boxes: box 1 daily, box 2 every 3 days,
+  box 3 weekly, a card there learned; right moves a card due up a box, right before it is due
   keeps its box (a deck answered over again in one sitting doesn't carry
   its cards to weekly), wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
-  a session counts runs, when they stay Clean and Miss. VoiceOver follows
+  a session counts runs, when they stay Clean and Miss; each button
+  shows its key beside it as a key cap (↩ Return, ⌫ Delete, P for *Play
+  the Sound*), the symbols alone where the names don't fit and the
+  pair one above the other where neither does, and names it in its
+  help tag, "Show Answer (Return)", none where a session holds the key. VoiceOver follows
   the card, by button, key or menu: to the answer as it shows, then to
   the next prompt, never left on a button that's gone. With nothing
   due, the card offers a way on (Return), not only a sentence: to
@@ -4633,7 +4754,8 @@ read as written.
   root." (not "most chords": C, A and D have theirs on other strings)
   and *Start Fretboard Cards*; to someone caught up, "No cards are
   due. Learn new cards about D major, the next key clockwise, or choose
-  another deck above." and *Learn New Cards*, which opens the deck a
+  another deck above.", how many come back tomorrow, "6 cards come back
+  tomorrow." (nothing with none coming), and *Learn New Cards*, which opens the deck a
   fifth up. Beside E minor, whose next key clockwise is B minor, it says
   "D major, the major key a fifth above G major", as the deck's cards
   stay D major's; on Modes, "D Mixolydian, the same mode a fifth up". A *Flash Cards* heading names the card, its decks above its
@@ -4685,23 +4807,38 @@ read as written.
   numbers and the sharps' lesson leans on "the new key's 7th note"; it
   ties itself to lesson 1 (C major is the natural notes, lesson 1's E
   to F and B to C its 3 to 4 and 7 to 8, the same steps from G needing
-  F♯), and draws the scale up the low E string from the open string, E
+  F♯, not G♭, because a key writes each letter once, which is why G
+  major has a sharp), and draws the scale up the low E string from the open string, E
   major to fret 12, its notes numbered 1 to 8 with W or H over each
   step, heard with *Hear E Major Up the Low E String*; lesson 3 the
   intervals, named by the scale's numbers, the fourth and the minor
-  third too, each sound named by a tune ("Twinkle, Twinkle", "When the
-  Saints"); a lesson on
+  third too, each sound named by a tune ("Twinkle, Twinkle", "Here
+  Comes the Bride", "When the Saints", "Greensleeves"); a lesson on
   the relative minor, the inner ring, before chords, lesson 6, which
-  leaves the numerals ("Em is G major's vi") to the next; lesson 7 builds a
-  chord from 1, 3 and 5, says the 3 is 4 frets from the 1 in a major
+  names the scale ("natural minor, the plain minor scale"), plays it
+  with *Hear G Major's Notes over G, Then over E* (G major up and down
+  over a drone on G, then from E over a drone on E), and leaves
+  the numerals ("Em is G major's vi") to the next; lesson 7 builds a
+  chord from 1, 3 and 5, a triad, and with the 7 a seventh chord, which
+  Sevenths over the chord row shows (Gmaj7 on I, D7 on V; "A chord
+  written 7 alone, D7 or A7, has the ♭7th, a fret below the scale's
+  7th; maj7 has the scale's own."), says the 3 is 4 frets from the 1 in a major
   chord and 3 in a minor one, names the vi as the relative minor's
   home chord, numbers a minor key's chords against the major on its
   home (E minor's G, C and D are ♭III, ♭VI and ♭VII, a fret below E
   major's G♯, C♯ and D♯), and gives I, IV, V, I to play with open chords in G, D
-  and A (G – C – D – G, D – G – A – D, A – D – E – A); lesson 8 has a
+  and A (G – C – D – G, D – G – A – D, A – D – E – A), naming *Hear the
+  Four-Chord Loop*, I, V, vi and IV; lesson 8 has a
   task, finding home on the E and A strings and sliding a shape there,
   from the one shape the Keys lessons lean on: A minor pentatonic box
-  1, slid from fret 5 to fret 3, is G minor pentatonic. The eight
+  1, slid from fret 5 to fret 3, is G minor pentatonic; lesson 9, *Find
+  a song's key*, finds the chord a song rests on and the key whose
+  chord row holds its chords, never as a rule from the chords alone: "A
+  song that plays G, C, D and Em and keeps coming back to G is in G
+  major … One that keeps coming back to Em is in E minor, the same row
+  from E. One chord outside the row, as E or E7 in a song in A minor
+  (the major V, its G♯ pulling up to A), doesn't change the key.", then
+  tried on one of the person's songs. The eight
   Modes lessons run from
   one note changed on the same home to the family on the circle, told on
   the home shown, a mode's own lesson opening on the sentence that names
@@ -4709,13 +4846,22 @@ read as written.
   C major, with G as home.") and saying a term where it first counts
   ("major's leading tone, F♯, a half step under G and pulling up to
   it"), Mixolydian, Dorian, Lydian and Phrygian each with a lesson of
-  its own and a thing to play, which names the checkbox that starts it
+  its own, a song with its own home named, so no one plays G Mixolydian
+  over a song in D ("“Sweet Home Alabama”, often heard as D
+  Mixolydian", "“Oye Como Va”, in A Dorian", "“Dreams” is often heard as
+  F Lydian", "“Wherever I May Roam”, in E Phrygian"), and a thing to play, which names the checkbox that starts it
   ("Turn on Backing chords (Space)", as "play the backing chords" read
   as an order to strum them; the first lesson's "Turn on A steady G (a
   drone)"), then *Find a song's mode by one chord*,
-  which names them all (its II means Lydian only when it rocks back
-  home; one that moves on to V is just leading there); five have a button that shows the mode and plays it
-  after major or minor, or over its chords. Keys lesson 2's button,
+  which names them all, each telltale chord with where it sits ("an A
+  major chord (II, a whole step above, where major has Am)", "a C major
+  chord (IV, where minor has Cm)"; its II means Lydian only when it rocks back
+  home; one that moves on to V is just leading there; a minor song's
+  major V "is only minor's pull home, not a mode"); Locrian's lesson
+  writes ø7 beside m7♭5, as half-diminished; the family lesson opens
+  "The key a mode shares its notes with is a shortcut for spelling, not
+  for the sound"; five have a button that shows the mode and plays it
+  after major or minor, or over its chords. Keys lesson 3's button,
   *Hear a Fifth, Then a Major Third*, plucks them on the low E string
   (open, fret 7; open, fret 4) without leaving Keys, and its text adds
   the power chord: a fifth is also 2 frets up on the next thinner string
@@ -4808,7 +4954,12 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   four choices (three wrong ones drawn from each question's plausible
   pool); keys 1 to 4, or T and F, each choice in the Answer menu under
   its key (*Choice 1* to *Choice 4*, *True* and *False*, dimmed while no
-  question asks); Return for next; Space replays a sound. Straight after each answer: right, or the answer
+  question asks); Return for next; Space replays a sound. Answered, each
+  choice's mark sits beside its words, a wrong pick a filled cross, said
+  "Your answer, not right", as the results list's misses are filled
+  crosses beside its filled checks; a chord's notes stay on one line in
+  a prompt or a why, and a shape's why reads the box low string to
+  high, "Reading the chord box, low string to high: C, E, G, C, E." Straight after each answer: right, or the answer
   and why; a major-or-minor chord missed offers *Hear Major, Then Minor*,
   the same chord both ways on its root, the contrast a teacher plays.
 - **Necks:** a chord's shape shown on the neck crosses the strings it
@@ -4821,8 +4972,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 - **Once a day:** Start uses up the day. Leaving the row, the window or the
   app, switching person or the Mac sleeping ends the quiz; questions not
   reached count as wrong in the score, but don't move the rating. The
-  start says so before the day is used ("any question you haven't
-  answered counts as missed"), and the results say how many ("The 9
+  start says so before the day is used ("One quiz a day. Leaving the
+  quiz before the end finishes it for today, and any question you
+  haven't answered counts as missed.", never an exam's "one try"), and the results say how many ("The 9
   questions you didn't answer count as missed in today's score, but
   don't change your rating"). A quiz the app quit in the middle of, with
   no leaving to keep the rest, reads the same: stopped after the
