@@ -60,6 +60,12 @@ struct ImportRow: View {
     /// song imported here, whose file had none: Song › Choose Artwork…
     /// for it, which the Import page, choosing no song, can't reach.
     let chooseArtwork: () -> Void
+    /// Whether Choose Artwork… can ask now: not for a song no longer in
+    /// the library, nor while another song's artwork is asked for.
+    var canChooseArtwork = true
+    /// Whether the song whose file had no artwork has some now, chosen
+    /// or looked up since: the row stops saying to give it some.
+    var artworkAdded = false
     @State private var isAskingToReplace = false
     /// Whether the row is too narrow for a progress bar beside its words,
     /// which it squeezed into a word a line: the bar goes under them.
@@ -200,6 +206,7 @@ struct ImportRow: View {
         if item.status.songWithoutArtwork != nil {
             Button("Choose Artwork…", action: chooseArtwork)
                 .help("Gives this song a picture of your own, or another song file's artwork")
+                .disabled(!canChooseArtwork)
         }
         switch item.status {
         case .savingArtwork:
@@ -321,6 +328,7 @@ extension ImportRow {
             // other reasons too, as when that folder is an album's.
             "Imported as “\(song)”, beside the \(name) already in your library"
         case .imported: "Imported"
+        case .partlyImported where artworkAdded: "The new tracks are in, and it has artwork now."
         case .partlyImported(_, let unsaved, _): unsaved.explanation
         case .savingArtwork: "Saving its artwork…"
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
@@ -396,6 +404,22 @@ extension ImportRow {
         preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
         stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {},
         chooseArtwork: {}
+    )
+    .frame(width: 640)
+    .padding()
+}
+
+#Preview("Its file had no artwork, and artwork was chosen since") {
+    ImportRow(
+        item: ImportQueue.Item(
+            file: URL(filePath: "/Previews/Harbor Road.m4a"),
+            status: .partlyImported(
+                as: "Harbor Road",
+                without: .artwork(of: SongID(), because: .noArtwork, tried: .withTheTracks),
+                found: nil)),
+        preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {},
+        saveArtworkAgain: {}, chooseArtwork: {}, artworkAdded: true
     )
     .frame(width: 640)
     .padding()

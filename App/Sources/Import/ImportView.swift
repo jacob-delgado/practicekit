@@ -11,9 +11,16 @@ import SwiftUI
 /// *Import*).
 struct ImportView: View {
     @Bindable var model: ImportModel
+    /// The library's songs, for a row whose song's file had no artwork:
+    /// Choose Artwork… asks for that song's, dimmed once it isn't listed,
+    /// and the row says when it has artwork since.
+    let songs: [Song]
+    /// Whether Choose Artwork… can ask now: not while another song's
+    /// artwork is asked for or saving.
+    let canChooseArtwork: Bool
     /// Asks for the artwork of a song imported whose file had none
     /// (Choose Artwork… on its row).
-    let chooseArtwork: (SongID) -> Void
+    let chooseArtwork: (Song) -> Void
     @AppStorage(AppSettings.importKeepsMacAwake, store: AppSettings.store) private var keepAwake =
         true
     @AppStorage(AppSettings.importNotifiesWhenReady, store: AppSettings.store) private var notify =
@@ -82,6 +89,9 @@ struct ImportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(model.queue.items) { item in
+                    let withoutArtwork = item.status.songWithoutArtwork.flatMap { id in
+                        songs.first { $0.id == id }
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         if item.id != model.queue.items.first?.id { Divider() }
                         ImportRow(
@@ -94,9 +104,9 @@ struct ImportView: View {
                             importAgain: { model.importAgain(item.id) },
                             separateAgain: { model.separateAgain(item.id) },
                             saveArtworkAgain: { model.saveArtworkAgain(item.id) },
-                            chooseArtwork: {
-                                item.status.songWithoutArtwork.map(chooseArtwork)
-                            })
+                            chooseArtwork: { withoutArtwork.map(chooseArtwork) },
+                            canChooseArtwork: canChooseArtwork && withoutArtwork != nil,
+                            artworkAdded: withoutArtwork?.coverArt != nil)
                     }
                 }
             }
@@ -173,7 +183,7 @@ private func importPreview(
     _ model: ImportModel, width: CGFloat = 760, height: CGFloat = 640, notifies: Bool = false
 ) -> some View {
     UserDefaults.previews.set(notifies, forKey: AppSettings.importNotifiesWhenReady)
-    return ImportView(model: model, chooseArtwork: { _ in })
+    return ImportView(model: model, songs: [], canChooseArtwork: true, chooseArtwork: { _ in })
         .frame(width: width, height: height)
 }
 
