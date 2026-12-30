@@ -185,13 +185,7 @@ final class LessonNoteUITests: UITestCase {
         XCTAssertTrue(
             note.satisfies(within: 5) { ($0.value as? String) == "Chorus at 80 BPM" },
             "the note is back")
-        // The row's words, as a segment's isSelected stayed false on 27.3
-        // with Too Easy drawn chosen (2026-12-29).
-        let rated = app.descendants(matching: .any).matching(
-            NSPredicate(
-                format: "label == %@ OR value == %@", "Lesson felt too easy.",
-                "Lesson felt too easy.")
-        ).firstMatch
+        let rated = Self.rating("Lesson felt too easy.", in: app)
         XCTAssertTrue(rated.appears(within: 5), "the rating is back")
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "the day is a lesson day")
 
@@ -203,6 +197,69 @@ final class LessonNoteUITests: UITestCase {
         XCTAssertTrue(note.disappears(within: 5), "the note goes again")
         XCTAssertTrue(app.buttons["Mark as Lesson Day"].appears(within: 5), "unmarked again")
         XCTAssertFalse(app.staticTexts["Unmark this lesson day?"].exists, "Redo asks nothing")
+    }
+
+    /// Edit › Undo Mark Lesson Day leaves a lesson rated since as it is,
+    /// as unmarking it would delete the rating unasked.
+    @MainActor
+    func testUndoMarkLeavesALessonRatedSince() throws {
+        // Arrange: today unmarked and marked again on its row, then rated
+        let app = openTodaysLesson().app
+        app.buttons["Unmark Lesson Day"].click()
+        let mark = app.buttons["Mark as Lesson Day"]
+        XCTAssertTrue(mark.appears(within: 5), "unmarked")
+        mark.click()
+        let tooHard = app.radioButtons["Too Hard"]
+        XCTAssertTrue(tooHard.appears(within: 5), "marked again")
+        tooHard.click()
+        let rated = Self.rating("Lesson felt too hard.", in: app)
+        XCTAssertTrue(rated.appears(within: 5), "rated")
+
+        // Act
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuItems["undo:"].click()
+
+        // Assert: still a lesson day, rated
+        XCTAssertTrue(mark.staysAway(for: 2), "still a lesson day")
+        XCTAssertTrue(rated.exists, "its rating kept")
+    }
+
+    /// Edit › Redo Unmark Lesson Day leaves a lesson rated again since
+    /// Undo put it back as it is, as unmarking it would delete the new
+    /// rating unasked.
+    @MainActor
+    func testRedoUnmarkLeavesALessonRatedAgainSinceUndo() throws {
+        // Arrange: rated, unmarked, put back by Undo, then rated again
+        let app = openTodaysLesson().app
+        app.radioButtons["Too Easy"].click()
+        app.buttons["Unmark Lesson Day"].click()
+        let mark = app.buttons["Mark as Lesson Day"]
+        XCTAssertTrue(mark.appears(within: 5), "unmarked")
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuItems["undo:"].click()
+        let tooHard = app.radioButtons["Too Hard"]
+        XCTAssertTrue(tooHard.appears(within: 5), "put back")
+        tooHard.click()
+        let rated = Self.rating("Lesson felt too hard.", in: app)
+        XCTAssertTrue(rated.appears(within: 5), "rated again")
+
+        // Act
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuItems["redo:"].click()
+
+        // Assert: still a lesson day, with its new rating
+        XCTAssertTrue(mark.staysAway(for: 2), "still a lesson day")
+        XCTAssertTrue(rated.exists, "its new rating kept")
+    }
+
+    /// The lesson's rating in its row's words, `words`: a segment's
+    /// isSelected stayed false on 27.3 with Too Easy drawn chosen
+    /// (2026-12-29).
+    @MainActor
+    private static func rating(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
     }
 
     /// The calendar's cell for today.
