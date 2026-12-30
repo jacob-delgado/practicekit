@@ -2321,8 +2321,12 @@ suggestion the user takes is recorded.
   a ring, its shape saying it as well as its color, the key under the
   board the same, the orange darker in the light appearance, where the
   system's measured 2.1:1 against the board; draws a faded note as a pale
-  dot outlined in its own color, which keeps 3:1 against the board where
-  a pale fill alone fell under 2:1; draws a filled dot's digit black or white, whichever
+  dot outlined in the secondary label color (7:1 against the board in
+  both appearances), where a pale fill alone fell under 2:1 and an
+  accent outline depended on the Mac's accent color; a home note's
+  faded dot keeps its orange edge; draws an open string's ring, and a
+  barre's edge, in the label color for the same reason; draws a filled
+  dot's digit black or white, whichever
   contrasts more with the dot as the appearance and the Mac's accent
   color draw it (white measured 2:1 on orange and 3.4:1 on the dark
   appearance's blue, black 3.6:1 on the light one's); draws a shown dot no smaller than
@@ -4561,13 +4565,17 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   narrowest panel rather than cut short, and a slash chord in the backing said in words
   under its checkbox ("F/G, an F chord over G in the bass."), a
   respelled root saying where it's played ("C♭/B♭, a C♭ chord (played as
-  B) over B♭ in the bass."). Then
-  *Practice G Mixolydian in Today*,
-  which sets Today's scale to it, in the path's shape where the path has
+  B) over B♭ in the bass."), a respelled home too (*A steady E♯, played
+  as F (a drone)*). Then *Practice G Mixolydian in Today*, which sets
+  Today's scale to it, in the path's shape where the path has
   it so its runs count toward the path's gate. A line says where the path
   brings a drilled mode: "Your scale path reaches it after G major", or
   for another home, "Your scale path teaches Mixolydian on G, after G
-  major". Locrian is
+  major". Where Today writes the mode another way, a line under the
+  button says so ("Today writes it A♭ Mixolydian: the same notes as G♯
+  Mixolydian."). A mode whose own major or minor would need a double
+  sharp or flat compares with the one the circle names (*Hear F Natural
+  Minor, Then E♯ Locrian*). Locrian is
   for understanding: it has no
   practice button. Going back to Keys shows the mode's parent key, and
   an Aeolian as its minor key, on the inner ring.
