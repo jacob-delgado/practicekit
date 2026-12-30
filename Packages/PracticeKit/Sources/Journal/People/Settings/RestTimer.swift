@@ -35,6 +35,8 @@ package final class TimedRest: RestTimer {
             } catch {
                 return  // Called off: a later move waits again, or all was kept.
             }
+            // Called off as the sleep ended, its wake already queued.
+            guard !Task.isCancelled else { return }
             rested()
         }
     }
