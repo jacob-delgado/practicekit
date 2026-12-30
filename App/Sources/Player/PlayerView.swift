@@ -297,9 +297,14 @@ struct PlayerView: View {
         .padding(24)
         // The section strip taking a row more, or one less, as a section
         // comes to lie inside another or stops: what's under it moves with
-        // it, at once under Reduce Motion.
-        .animation(reduceMotion ? nil : .default, value: model.sections)
+        // it, so the animation is the stack's, at once under Reduce
+        // Motion. It follows the rows alone, so a change that keeps them, a
+        // rename or Looks Right, animates nothing else changed with it.
+        .animation(reduceMotion ? nil : .default, value: sectionRows)
     }
+
+    /// How many rows the section strip has: none without sections.
+    private var sectionRows: Int { model.sections.rows().count }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
