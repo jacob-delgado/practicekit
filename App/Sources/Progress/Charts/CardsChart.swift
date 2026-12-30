@@ -21,6 +21,7 @@ struct CardsChart: View {
             VStack(alignment: .leading, spacing: 6) {
                 Chart(tally.boxes) { box in
                     BarMark(x: .value("Box", box.name), y: .value("Cards", box.cards))
+                        .foregroundStyle(.chartSeries)
                         .annotation(position: .top) {
                             Text("\(box.cards)").font(.caption)
                         }

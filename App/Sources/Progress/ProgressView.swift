@@ -73,10 +73,14 @@ struct PracticeProgressView: View {
                     Chart(model.cleanBySession) { session in
                         LineMark(
                             x: .value("Session", session.date),
-                            y: .value("Clean", session.share * 100))
+                            y: .value("Clean", session.share * 100)
+                        )
+                        .foregroundStyle(.chartSeries)
                         PointMark(
                             x: .value("Session", session.date),
-                            y: .value("Clean", session.share * 100))
+                            y: .value("Clean", session.share * 100)
+                        )
+                        .foregroundStyle(.chartSeries)
                     }
                     .chartYScale(domain: 0...100)
                     .chartYAxisLabel("% clean")
@@ -105,8 +109,11 @@ struct PracticeProgressView: View {
                             x: .value("Steps", model.paces[pace] ?? 0),
                             y: .value("Pace", Self.name(pace)), height: .fixed(10)
                         )
+                        // Each pace a color of its own, never the accent,
+                        // which the person picks: a yellow bar all but
+                        // vanished on the card.
                         .foregroundStyle(
-                            pace == .over ? Color.red : pace == .onTime ? .success : .accentColor
+                            pace == .over ? Color.red : pace == .onTime ? .success : .blue
                         )
                         .annotation(position: .top, alignment: .leading, spacing: 2) {
                             Text(Self.name(pace)).font(.caption)
