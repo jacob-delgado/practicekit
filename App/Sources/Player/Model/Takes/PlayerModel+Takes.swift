@@ -470,13 +470,14 @@ extension PlayerModel {
     /// Settles what became of a take's row, each where it is told: a row
     /// refused as its song went to the Trash as it was saved throws, its
     /// sound saved into the folder first and gone with it, for the person
-    /// to hear where the take was; one a journal opened since
-    /// let go, as Start Over's doesn't know its
-    /// recorder, goes in the notice of the library open now, as the takes
-    /// a journal opened lets go do (``WhileJournalOpen``), with Show in
-    /// Finder; one refused for what the app rules out is a mistake. A row
-    /// kept, one waiting for the journal, which Quit names, and one of
-    /// someone removed, whose recordings go with them, need nothing.
+    /// to hear where the take was and that it is listed once the song is
+    /// back; one a journal opened since let go, as Start Over's doesn't
+    /// know its recorder, goes in the notice of the library open now, as
+    /// the takes a journal opened lets go do (``WhileJournalOpen``), with
+    /// Show in Finder; one refused for what the app rules out is a
+    /// mistake. A row kept, one waiting for the journal, which Quit names,
+    /// and one of someone removed, whose recordings go with them, need
+    /// nothing.
     private static func settle(_ outcome: TakeRows.Outcome) throws(TakeGoneWithItsSong) {
         switch outcome {
         case .kept, .waiting, .recorderRemoved: return

@@ -207,6 +207,47 @@ struct TakeRowsTests {
         #expect(rows.waiting.isEmpty)
     }
 
+    /// A take saved as its song went to the Trash is listed once the
+    /// song is put back, its row kept meanwhile, as it was recorded: its
+    /// sound went to the Trash with the song, and came back with it.
+    @Test func aTakeOfASongGoneToTheTrashIsListedOnceItIsPutBack() throws {
+        // Arrange: Sam's take saved as Song A went to the Trash
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Users/sam/.Trash/A"))
+        #expect(rows.save(take) == .songGone)
+
+        // Act
+        try journal.putBack(songA)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+    }
+
+    /// A song dragged back from the Trash in Finder is found by the next
+    /// read of the library, and a take saved as it went is listed then.
+    @Test func aTakeOfASongGoneToTheTrashIsListedOnceAReadFindsItBack() throws {
+        // Arrange: Sam's take saved as Song A went to the Trash
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Users/sam/.Trash/A"))
+        #expect(rows.save(take) == .songGone)
+
+        // Act: a read begun after the move finds the song's folder
+        try journal.syncSongs([songA], scanStartedAt: .now + 1)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+    }
+
     /// A take saved after Start Over opened a journal that doesn't know
     /// who recorded it is let go, its sound kept, and said as one let go
     /// as it waited is.

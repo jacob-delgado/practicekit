@@ -31,8 +31,10 @@ public struct SavedTake: Equatable, Sendable {
 /// Each take's row, written as its sound is saved, through one journal
 /// after another. A row the journal can't take now, closed or closing as
 /// it fails to save, waits here, outside any journal, and is written once
-/// another opens. One for someone removed is refused, and its sound
-/// deleted, as their recordings are.
+/// another opens. One whose song went to the Trash as it was saved waits
+/// for the song, and is written once the song is back while the app runs
+/// (``Journal/onSongsBack``). One for someone removed is refused, and its
+/// sound deleted, as their recordings are.
 @MainActor
 public final class TakeRows {
     /// How a take's row went.
@@ -41,8 +43,10 @@ public final class TakeRows {
         case kept
         /// Waiting for a journal to open.
         case waiting
-        /// Refused, as its song isn't in the library now: gone to the
-        /// Trash as it was saved. Its sound stays.
+        /// Refused for now, as its song isn't in the library: gone to the
+        /// Trash as it was saved. Its sound went with it; the row is
+        /// written once the song is back, put back or found again, while
+        /// the app runs.
         case songGone
         /// Refused, as its recorder was removed: its sound is deleted too.
         case recorderRemoved
@@ -58,6 +62,11 @@ public final class TakeRows {
 
     /// The rows waiting for a journal to open, oldest first.
     public private(set) var waiting: [SavedTake] = []
+    /// The rows waiting for their songs to come back from the Trash,
+    /// oldest first: kept only while the app runs, as their sounds wait
+    /// in the Trash too, and Quit, which can't bring them back, doesn't
+    /// ask about them.
+    private var waitingForSongs: [SavedTake] = []
     private var journal: Journal?
     private let deleteSound: (URL) throws -> Void
     private let soundExists: (URL) -> Bool
@@ -77,9 +86,11 @@ public final class TakeRows {
     }
 
     /// `journal` opened: rows are written through it from now on. Those
-    /// waiting are written by ``writeWaiting()``.
+    /// waiting are written by ``writeWaiting()``; those waiting for their
+    /// songs as it lists them again.
     public func opened(_ journal: Journal) {
         self.journal = journal
+        journal.onSongsBack = { [weak self] songs in self?.songsBack(songs) }
     }
 
     /// Keeps `take`'s row in the journal open, or, while none can take
@@ -90,11 +101,37 @@ public final class TakeRows {
             return .waiting
         }
         do {
-            return try write(take, in: journal)
+            let outcome = try write(take, in: journal)
+            if outcome == .songGone { waitingForSongs.append(take) }
+            return outcome
         } catch {
             // The journal closed, or couldn't be read: the next takes it.
             waiting.append(take)
             return .waiting
+        }
+    }
+
+    /// Writes the rows waiting for `songs`, listed again, through the
+    /// journal open. One it can't take now waits for the next journal; one
+    /// it refuses now (its recorder removed meanwhile, or unknown to a
+    /// journal Start Over made) is let go, its sound kept, as no window
+    /// waits to be told; one refused for what the app rules out is
+    /// reported.
+    private func songsBack(_ songs: Set<SongID>) {
+        guard let journal else { return }
+        let back = waitingForSongs.filter { songs.contains($0.song) }
+        waitingForSongs.removeAll { songs.contains($0.song) }
+        for take in back {
+            do {
+                switch try write(take, in: journal) {
+                case .songGone: waitingForSongs.append(take)
+                case .refused(let failure): reportRefusal(failure)
+                case .kept, .waiting, .recorderRemoved, .notKept: break
+                }
+            } catch {
+                // The journal closed meanwhile: the next takes it.
+                waiting.append(take)
+            }
         }
     }
 
@@ -124,9 +161,10 @@ public final class TakeRows {
     /// Writes the rows waiting, each in a write of its own, through the
     /// journal open: one whose sound isn't found too, on a drive not
     /// connected or in a folder in the Trash, so it's listed as missing
-    /// and shows again once its sound is back; one the journal refuses
-    /// is let go, and one it refuses for what the app rules out reported,
-    /// as the rows were made to report it
+    /// and shows again once its sound is back; one whose song is in the
+    /// Trash waits for it to come back; one the journal refuses is let
+    /// go, and one it refuses for what the app rules out reported, as
+    /// the rows were made to report it
     /// (``init(deleteSound:soundExists:reportingRefusal:)``). They stop at
     /// the first the journal can't take now, which waits on with those
     /// after it. Returns those let go whose sounds are there, unlisted, to
@@ -138,8 +176,9 @@ public final class TakeRows {
         writing: while let take = waiting.first {
             do {
                 switch try write(take, in: journal) {
-                case .notKept, .songGone:
+                case .notKept:
                     if soundExists(take.sound) { unlisted.append(take.sound) }
+                case .songGone: waitingForSongs.append(take)
                 case .refused(let failure): reportRefusal(failure)
                 case .kept, .waiting, .recorderRemoved: break
                 }

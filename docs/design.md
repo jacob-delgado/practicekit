@@ -940,7 +940,15 @@ Two strips stay visible on every screen, and the bar holds the click:
   take you recorded before starting over won't be listed. Its
   recording is still in its song's folder: click Show in Finder to see
   it, then press Space to listen."; "Two takes…"); another library
-  chosen opens the same practice history, which lists it. Removing
+  chosen opens the same practice history, which lists it. A take saved
+  as its song went to the Trash is said in an alert, as its screen
+  went with the song ("The take went to the Trash with its song.",
+  "The take recorded along with “Harbor Road” was saved in its song's
+  folder as the song went to the Trash. Put the song back before you
+  quit, and the take is listed with the rest. Its recording is in that
+  folder's takes folder, in the Trash."), and listed once the song is
+  back while PracticeKit runs: put back, or dragged back in Finder and
+  found by the library's next read. Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
   setup of each song, settings, rigs, pedals and 12 recorded takes are
