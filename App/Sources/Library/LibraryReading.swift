@@ -100,11 +100,12 @@ struct LibraryReading: View {
         }
     }
 
-    /// `sentence`, centered, as tall as its lines.
+    /// `sentence`, centered, all its lines: given its height first, not
+    /// fixed at it, which scrolled the sidebar as the sentence came.
     private static func wrapping(_ sentence: String) -> some View {
         Text(sentence)
             .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
     }
 
     /// "2 songs wait to import. Choose Import in the sidebar to see them."
