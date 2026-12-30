@@ -60,13 +60,15 @@ extension SongSections {
     /// through each section it lies inside, the innermost first ("all of
     /// Solo end, then all of Solo"), or from one it lies across into the
     /// next ("from Verse into Chorus"), as a teacher steps a student back
-    /// out of a spot (``setting(of:)``). It stops before `next`, the part
-    /// played after, which the sentence names. Nil for a section of the
-    /// form, and for one not among them.
+    /// out of a spot (``setting(of:)``), never through a span saved over
+    /// several (``isSpan(_:)``), as the whole song comes next anyway. It
+    /// stops before `next`, the part played after, which the sentence
+    /// names. Nil for a section of the form, and for one not among them.
     public func wayOut(from id: SectionID, before next: SectionID? = nil) -> String? {
-        guard let section = all.first(where: { $0.id == id }) else { return nil }
+        let form = SongSections(all.filter { $0.id == id || !isSpan($0) })
+        guard let section = form.all.first(where: { $0.id == id }) else { return nil }
         let ways: [String]
-        switch setting(of: section) {
+        switch form.setting(of: section) {
         case nil:
             return nil
         case .inside(let around):

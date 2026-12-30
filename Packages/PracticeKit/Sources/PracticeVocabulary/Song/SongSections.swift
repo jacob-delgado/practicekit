@@ -219,10 +219,36 @@ public struct SongSections: Equatable, Sendable {
     /// The section of the song's form at `seconds`: of those there, the
     /// one marked in none of the others, as the chorus is around a hard
     /// bar; the later to start where two only meet. Saved or suggested
-    /// alike: what the song is doing there, as its chords are placed.
+    /// alike: what the song is doing there, as its chords are placed. A
+    /// span saved over several (``isSpan(_:)``) is none, unless nothing
+    /// else is there.
     public func formSection(at seconds: Double) -> SongSection? {
         let holding = holding(seconds)
-        return holding.first { inner in !holding.contains { inner.isNested(in: $0) } }
+        let form = holding.filter { !isSpan($0) }
+        let among = form.isEmpty ? holding : form
+        return among.first { inner in !among.contains { inner.isNested(in: $0) } }
+    }
+
+    /// Whether `section` groups sections of the form rather than being
+    /// one: two or more lie inside it, together playing more than three
+    /// quarters of it, as a "Verse and chorus" saved over both does, or
+    /// the whole song saved; a chorus with a spot or two in it is one.
+    public func isSpan(_ section: SongSection) -> Bool {
+        let inside = all.filter { $0.id != section.id && $0.liesInside(section) }
+        guard inside.count >= 2 else { return false }
+        return Self.seconds(playedBy: inside) > section.durationSeconds * 3 / 4
+    }
+
+    /// How long `sections` play together, in seconds, what two share
+    /// counted once.
+    private static func seconds(playedBy sections: [SongSection]) -> Double {
+        var played = 0.0
+        var reached = -Double.infinity
+        for section in sections.sorted(by: { $0.start < $1.start }) {
+            played += max(section.end - max(section.start, reached), 0)
+            reached = max(reached, section.end)
+        }
+        return played
     }
 
     /// The sections under `seconds`, the one playing there first
