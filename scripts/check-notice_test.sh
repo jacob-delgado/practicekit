@@ -118,6 +118,11 @@ edit "${no_supplier}/NOTICE" '/^- Fast Math/,/^$/{/Supplier:/d;}'
 no_source="$(repo no-source)"
 # shellcheck disable=SC2016 # sed's $, the last line, not bash's
 edit "${no_source}/NOTICE" '/^- Big Model/,${/Source:/d;}'
+old_resolved="$(repo old-resolved)"
+printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
+  '    "repositoryURL" : "https://github.com/evil/evil.git",' \
+  '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
+  >"${old_resolved}/Packages/Kit/Package.resolved"
 nothing_listed="$(repo nothing-listed)"
 echo "PracticeKit ships nothing of anyone else's." >"${nothing_listed}/NOTICE"
 nothing_shipped="${workdir}/nothing-shipped"
@@ -156,6 +161,8 @@ expect_output fail "a component without its supplier" "Fast Math has no 'Supplie
   gate "${no_supplier}"
 expect_output fail "a component without its source" "Big Model has no 'Source:' line" \
   gate "${no_source}"
+expect_output fail "a Package.resolved whose pins can't be read" \
+  "Packages/Kit/Package.resolved has no pins jq can read" gate "${old_resolved}"
 expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
   gate "${nothing_listed}"
 expect_output fail "a repository with nothing to hold the NOTICE to" \

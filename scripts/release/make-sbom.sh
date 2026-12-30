@@ -149,10 +149,13 @@ if [[ -z "${holder}" ]]; then
   exit 1
 fi
 
+components="$(notice_components "${notice}")"
+readonly components
 parts=()
 while IFS="${notice_separator}" read -r name version _ license supplier source text; do
+  [[ -n "${name}" ]] || continue
   parts+=("$(component "${name}" "${version}" "${license}" "${supplier}" "${source}" "${text}")")
-done < <(notice_components "${notice}")
+done <<<"${components}"
 if ((${#parts[@]} == 0)); then
   echo "make-sbom: the NOTICE lists no component" >&2
   exit 1

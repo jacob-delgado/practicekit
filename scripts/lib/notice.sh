@@ -12,7 +12,11 @@
 # tab, as whitespace, would let `read` run two fields together where one
 # is empty. The
 # repository readers take the repository's root and read the files git
-# would commit (tracked, or new and not ignored), as the gates do.
+# would commit (tracked, or new and not ignored), as the gates do. A
+# reader that can't read what it reads fails, saying why, as its caller
+# (its script's name first), so a caller reads it whole first, where
+# `set -e` stops on its failure (`pins="$(resolved_pins "${root}")"`),
+# never in a process substitution, whose status bash drops.
 
 # notice_separator is the separator between a reader's fields.
 readonly notice_separator=$'\037'
@@ -92,15 +96,25 @@ source_url() {
 # resolved_pins prints each package a Package.resolved of the app's
 # packages (Packages/*) pins:
 #   resolved file, address (as source_url gives it), version, revision
+# It fails on a Package.resolved without a list of pins (.pins), as
+# versions 2 and 3 give them: an older one, or one jq can't parse, would
+# otherwise read as pinning nothing.
 #   resolved_pins <root>
 resolved_pins() {
-  local base="$1" resolved location version revision
+  local base="$1" files resolved pins location version revision
+  files="$(repository_files "${base}" 'Packages/*/Package.resolved')" || return 1
   while IFS= read -r resolved; do
+    [[ -n "${resolved}" ]] || continue
+    if ! pins="$(jq -r 'if (.pins | type) == "array" then .pins[] else error("no list of pins") end
+      | [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f")' "${base}/${resolved}")"; then
+      echo "$(basename "$0" .sh): ${resolved} has no pins jq can read: a Package.resolved of version 2 or 3 lists them in .pins" >&2
+      return 1
+    fi
     while IFS="${notice_separator}" read -r location version revision; do
+      [[ -n "${location}" ]] || continue
       printf '%s\037%s\037%s\037%s\n' "${resolved}" "$(source_url "${location}")" "${version}" "${revision}"
-    done < <(jq -r '.pins[] | [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f")' \
-      "${base}/${resolved}")
-  done < <(repository_files "${base}" 'Packages/*/Package.resolved')
+    done <<<"${pins}"
+  done <<<"${files}"
 }
 
 # vendored_folders prints each folder of vendored code in the app's
@@ -119,8 +133,11 @@ vendored_folders() {
 # `files:`), its string literals joined.
 #   model_sources <root>
 model_sources() {
-  local base="$1" file
+  local base="$1" files file status=0
+  files="$(git -C "${base}" grep --untracked -l -E '= ModelAsset[(]' -- 'Packages/*/Sources/*.swift')" || status=$?
+  ((status <= 1)) || return 1
   while IFS= read -r file; do
+    [[ -n "${file}" ]] || continue
     awk '
       /= ModelAsset[(]/ { inside = 1; chunk = "" }
       inside { chunk = chunk " " $0 }
@@ -136,8 +153,8 @@ model_sources() {
         print url
         inside = 0
       }
-    ' "${base}/${file}"
-  done < <(git -C "${base}" grep --untracked -l -E '= ModelAsset[(]' -- 'Packages/*/Sources/*.swift' || (($? == 1)))
+    ' "${base}/${file}" || return 1
+  done <<<"${files}"
 }
 
 # model_repository prints the repository a model's address is under, its
