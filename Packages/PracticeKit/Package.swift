@@ -54,7 +54,11 @@ let package = Package(
         .target(name: "Library", dependencies: ["Audio", "PracticeVocabulary", "Theory"]),
         .testTarget(
             name: "LibraryTests",
-            dependencies: ["Library", "Audio", "PracticeVocabulary", "Theory"]),
+            dependencies: ["Library", "Audio", "PracticeVocabulary", "Theory", "TestPictures"]),
+        // The pictures the library's and the pipeline's cover tests make:
+        // one of a color, one hiding a secret beside its picture, and a
+        // PNG made byte by byte.
+        .target(name: "TestPictures", path: "Tests/TestPictures"),
         .target(name: "Analysis", dependencies: ["Audio"]),
         .testTarget(name: "AnalysisTests", dependencies: ["Analysis", "Audio"]),
         // Signalsmith Stretch (MIT, vendored in ThirdParty/) behind a C interface.
@@ -110,7 +114,7 @@ let package = Package(
         .testTarget(
             name: "PipelineTests",
             dependencies: [
-                "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation",
+                "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "TestPictures",
                 .product(name: "LAME", package: "LAME"),
             ]),
         .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"], exclude: guide),

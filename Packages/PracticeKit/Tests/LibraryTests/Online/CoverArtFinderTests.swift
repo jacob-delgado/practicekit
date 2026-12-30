@@ -1,6 +1,7 @@
 import Foundation
 import Library
 import PracticeVocabulary
+import TestPictures
 import Testing
 
 struct CoverArtFinderTests {
@@ -164,19 +165,19 @@ struct CoverArtFinderTests {
 
     /// A cover found online is made again before it is kept, as a picture
     /// a person chooses is: nothing it carries beside the picture is kept.
-    @Test(arguments: TestPicture.Hidden.allCases)
-    func aCoverFoundOnlineKeepsNothingBesideThePicture(hidden: TestPicture.Hidden) async throws {
+    @Test(arguments: SecretInPicture.allCases)
+    func aCoverFoundOnlineKeepsNothingBesideThePicture(hidden: SecretInPicture) async throws {
         // Arrange
         let library = try Self.library()
         defer { library.remove() }
-        let finder = try Self.finder(asked: Asked(), artwork: try TestPicture.hiding(hidden))
+        let finder = try Self.finder(asked: Asked(), artwork: try hidden.picture(side: 600))
 
         // Act
         await finder.findMissing(in: try library.songs(), notFoundAt: [:], at: Self.noon)
 
         // Assert
         let found = try #require(try library.songs().first { $0.name == "Found" }?.coverArt)
-        #expect(try Data(contentsOf: found.url).range(of: TestPicture.secret) == nil)
+        #expect(!SecretInPicture.isKept(in: try Data(contentsOf: found.url)))
     }
 }
 

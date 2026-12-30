@@ -3,11 +3,11 @@ import Foundation
 /// PNG files made byte by byte, as a test needs some no drawing context makes:
 /// one of absurdly many pixels in a few kilobytes, or one carrying a
 /// chunk no tag says.
-enum PNGBytes {
+public enum PNGBytes {
     /// A black PNG `side` pixels square, a bit a pixel: a few kilobytes,
     /// however many pixels, as a picture made to exhaust memory as it's
     /// read would be.
-    static func black(side: Int) throws -> Data {
+    public static func black(side: Int) throws -> Data {
         let rows = Data(count: (1 + (side + 7) / 8) * side)
         var stream = Data([0x78, 0x01])
         stream.append(try (rows as NSData).compressed(using: .zlib) as Data)
@@ -20,7 +20,7 @@ enum PNGBytes {
     }
 
     /// A PNG chunk of `type` holding `body`, with its length and CRC-32.
-    static func chunk(_ type: String, _ body: Data) -> Data {
+    public static func chunk(_ type: String, _ body: Data) -> Data {
         let typed = Data(type.utf8) + body
         var crc: UInt32 = 0xFFFF_FFFF
         for byte in typed {
@@ -31,7 +31,7 @@ enum PNGBytes {
     }
 
     /// `value`, its most significant byte first.
-    static func bigEndian(_ value: UInt32) -> Data {
+    public static func bigEndian(_ value: UInt32) -> Data {
         Data([24, 16, 8, 0].map { UInt8(truncatingIfNeeded: value >> $0) })
     }
 }

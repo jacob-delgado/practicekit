@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Library
+import TestPictures
 import Testing
 import UniformTypeIdentifiers
 
@@ -56,17 +57,17 @@ struct CoverArtPictureTests {
         #expect(cover.orientation == 1)
     }
 
-    @Test(arguments: TestPicture.Hidden.allCases)
-    func whatAPictureCarriesBesideItsTagsIsLeftOut(hidden: TestPicture.Hidden) throws {
+    @Test(arguments: SecretInPicture.allCases)
+    func whatAPictureCarriesBesideItsTagsIsLeftOut(hidden: SecretInPicture) throws {
         // Arrange: ImageIO reads every tag of it as saying nothing more
-        let chosen = try TestPicture.hiding(hidden)
-        try #require(chosen.range(of: TestPicture.secret) != nil)
+        let chosen = try hidden.picture(side: 600)
+        try #require(SecretInPicture.isKept(in: chosen))
 
         // Act
         let cover = try CoverArt.cover(from: chosen)
 
         // Assert: every mix carries its cover to whoever it's shared with
-        #expect(cover.range(of: TestPicture.secret) == nil)
+        #expect(!SecretInPicture.isKept(in: cover))
         #expect(try Self.properties(of: cover)[kCGImagePropertyGPSDictionary] == nil)
     }
 
@@ -141,7 +142,7 @@ struct CoverArtPictureTests {
     @Test func aPictureOfAbsurdlyManyPixelsIsRefusedUnread() throws {
         // Arrange: 12,000 pixels square, 144 million, in a few kilobytes,
         // as a picture made to exhaust memory as it's read would be
-        let chosen = try TestPicture.black(side: 12_000)
+        let chosen = try PNGBytes.black(side: 12_000)
 
         // Act & Assert
         #expect(throws: CoverArt.Unreadable.self) { try CoverArt.cover(from: chosen) }

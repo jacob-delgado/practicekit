@@ -5,6 +5,7 @@ import ImageIO
 import Library
 import Pipeline
 import PracticeVocabulary
+import TestPictures
 import Testing
 import UniformTypeIdentifiers
 
@@ -22,22 +23,9 @@ enum CoverFixture {
         as type: UTType, width: Int = side, height: Int = side, transparent: Bool = false,
         orientation: Int? = nil
     ) throws -> Data {
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let alpha: CGImageAlphaInfo = transparent ? .premultipliedLast : .noneSkipLast
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: space, bitmapInfo: alpha.rawValue))
-        context.setFillColor(red: 0.8, green: 0.3, blue: 0.1, alpha: 1)
-        context.fill(CGRect(x: transparent ? width / 2 : 0, y: 0, width: width, height: height))
-        let image = try #require(context.makeImage())
-        let data = NSMutableData()
-        let destination = try #require(
-            CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        let properties = orientation.map { [kCGImagePropertyOrientation: $0] as CFDictionary }
-        CGImageDestinationAddImage(destination, image, properties)
-        try #require(CGImageDestinationFinalize(destination))
-        return data as Data
+        try TestPicture.make(
+            as: type, width: width, height: height, transparent: transparent,
+            orientation: orientation)
     }
 
     /// The width and height of `picture` as it shows, turned by any
