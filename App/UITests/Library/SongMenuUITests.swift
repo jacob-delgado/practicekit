@@ -106,7 +106,7 @@ final class SongMenuUITests: UITestCase {
 
         // Assert: nothing to undo
         XCTAssertTrue(panel.disappears(within: 5), "the panel closes")
-        XCTAssertFalse(Self.isEditItemEnabled("undo:", in: app), "nothing to undo")
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "nothing to undo")
         let songs = app.outlines["Songs"]
         let row = songs.staticTexts["Song A"]
         let orangeBefore = Self.orangePoints(inRowOf: row, in: songs)
@@ -120,7 +120,7 @@ final class SongMenuUITests: UITestCase {
             eventually(within: 10, for: "the picture in Song A's row") {
                 Self.orangePoints(inRowOf: row, in: songs) > 100
             }, "the picture shows in the song's row")
-        XCTAssertTrue(Self.isEditItemEnabled("undo:", in: app), "the change offered to Undo")
+        XCTAssertTrue(app.isEditItemEnabled("undo:"), "the change offered to Undo")
 
         // Act: Edit › Undo Artwork Change
         Self.choose("undo:", from: "Edit", in: app)
@@ -130,7 +130,7 @@ final class SongMenuUITests: UITestCase {
             eventually(within: 10, for: "Song A's row as it was") {
                 Self.orangePoints(inRowOf: row, in: songs) == 0
             }, "Undo puts back the artwork the song had")
-        XCTAssertTrue(Self.isEditItemEnabled("redo:", in: app), "the change offered to Redo")
+        XCTAssertTrue(app.isEditItemEnabled("redo:"), "the change offered to Redo")
         XCTAssertTrue(app.buttons["Play"].exists, "the song still shown")
 
         // Act: Edit › Redo Artwork Change
@@ -141,7 +141,7 @@ final class SongMenuUITests: UITestCase {
             eventually(within: 10, for: "the picture back in Song A's row") {
                 Self.orangePoints(inRowOf: row, in: songs) > 100
             }, "Redo puts the picture back")
-        XCTAssertTrue(Self.isEditItemEnabled("undo:", in: app), "offered to Undo again")
+        XCTAssertTrue(app.isEditItemEnabled("undo:"), "offered to Undo again")
 
         // Act: a song file without artwork
         Self.choose("Choose a Song File Without Artwork as the Artwork", from: "File", in: app)
@@ -170,16 +170,6 @@ final class SongMenuUITests: UITestCase {
     private static func choose(_ item: String, from menu: String, in app: XCUIApplication) {
         app.menuBars.menuBarItems[menu].click()
         app.menuBars.menuItems[item].click()
-    }
-
-    /// Whether Edit's item `identifier` can be chosen, read with Edit
-    /// open.
-    @MainActor
-    private static func isEditItemEnabled(_ identifier: String, in app: XCUIApplication) -> Bool {
-        app.menuBars.menuBarItems["Edit"].click()
-        let isEnabled = app.menuBars.menuItems[identifier].isEnabled
-        app.typeKey(.escape, modifierFlags: [])
-        return isEnabled
     }
 
     /// How many square points of the row of `title` in `list` are drawn
