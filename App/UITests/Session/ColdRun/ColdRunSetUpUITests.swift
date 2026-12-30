@@ -149,7 +149,7 @@ final class ColdRunSetUpUITests: UITestCase {
 
         // Assert: the band asked for, not the guitar said to be back
         let band =
-            "Your mix has the drums soloed: drums, bass and vocals all need to be heard for this "
+            "Your mix has the drums soloed. Drums, bass and vocals all need to be heard for this "
             + "run to count."
         XCTAssertTrue(ColdRunUITests.text(band, in: app).appears(within: 5), "the band asked for")
         XCTAssertFalse(

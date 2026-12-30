@@ -121,9 +121,10 @@ struct ColdRunSetUp: View {
     /// person's own mix back: what it leaves out, and what the run needs
     /// to count.
     var bandLeftOut: String {
-        let needed = "Drums, bass and vocals all need to be heard for this run to count."
-        guard let leftOut = player.heardMix.bandLeftOutSaid(but: .other) else { return needed }
-        return "Your mix has \(leftOut): " + needed.prefix(1).lowercased() + needed.dropFirst()
+        let mix = player.heardMix
+        let needed = mix.bandNeededSaid(but: .other)
+        guard let leftOut = mix.bandLeftOutSaid(but: .other) else { return needed }
+        return "Your mix has \(leftOut). " + needed
     }
 
     /// What is off for the run, said, then the capo the step still holds

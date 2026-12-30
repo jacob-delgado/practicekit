@@ -53,9 +53,12 @@ public struct MixSettings: Equatable, Sendable {
 
 extension MixSettings {
     /// The least a fader may read, in the mixer's whole percent, for its
-    /// part to count as heard: under a quarter, a part is lost under a
-    /// guitar played in the room on a laptop's speakers, so a run with it
-    /// there isn't one with the band (the four reviews of 2026-12-30).
+    /// part to count as the band in a run that tests the song: the
+    /// method's floor, a quarter, about 12 dB down, which keeps a part
+    /// present enough to play against, where a bass under it gets lost
+    /// on a laptop's speakers. A part under it may still be heard; the
+    /// run just doesn't count as one with the band (the four reviews of
+    /// 2026-12-30).
     public static let leastPercentHeard = 25
 
     /// Whether `stem` alone is left out: it is silent, and every other stem
@@ -115,28 +118,42 @@ extension MixSettings {
 
 extension MixSettings {
     /// What this mix leaves out of the band but `stem`, as the coach says
-    /// it: "the vocals off and the bass soloed", "the drums down", "the
-    /// bass turned down too low to hear (2%, under 25%)", the fader as
-    /// the mixer shows it; nil when every stem but `stem` is heard.
+    /// it, each fader as the mixer shows it: "the vocals off and the bass
+    /// soloed", "the drums all the way down, the bass at 2% and the
+    /// vocals at 10%"; nil when every stem but `stem` is heard.
     public func bandLeftOutSaid(but stem: Stem) -> String? {
         let band = Stem.allCases.filter { $0 != stem }
         let soloed = band.filter { self[$0].isSoloed }
-        let low = band.filter { !self[$0].isMuted && self[$0].volume > 0 }
-            .filter { self[$0].isTurnedDownTooLow }
         var said: [String] = band.compactMap { each in
-            if self[each].isMuted { return "the \(each.spoken) off" }
-            return self[each].volume == 0 ? "the \(each.spoken) down" : nil
-        }
-        if !low.isEmpty {
-            let levels = low.map { "\(self[$0].percentShown)%" }.formatted(.list(type: .and))
-            said.append(
-                "the \(low.map(\.spoken).formatted(.list(type: .and))) turned down too low to "
-                    + "hear (\(levels), under \(Self.leastPercentHeard)%)")
+            let strip = self[each]
+            if strip.isMuted { return "the \(each.spoken) off" }
+            if strip.volume == 0 { return "the \(each.spoken) all the way down" }
+            return strip.isTurnedDownTooLow ? "the \(each.spoken) at \(strip.percentShown)%" : nil
         }
         if !soloed.isEmpty, soloed.count < band.count {
-            said.append("the \(soloed.map(\.spoken).formatted(.list(type: .and))) soloed")
+            said.append("the \(Self.listed(soloed.map(\.spoken))) soloed")
         }
-        return said.isEmpty ? nil : said.formatted(.list(type: .and))
+        return said.isEmpty ? nil : Self.listed(said)
+    }
+
+    /// What a run needs of the band but `stem` to count, as the coach says
+    /// it after what this mix leaves out: the method's floor, where a
+    /// fader is under it, or else the band heard, unmuted and unsoloed.
+    public func bandNeededSaid(but stem: Stem) -> String {
+        let band = Stem.allCases.filter { $0 != stem }
+        let parts = Self.listed(band.map(\.spoken))
+        let named = parts.prefix(1).uppercased() + parts.dropFirst()
+        guard band.contains(where: { !self[$0].isMuted && self[$0].isTurnedDownTooLow }) else {
+            return "\(named) all need to be heard for this run to count."
+        }
+        return "\(named) each need \(Self.leastPercentHeard)% or more for this run to count."
+    }
+
+    /// "the drums", "the drums and bass", "drums, bass and vocals": as the
+    /// app's sentences list, with no comma before the "and".
+    private static func listed(_ parts: [String]) -> String {
+        guard let last = parts.last, parts.count > 1 else { return parts.last ?? "" }
+        return parts.dropLast().joined(separator: ", ") + " and " + last
     }
 }
 
@@ -152,7 +169,8 @@ public enum RunMix: Equatable, Sendable {
     /// The guitar part muted for a run that tests the song, held by the
     /// session's step until the run is played or the step left; with
     /// `bandHeard`, the rest of the band heard too, as such a run is
-    /// played: no stem soloed, and drums, bass and vocals unmuted and up
+    /// played: no stem soloed, and drums, bass and vocals unmuted and at
+    /// ``MixSettings/leastPercentHeard`` or more
     /// (``MixSettings/hearingEvery(but:)``). A change in the mixer ends
     /// the band's part of it, never the guitar's.
     case guitarOffForTheTest(bandHeard: Bool)
