@@ -191,12 +191,16 @@ struct CoachView: View {
         }
     }
 
-    /// Clean runs in a row so far, of the number to pass, as dots.
+    /// Clean runs in a row so far, of the number to pass, as dots: a
+    /// text VoiceOver reads as the count, so drawn as text is, in the
+    /// label color, a run counted filled. The success green measured
+    /// 4.1:1 and the secondary gray 3.9:1 in the light appearance, under
+    /// a text's 4.5:1, and the audit failed the count (2026-12-30).
     private var countDots: some View {
         HStack(spacing: 6) {
             ForEach(0..<model.coach.target, id: \.self) { dot in
                 Image(systemName: dot < model.streak ? "circle.fill" : "circle")
-                    .foregroundStyle(dot < model.streak ? .success : .secondary)
+                    .foregroundStyle(Color.primary)
             }
         }
         .accessibilityElement(children: .ignore)
