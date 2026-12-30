@@ -153,6 +153,38 @@ struct ChosenArtworkTests {
         #expect(try Self.covers(of: song) == ["cover.png"])
     }
 
+    @Test func aCoverAskedForWaitsForTheWriteAskedBeforeIt() async throws {
+        // Arrange: Harbor Road, whose JPEG's write is held until let
+        // through, each write saying it began
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let jpeg = try CoverFixture.picture(as: .jpeg)
+        let artwork = ChosenArtwork(library: workspace.library)
+        let held = HeldWrites()
+        let writes = ChosenArtwork.Writes { song, cover in
+            await held.begin(cover, holding: cover == jpeg)
+            do throws(SongImporter.ArtworkFailure) {
+                return .success(try await artwork.replaceCover(of: song, with: cover))
+            } catch {
+                return .failure(error)
+            }
+        }
+
+        // Act: the JPEG asked for, then none, while the JPEG is held
+        let first = writes.replaceCover(of: song.id, with: jpeg)
+        let second = writes.replaceCover(of: song.id, with: nil)
+        let secondBeganWhileHeld = await held.began(count: 2, within: .milliseconds(500))
+        await held.letThrough()
+        _ = await first.value
+        _ = await second.value
+
+        // Assert: none waited for the JPEG, and is the cover left
+        #expect(!secondBeganWhileHeld)
+        #expect(await held.began == [jpeg, nil])
+        #expect(try Self.covers(of: song).isEmpty)
+    }
+
     @Test func noCoverTakesTheCoverAway() async throws {
         // Arrange: what Undo puts back for a song that had no cover
         let workspace = try Workspace()
@@ -231,5 +263,42 @@ struct ChosenArtworkTests {
     private static func covers(of song: Song) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: song.folder.path(percentEncoded: false))
             .filter { CoverArt.names.contains($0) }.sorted()
+    }
+}
+
+/// Cover writes that say they began, one held until let through.
+private actor HeldWrites {
+    /// The covers whose writes began, in the order they began.
+    private(set) var began: [Data?] = []
+    private var held: CheckedContinuation<Void, Never>?
+    private var isLetThrough = false
+
+    /// Says `cover`'s write began, and holds it while `holding`, until
+    /// ``letThrough()``.
+    func begin(_ cover: Data?, holding: Bool) async {
+        began.append(cover)
+        guard holding, !isLetThrough else { return }
+        await withCheckedContinuation { held = $0 }
+    }
+
+    /// Lets the held write go on.
+    func letThrough() {
+        isLetThrough = true
+        held?.resume()
+        held = nil
+    }
+
+    /// Whether `count` writes began within `time`.
+    func began(count: Int, within time: Duration) async -> Bool {
+        let end = ContinuousClock.now + time
+        while began.count < count, ContinuousClock.now < end {
+            do {
+                try await Task.sleep(for: .milliseconds(5))
+            } catch {
+                // Cancelled: say what began by now.
+                break
+            }
+        }
+        return began.count >= count
     }
 }
