@@ -253,7 +253,9 @@ final class GoalsUITests: UITestCase {
         let why =
             "Song Parts has no tempo yet, so this goal is a share of full speed. "
             + "To aim at a BPM, open it in the player, which finds its tempo or lets you set one."
-        XCTAssertTrue(app.popovers.staticTexts[why].exists)
+        // Past the 128 characters a query by identifier takes
+        let said = NSPredicate(format: "label == %@ OR value == %@", why, why)
+        XCTAssertTrue(app.popovers.staticTexts.matching(said).firstMatch.exists)
         try app.auditAccessibility()
 
         // Act: 80 of it
