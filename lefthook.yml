@@ -72,8 +72,9 @@ pre-commit:
       # takes a third of a second.
       run: scripts/check-privacy.sh
     - name: notice
-      # A package pinned, code vendored or a model added, against NOTICE,
-      # whatever the commit changes: it takes a fifth of a second.
+      # A package pinned or depended on, or code vendored, against
+      # NOTICE, whatever the commit changes: it takes two seconds, most of
+      # them SwiftPM evaluating the packages' manifests.
       run: scripts/check-notice.sh
 
 pre-push:

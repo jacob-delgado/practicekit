@@ -42,6 +42,20 @@ notice() {
     "  Source: https://huggingface.co/acme/big-model" "$@" >"${root}/NOTICE"
 }
 
+# manifest writes a manifest SwiftPM evaluates, its dependencies and
+# targets those given, as written in a Package(...), beside a name and
+# an address made at run time.
+#   manifest <file> <dependencies> [target...]
+manifest() {
+  local file="$1" dependencies="$2"
+  shift 2
+  printf '%s\n' '// swift-tools-version: 6.2' 'import PackageDescription' \
+    'let base = "https://example.com"' 'let package = Package(' '    name: "Kit",' \
+    "    dependencies: [${dependencies}]," '    targets: [' "$@" '    ])' >"${file}"
+}
+readonly widget='.package(url: "https://github.com/acme/widget.git", exact: "2.0.0")'
+readonly gadget='.package(url: "https://github.com/acme/gadget.git", exact: "1.0.0")'
+
 # repo makes a repository that ships what NOTICE lists, and prints its
 # root. Its files are left unstaged: the gate reads what git would commit.
 #   repo <name>
@@ -50,8 +64,7 @@ repo() {
   mkdir -p "${root}/Packages/Kit/ThirdParty/fastmath" "${root}/Packages/Kit/ThirdParty/licenses/widget" \
     "${root}/Packages/Lib/ThirdParty/libthing" "${root}/Packages/Lib/Sources/Lib"
   git -C "${root}" init -q
-  printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
-    >"${root}/Packages/Kit/Package.swift"
+  manifest "${root}/Packages/Kit/Package.swift" "${widget}"
   printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
     '      "location" : "https://github.com/acme/widget.git",' \
     '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    }' '  ],' '  "version" : 3' '}' \
@@ -60,7 +73,6 @@ repo() {
   echo "# Third-party code" >"${root}/Packages/Kit/ThirdParty/README.md"
   echo "MIT License" >"${root}/Packages/Kit/ThirdParty/licenses/widget/LICENSE"
   echo "int thing(void);" >"${root}/Packages/Lib/ThirdParty/libthing/thing.h"
-  echo "// swift-tools-version: 6.2" >"${root}/Packages/Lib/Package.swift"
   echo "struct Lib {}" >"${root}/Packages/Lib/Sources/Lib/Lib.swift"
   notice "${root}"
   echo "${root}"
@@ -87,12 +99,11 @@ other_version="$(repo other-version)"
 edit "${other_version}/NOTICE" 's/^- Widget 2.0.0/- Widget 1.9.0/'
 unpinned="$(repo unpinned)"
 mkdir -p "${unpinned}/Packages/Other"
-echo '.package(url: "https://github.com/acme/gadget.git", exact: "1.0.0"),' \
-  >"${unpinned}/Packages/Other/Package.swift"
-wrapped_unpinned="$(repo wrapped-unpinned)"
-mkdir -p "${wrapped_unpinned}/Packages/Other"
-printf '%s\n' '.package(' '    url: "https://github.com/acme/gadget.git",' '    exact: "1.0.0"),' \
-  >"${wrapped_unpinned}/Packages/Other/Package.swift"
+manifest "${unpinned}/Packages/Other/Package.swift" "${gadget}"
+unpinned_beside="$(repo unpinned-beside)"
+manifest "${unpinned_beside}/Packages/Kit/Package.swift" "${widget}, ${gadget}"
+local_git="$(repo local-git)"
+manifest "${local_git}/Packages/Kit/Package.swift" "${widget}, .package(url: \"/tmp/kit-local.git\", branch: \"main\")"
 loose_file="$(repo loose-file)"
 echo "int stb(void);" >"${loose_file}/Packages/Kit/ThirdParty/stb_image.h"
 new_vendored="$(repo new-vendored)"
@@ -140,8 +151,7 @@ printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
   >"${old_resolved}/Packages/Kit/Package.resolved"
 registry_pin="$(repo registry-pin)"
-printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
-  '.package(id: "acme.gadget", exact: "1.0.0"),' >"${registry_pin}/Packages/Kit/Package.swift"
+manifest "${registry_pin}/Packages/Kit/Package.swift" "${widget}, .package(id: \"acme.gadget\", exact: \"1.0.0\")"
 printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
   '      "location" : "https://github.com/acme/widget.git",' \
   '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    },' \
@@ -151,18 +161,12 @@ printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
 no_location="$(repo no-location)"
 edit "${no_location}/Packages/Kit/Package.resolved" '/"location"/d'
 registry_package="$(repo registry-package)"
-printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' '.package(' \
-  '    id: "acme.gadget", exact: "1.0.0"),' >"${registry_package}/Packages/Kit/Package.swift"
-# binary_target writes Kit's manifest, a real one, its targets those
-# given, beside a name and an address made at run time.
+manifest "${registry_package}/Packages/Kit/Package.swift" "${widget}, .package(
+    id: \"acme.gadget\", exact: \"1.0.0\")"
+# binary_target writes Kit's manifest, its targets those given.
 #   binary_target <root> <target>...
 binary_target() {
-  local root="$1"
-  shift
-  printf '%s\n' '// swift-tools-version: 6.2' 'import PackageDescription' \
-    'let base = "https://example.com"' 'let package = Package(' '    name: "Kit",' \
-    '    dependencies: [.package(url: "https://github.com/acme/widget.git", exact: "2.0.0")],' \
-    '    targets: [' "$@" '    ])' >"${root}/Packages/Kit/Package.swift"
+  manifest "$1/Packages/Kit/Package.swift" "${widget}" "${@:2}"
 }
 binary_target "$(repo unlisted-binary)" \
   '.binaryTarget(name: "Closed", url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
@@ -179,6 +183,9 @@ binary_target "$(repo climbing-binary)" \
 binary_target "$(repo encoded-binary)" \
   '.binaryTarget(name: "Closed",' \
   '    url: "https://github.com/acme/widget/%2E%2e/evil/Closed.zip", checksum: "a"),'
+versioned_binary="$(repo versioned-binary)"
+manifest "${versioned_binary}/Packages/Kit/Package@swift-6.swift" "${widget}" \
+  '.binaryTarget(name: "Closed", url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
 binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
 unreadable_binary="$(repo unreadable-binary)"
 printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
@@ -205,11 +212,13 @@ expect_output fail "a pinned package the NOTICE doesn't list" \
 expect_output fail "a pinned package listed at another version" \
   "NOTICE lists Widget 1.9.0, but Packages/Kit/Package.resolved pins 2.0.0" gate "${other_version}"
 expect_output fail "a package with a remote dependency and nothing pinning it" \
-  "Packages/Other/Package.swift depends on a remote package, but no Package.resolved beside it pins one" \
+  "Packages/Other's manifest depends on https://github.com/acme/gadget, which no Package.resolved beside it pins" \
   gate "${unpinned}"
-expect_output fail "a remote dependency written over several lines, and nothing pinning it" \
-  "Packages/Other/Package.swift depends on a remote package, but no Package.resolved beside it pins one" \
-  gate "${wrapped_unpinned}"
+expect_output fail "a remote dependency the Package.resolved beside it doesn't pin" \
+  "Packages/Kit's manifest depends on https://github.com/acme/gadget, which no Package.resolved beside it pins" \
+  gate "${unpinned_beside}"
+expect_output fail "a dependency on a git repository on this Mac" \
+  "Packages/Kit's manifest depends on /tmp/kit-local.git, a git repository on this Mac" gate "${local_git}"
 expect_output fail "a file of code directly in a ThirdParty/" \
   "Packages/Kit/ThirdParty/stb_image.h is directly in ThirdParty/, where only README.md and license texts go" \
   gate "${loose_file}"
@@ -221,28 +230,29 @@ expect_output fail "a registry package's pin, which has no location" \
 expect_output fail "a pin without its location" "widget is pinned with no location" \
   gate "${no_location}"
 expect_output fail "a registry package in a manifest" \
-  "Packages/Kit/Package.swift depends on a package from a registry (.package(id:))" \
+  "Packages/Kit's manifest depends on acme.gadget from a registry" \
   gate "${registry_package}"
 readonly unlisted="downloads the binary target Closed from https://example.com/Closed.xcframework.zip, which no NOTICE component's Source gives"
 expect_output fail "a binary target downloaded from where no NOTICE Source is" \
-  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/unlisted-binary"
+  "Packages/Kit's manifest ${unlisted}" gate "${workdir}/unlisted-binary"
 expect_exit pass "a binary target downloaded from under a NOTICE Source" gate "${workdir}/listed-binary"
 expect_output fail "a binary target whose name and address are made at run time" \
-  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/made-binary"
+  "Packages/Kit's manifest ${unlisted}" gate "${workdir}/made-binary"
 expect_output fail "a binary target with a parenthesis before its address" \
-  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/parenthesis-binary"
+  "Packages/Kit's manifest ${unlisted}" gate "${workdir}/parenthesis-binary"
 expect_output fail "a binary target whose address climbs out of a NOTICE Source" \
-  "Packages/Kit/Package.swift downloads the binary target Closed from https://github.com/acme/widget/../../evil/Closed.zip, an address with a dot segment" \
+  "Packages/Kit's manifest downloads the binary target Closed from https://github.com/acme/widget/../../evil/Closed.zip, an address with a dot segment" \
   gate "${workdir}/climbing-binary"
 expect_output fail "a binary target whose address hides a dot segment" \
   "an address with a dot segment, a percent-encoded dot or slash, or a backslash" \
   gate "${workdir}/encoded-binary"
 expect_output fail "a binary target in the repository the NOTICE doesn't name" \
-  "Packages/Kit/Package.swift has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
+  "Packages/Kit's manifest has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
   gate "${workdir}/local-binary"
-expect_output fail "a manifest naming a binary target that SwiftPM can't read" \
-  "Packages/Kit/Package.swift names binaryTarget, but SwiftPM can't evaluate it" \
-  gate "${unreadable_binary}"
+expect_output fail "a binary target in the manifest for Swift 6, Package@swift-6.swift, which SwiftPM reads" \
+  "Packages/Kit's manifest ${unlisted}" gate "${versioned_binary}"
+expect_output fail "a manifest SwiftPM can't evaluate" \
+  "SwiftPM can't evaluate Packages/Kit's manifest" gate "${unreadable_binary}"
 expect_output fail "a model whose lines name no revision" \
   "the model from https://huggingface.co/acme/big-model names no one revision" gate "${no_revision}"
 expect_output fail "a model whose lines name two revisions" \
