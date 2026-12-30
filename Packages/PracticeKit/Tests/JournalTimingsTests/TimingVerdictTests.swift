@@ -57,10 +57,13 @@ struct TimingVerdictTests {
     }
 
     @Test func aKnownRowNotTimedIsLeftAlone() {
-        // Act: a run narrowed to other screens
-        let problems = verdict.problems(in: [("Today's refresh", 24)])
+        // Arrange: two rows known
+        let twoKnown = TimingVerdict(known: ["Progress, All": 400, "The quiz planner": 52])
 
-        // Assert
+        // Act: a run narrowed to one of them
+        let problems = twoKnown.problems(in: [("Progress, All", 400)])
+
+        // Assert: the other, not timed, isn't taken as under the bar
         #expect(problems.isEmpty)
     }
 
