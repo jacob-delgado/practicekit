@@ -108,6 +108,13 @@ struct TempoMarks: ChartContent {
 /// reference, as the full speed is.
 @MainActor
 enum TempoSeries {
+    /// The song's tempo, warm and cold: the system's blue, never the
+    /// accent, which the person picks: a yellow one reads about 1.5:1 on
+    /// the window, under the 3:1 a mark needs, and a graphite one is the
+    /// gray of a miss. Measured in the previews' renders, the blue holds
+    /// 3.5:1 against the window in light and 5.2:1 in dark.
+    nonisolated static let tempoColor = Color.blue
+
     /// The line's name, as the legend says it.
     static var held: String { "\(PracticeRules().cleanToPass) clean runs in a row" }
     /// The whole song's line behind a section's.
@@ -115,7 +122,7 @@ enum TempoSeries {
 
     static var names: [String] { [held, wholeSong] + ColdRunKind.allCases.map(\.name) }
     static var colors: [Color] {
-        [Color.accentColor, Color.gray] + ColdRunKind.allCases.map(\.color)
+        [tempoColor, Color.gray] + ColdRunKind.allCases.map(\.color)
     }
     static var shapes: [AnyChartSymbolShape] {
         [AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle)]
@@ -162,5 +169,5 @@ enum ColdRunKind: CaseIterable {
         }
     }
 
-    var color: Color { self == .missed ? .gray : .accentColor }
+    var color: Color { self == .missed ? .gray : TempoSeries.tempoColor }
 }
