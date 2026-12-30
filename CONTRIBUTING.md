@@ -189,6 +189,7 @@ One-time setup, in the repository's settings:
    published release's assets and tag can then never change, so a stolen
    token can't swap the disk image or move the tag to other code; a
    release that goes out wrong is withdrawn and the next version ships.
+   `release.yml`'s last step fails a release GitHub could still change.
 7. **Rules**: a tag ruleset for `v*` that restricts creations, updates
    and deletions and blocks force pushes, with the GitHub Actions app as
    its only bypass, because `scripts/release/push-release-tag.sh` pushes
