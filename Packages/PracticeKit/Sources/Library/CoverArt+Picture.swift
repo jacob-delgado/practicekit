@@ -11,9 +11,11 @@ extension CoverArt {
     /// megabytes larger for nothing anyone sees.
     public static let largestSide = 1400
 
-    /// The most pixels a picture chosen may have, past a 100-megapixel
-    /// camera's photo: one with more is refused before it is read, as
-    /// reading it whole to make its cover would take gigabytes.
+    /// The most pixels a cover may be read from, past a 100-megapixel
+    /// camera's photo: a picture chosen, a song file's artwork, one found
+    /// online, or a cover a library kept. One with more is refused before
+    /// it is read (``readable(_:)``), as reading it whole would take
+    /// gigabytes.
     static let mostPixels = 120_000_000
 
     /// The longest a picture chosen is read at, eight covers side by
@@ -51,6 +53,20 @@ extension CoverArt {
     /// and every mix would carry it to whoever the mix is shared with.
     /// Refused past ``mostPixels``, unread.
     private static func cover(of source: CGImageSource) throws(Unreadable) -> Data {
+        let stored = try readable(source)
+        return try square(source, width: stored.width, height: stored.height)
+    }
+
+    /// The size the picture `source` holds is stored at, read from its
+    /// header alone, before any cover is read from it. Throws
+    /// ``Unreadable`` when ImageIO doesn't have it whole, or it has more
+    /// than ``mostPixels``: a picture made to exhaust memory as it's
+    /// read is a few kilobytes on the disk.
+    static func readable(
+        _ source: CGImageSource
+    ) throws(Unreadable) -> (
+        width: Int, height: Int
+    ) {
         guard CGImageSourceGetStatus(source) == .statusComplete,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
                 as? [CFString: Any],
@@ -58,7 +74,7 @@ extension CoverArt {
             let height = properties[kCGImagePropertyPixelHeight] as? Int,
             width > 0, height > 0, Double(width) * Double(height) <= Double(mostPixels)
         else { throw Unreadable() }
-        return try square(source, width: width, height: height)
+        return (width, height)
     }
 
     /// The middle square of the picture `source` reads, stored `width`
@@ -88,12 +104,19 @@ extension CoverArt {
         return try encoded(square, partlyClear: stored.isPartlyClear)
     }
 
-    /// The picture `source` reads, as JPEG, or as PNG where it is partly
-    /// clear, which JPEG can't keep: turned upright as it is stored to
+    /// `cover`, a song's cover as its folder keeps it, made again from its
+    /// picture for a mix's tags: as JPEG, or as PNG where it is partly
+    /// clear, which JPEG can't keep; turned upright as it is stored to
     /// show, as a portrait photo from an iPhone is stored on its side,
-    /// for a player that ignores how a tag's picture is stored, and made
-    /// no larger than ``largestSide``.
-    public static func converted(_ source: CGImageSource) throws(Unreadable) -> Data {
+    /// for a player that ignores how a tag's picture is stored; and made
+    /// no larger than ``largestSide``. Throws ``Unreadable`` when it
+    /// isn't a picture ImageIO reads whole, or has more than
+    /// ``mostPixels``, as a cover a library kept as it came may.
+    public static func converted(_ cover: Data) throws(Unreadable) -> Data {
+        guard let source = CGImageSourceCreateWithData(cover as CFData, nil) else {
+            throw Unreadable()
+        }
+        _ = try readable(source)
         let upright: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

@@ -34,7 +34,7 @@ enum SecretInPicture: CaseIterable, Sendable {
             return try Self.square(as: .jpeg) + Self.secret
         case .pngText:
             let png = try Self.square(as: .png)
-            let text = Self.chunk("tEXt", Data("Location".utf8) + Data([0]) + Self.secret)
+            let text = PNGBytes.chunk("tEXt", Data("Location".utf8) + Data([0]) + Self.secret)
             // Before IEND, the last chunk: its length, type and CRC.
             return png.dropLast(12) + text + png.suffix(12)
         }
@@ -64,20 +64,5 @@ enum SecretInPicture: CaseIterable, Sendable {
         CGImageDestinationAddImage(destination, image, nil)
         try #require(CGImageDestinationFinalize(destination))
         return data as Data
-    }
-
-    /// A PNG chunk of `type` holding `body`, with its length and CRC-32.
-    private static func chunk(_ type: String, _ body: Data) -> Data {
-        let typed = Data(type.utf8) + body
-        var crc: UInt32 = 0xFFFF_FFFF
-        for byte in typed {
-            crc ^= UInt32(byte)
-            for _ in 0..<8 { crc = crc & 1 == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
-        }
-        return bigEndian(UInt32(body.count)) + typed + bigEndian(~crc)
-    }
-
-    private static func bigEndian(_ value: UInt32) -> Data {
-        Data([24, 16, 8, 0].map { UInt8(truncatingIfNeeded: value >> $0) })
     }
 }

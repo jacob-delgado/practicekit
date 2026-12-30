@@ -39,6 +39,23 @@ struct CoverArtThumbnailTests {
         #expect(image.height == 18)
     }
 
+    /// A cover of more pixels than a camera's photo, in a few kilobytes,
+    /// as one made to exhaust memory as it's read would be, kept by a
+    /// library as it came, is refused before it is read whole, as every
+    /// cover read is.
+    @Test func aCoverOfAbsurdlyManyPixelsIsntDrawn() async throws {
+        // Arrange: 12,000 pixels square, 144 million
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let cover = folder.url.appending(path: "cover.png")
+        try TestPicture.black(side: 12_000).write(to: cover)
+
+        // Act & Assert
+        await #expect(throws: CoverArt.Unreadable.self) {
+            try await CoverArt.thumbnail(of: cover, fitting: 36)
+        }
+    }
+
     @Test func aCoverThatIsntAnImageCantBeDrawn() async throws {
         // Arrange
         let folder = try TemporaryFolder()

@@ -1,10 +1,7 @@
 import AVFoundation
 import Audio
-import CoreGraphics
 import Foundation
-import ImageIO
 import Library
-import UniformTypeIdentifiers
 
 /// What a song's mixes are tagged with: its title as each mix names it,
 /// its artist and album, and its cover, read once a song.
@@ -98,33 +95,22 @@ struct MixTags {
             // The mixes play the same without it; the export says so.
             return .leftOut(.fileUnreadable)
         }
+        // Made again from its picture, as JPEG or PNG, the pictures both
+        // an MP3's tag takes and an M4A's names, whatever it was saved
+        // as: never its own bytes, which can carry more than the picture
+        // (a JPEG's comments, a PNG's text, bytes after the picture) to
+        // whoever the mix is shared with, from a cover a library kept as
+        // it came. A cover that is only a picture's first bytes isn't
+        // one, so LAME, which looks only at those bytes, is never handed
+        // it.
         do {
-            return .picture(try picture(of: data))
+            return .picture(try CoverArt.converted(data))
         } catch {
-            // Not a picture ImageIO reads: the export says so.
+            // Not a picture ImageIO reads whole, or one of more pixels
+            // than any cover is read from: the export says so.
             return .leftOut(.notAPicture)
         }
     }
-
-    /// `cover` made again from its picture once ImageIO has read it whole
-    /// (``CoverArt/converted(_:)``), as JPEG or PNG, the pictures both an
-    /// MP3's tag takes and an M4A's names, whatever it was saved as: never
-    /// its own bytes, which can carry more than the picture (a JPEG's
-    /// comments, a PNG's text, bytes after the picture) to whoever the
-    /// mix is shared with, from a cover a library kept as it came.
-    /// A cover that is only a picture's first bytes isn't one, so LAME,
-    /// which looks only at those bytes, is never handed it.
-    private static func picture(of cover: Data) throws -> Data {
-        guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
-            CGImageSourceGetStatus(source) == .statusComplete,
-            CGImageSourceCreateImageAtIndex(
-                source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) != nil
-        else { throw NotAPicture() }
-        return try CoverArt.converted(source)
-    }
-
-    /// A cover ImageIO can't read whole.
-    private struct NotAPicture: Error {}
 
     private static func item(
         _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol

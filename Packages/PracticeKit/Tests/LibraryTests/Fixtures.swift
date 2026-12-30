@@ -132,6 +132,26 @@ enum TestPicture {
         return data as Data
     }
 
+    /// A black PNG `side` pixels square, a bit a pixel, made byte by
+    /// byte, as no drawing context makes one so large in so little
+    /// memory: a picture made to exhaust memory as it's read.
+    static func black(side: Int) throws -> Data {
+        let rows = Data(count: (1 + (side + 7) / 8) * side)
+        var stream = Data([0x78, 0x01])
+        stream.append(try (rows as NSData).compressed(using: .zlib) as Data)
+        // Adler-32 of zeros: its sum stays 1, its sum of sums counts them.
+        stream.append(bigEndian: UInt32(rows.count % 65_521) << 16 | 1)
+        var header = Data()
+        header.append(bigEndian: UInt32(side))
+        header.append(bigEndian: UInt32(side))
+        header.append(contentsOf: [1, 0, 0, 0, 0])
+        var png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        png.appendChunk("IHDR", header)
+        png.appendChunk("IDAT", stream)
+        png.appendChunk("IEND", Data())
+        return png
+    }
+
     /// What a picture can carry that ImageIO reads no tag of.
     enum Hidden: CaseIterable, Sendable {
         /// A place in its GPS tags, and a JPEG comment segment.
