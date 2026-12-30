@@ -34,7 +34,10 @@ final class LessonNoteUITests: UITestCase {
     /// next, and is kept as it's typed: the app quit and opened again,
     /// it's there, and its first line shows on the closed day. Along the
     /// way, the field takes no key until clicked, so the page keeps
-    /// Space, which leaves the lesson day marked.
+    /// Space, which leaves the lesson day marked. That last check can't
+    /// fail with Keyboard navigation off, as here, where nothing focuses
+    /// Unmark Lesson Day: that opening a day never puts the keyboard on
+    /// it with Keyboard navigation on is a hand check.
     @MainActor
     func testALessonsNoteIsKeptAsItIsTyped() throws {
         // Arrange
