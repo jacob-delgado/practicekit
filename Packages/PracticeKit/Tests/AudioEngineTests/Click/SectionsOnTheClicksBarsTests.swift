@@ -24,18 +24,38 @@ struct SectionsOnTheClicksBarsTests {
     }
 
     @Test func inABackbeatTheEdgesGoToTheClicksOneNotTheLouderSnare() {
-        // Arrange: the first beat the one, the snare on two and four
-        // struck harder, the click on every beat in bars of 4
-        let strengths = Self.beats.indices.map { $0.isMultiple(of: 2) ? 0.6 : 1 }
-        let grid = ClickGrid.asFound.startingOnStrongest(of: strengths)
+        // Arrange: beats found twice as fast as the song's, the first an
+        // "and"; the song's beats struck harder, the snare on two and four
+        // hardest; the click on every other beat found, from the run
+        // struck hardest, in bars of 4
+        let strengths = Self.beats.indices.map { index in
+            guard !index.isMultiple(of: 2) else { return 0.2 }
+            return (index / 2).isMultiple(of: 2) ? 0.6 : 1
+        }
+        let grid = ClickGrid.thinned(every: 2).startingOnStrongest(of: strengths)
         let barStarts = grid.barStarts(onBeatsAt: Self.beats, of: ClickBar())
         var sections = Self.foundOnSeconds()
 
         // Act: found up to half a second late
         sections.snapSuggestions(to: barStarts, songSeconds: 64, edgesLateBy: 0.5)
 
-        // Assert: on the ones, every two seconds from 0.3
-        #expect(Self.near(sections.all.map(\.start), [0, 14.3, 30.3, 46.3]))
+        // Assert: on the click's ones, every four seconds from 0.8, never
+        // the snare's 2.8
+        #expect(Self.near(sections.all.map(\.start), [0, 12.8, 28.8, 44.8]))
+    }
+
+    @Test func aClickSplitInThreeSnapsToItsOwnBars() {
+        // Arrange: a waltz found once a bar, a beat a second, clicked in
+        // threes, in bars of 6: a bar every two seconds
+        let barStarts = ClickGrid.split(into: 3)
+            .barStarts(onBeatsAt: Self.beatEachSecond, of: ClickBar(beats: 6))
+        var sections = Self.foundOnSeconds()
+
+        // Act
+        sections.snapSuggestions(to: barStarts, songSeconds: 64, edgesLateBy: 0.5)
+
+        // Assert
+        #expect(Self.near(sections.all.map(\.start), [0, 14, 30, 46]))
     }
 
     @Test func aClickOnEveryOtherBeatSnapsToItsOwnBars() {
