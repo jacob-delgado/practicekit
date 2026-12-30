@@ -4522,7 +4522,9 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   beside a sharp note, F♯ Dorian's D♯, reads as a contradiction; "no
   change" for major and minor), as its lesson and the diamond name
   them, the degrees held together so a narrow rung never breaks inside
-  Locrian's "(♭2 ♭5)", under "Brighter to darker,
+  Locrian's "(♭2 ♭5)", and a note written on a letter with no fret of
+  its own said after them ("C♭ (♭7), played as B" in D♭ Mixolydian,
+  where C♯ home is written D♭), under "Brighter to darker,
   each with the notes that set it apart from major or minor:". The
   note each step lowers was the label once, and read as what made the
   mode: Dorian's step lowers the 3. VoiceOver reads the mode, its feel

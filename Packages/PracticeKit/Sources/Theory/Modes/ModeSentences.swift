@@ -211,15 +211,23 @@ extension ModeGuide {
     /// The mode on the brightness ladder by what sets it apart from major
     /// or minor on its home, as its lesson and the diamond name it: "F
     /// (♭7)" in G Mixolydian, "E (raised 6th)" in G Dorian, "no change"
-    /// for major and minor themselves. The degrees are joined by
-    /// non-breaking spaces, so a narrow rung never splits "(♭2 ♭5)". The
-    /// step from the rung before is ``darkerStep(of:)``'s to say.
+    /// for major and minor themselves, and where a note is written on a
+    /// letter with no fret of its own, where it's played: "C♭ (♭7),
+    /// played as B", "G♭ C♭ (♭2 ♭5), C♭ played as B". The degrees are
+    /// joined by non-breaking spaces, so a narrow rung never splits "(♭2
+    /// ♭5)". The step from the rung before is ``darkerStep(of:)``'s to
+    /// say.
     public static func ladderLabel(_ scale: ModalScale) -> String {
         let changes = scale.changes
         guard !changes.isEmpty else { return "no change" }
         let notes = changes.map(\.note).joined(separator: " ")
-        let degrees = changes.map(\.said).joined(separator: " ")
-        return "\(notes) (\(degrees.replacing(" ", with: "\u{A0}")))"
+        let degrees = changes.map(\.said).joined(separator: " ").replacing(" ", with: "\u{A0}")
+        let played = changes.compactMap { change in
+            Spelling.playedAs(change.note).map {
+                changes.count == 1 ? "played as \($0)" : "\(change.note) played as \($0)"
+            }
+        }
+        return (["\(notes) (\(degrees))"] + played).joined(separator: ", ")
     }
 
     /// A rung as VoiceOver says it, all it shows: "G Mixolydian, bluesy

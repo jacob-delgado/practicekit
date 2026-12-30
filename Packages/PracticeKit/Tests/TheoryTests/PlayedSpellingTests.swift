@@ -164,6 +164,7 @@ struct PlayedSpellingTests {
             ModeGuide.darkerStep(of: scale),
         ]
         return sentences.compactMap(\.self) + ModeGuide.ladderSteps(from: scale)
+            + ModeGuide.ladder(from: scale).map(ModeGuide.ladderLabel)
             + ModeGuide.backing(of: scale).map(\.explained) + texts(of: NeckChart(scale))
     }
 
@@ -176,40 +177,52 @@ struct PlayedSpellingTests {
     /// whose first mention doesn't say where it is played. A note in a
     /// chord symbol ("C♯/B♯") or a run of notes ("B♭ C♭ D♭") is no
     /// mention, as the words after it gloss it ("a C♯ chord over B♯
-    /// (played as C)", "(C♭ played as B)"), nor is a key's or mode's name
-    /// ("C♭ major", "E♯ Locrian", but not "a C♭ major chord"). A later
+    /// (played as C)", "(C♭ played as B)"), though one the words never
+    /// mention goes unglossed; nor is a key's or mode's name ("C♭
+    /// major", "E♯ Locrian", but not "a C♭ major chord"). A later
     /// mention may go bare, as a sentence glosses a word once.
     private static func unglossed(_ text: String) -> [String] {
         let names =
             ["major", "minor", "natural", "Ionian", "Dorian", "Phrygian", "Lydian"]
             + ["Mixolydian", "Aeolian", "Locrian"]
-        var mentioned: Set<String> = []
-        return text.matches(of: /[A-G][♯♭𝄪𝄫]?/).compactMap { match -> String? in
+        var firstMentionGlossed: [String: Bool] = [:]
+        var inSymbolsOrRuns: Set<String> = []
+        for match in text.matches(of: /[A-G][♯♭𝄪𝄫]?/) {
             let note = String(text[match.range])
             guard ["E♯", "B♯", "C♭", "F♭"].contains(note) || note.contains(/[𝄪𝄫]/) else {
-                return nil
+                continue
             }
             let before = text[..<match.range.lowerBound]
             let after = text[match.range.upperBound...]
-            let inSymbolOrRun =
-                before.hasSuffix("/") || after.hasPrefix("/")
+            if before.hasSuffix("/") || after.hasPrefix("/")
                 || before.contains(/[A-G][♯♭𝄪𝄫]? $/) || after.contains(/^ [A-G][♯♭𝄪𝄫]?[ )]/)
-            guard !inSymbolOrRun else { return nil }
+            {
+                inSymbolsOrRuns.insert(note)
+                continue
+            }
             let named = names.first { after.hasPrefix(" \($0)") }
-            if let named, !after.dropFirst(named.count + 1).hasPrefix(" chord") { return nil }
-            guard mentioned.insert(note).inserted else { return nil }
-            return isGlossed(after) ? nil : "\(note) in “\(text)”"
+            if let named, !after.dropFirst(named.count + 1).hasPrefix(" chord") { continue }
+            if firstMentionGlossed[note] == nil { firstMentionGlossed[note] = isGlossed(after) }
         }
+        let bare =
+            firstMentionGlossed.filter { !$0.value }.map(\.key)
+            + inSymbolsOrRuns.subtracting(firstMentionGlossed.keys)
+        return bare.sorted().map { "\($0) in “\(text)”" }
     }
 
     /// Whether `after`, what follows a note, says where it is played: "E♯
     /// (played as F)", "C♭m chord (played as Bm)", "a C♭ major chord,
-    /// played as B", "C♭ (♭7, played as B)", "C♭ played as B", "E♯m (the
-    /// same as Fm)", "E♯, played at F’s fret".
+    /// played as B", "C♭ (♭7, played as B)", "C♭ (♭7), played as B", "C♭
+    /// played as B", "E♯m (the same as Fm)", "E♯, played at F’s fret".
     private static func isGlossed(_ after: Substring) -> Bool {
         var gloss = after.drop { !" ,.;:()".contains($0) }
         for word in [" major", " minor", " chord"] where gloss.hasPrefix(word) {
             gloss = gloss.dropFirst(word.count)
+        }
+        if gloss.hasPrefix(" ("), let close = gloss.firstIndex(of: ")"),
+            gloss[gloss.index(after: close)...].hasPrefix(", played as")
+        {
+            return true
         }
         if [", played a", " played a", " (the same as"].contains(where: gloss.hasPrefix) {
             return true
