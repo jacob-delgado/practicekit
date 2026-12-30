@@ -510,6 +510,13 @@ extension LearnModel {
         }
     }
 
+    /// Whether the event now is a held key's repeat: Return or Delete
+    /// held repeats far faster than anyone answers a card, so only a
+    /// press counts, as in a session.
+    private static var isAHeldKey: Bool {
+        NSApp.currentEvent.map { $0.type == .keyDown && $0.isARepeat } ?? false
+    }
+
     /// Whether Return does anything on the card now: always but on an
     /// empty deck, where only Due takes cards on from elsewhere.
     var canPressReturn: Bool {
@@ -523,6 +530,7 @@ extension LearnModel {
     /// names it: shows the answer, says I Knew It, takes cards on from
     /// elsewhere, deals again or reads the cards again.
     func pressReturn() {
+        guard !Self.isAHeldKey else { return }
         switch deal.face {
         case .answer: answer(knewIt: true)
         case .question: showAnswer()
@@ -536,7 +544,7 @@ extension LearnModel {
     /// boxes, and turns to the next. A card's answer shows only with the
     /// person's cards read, so its box is never worked out from none.
     func answer(knewIt: Bool) {
-        guard case .answer(let card) = deal.face else { return }
+        guard !Self.isAHeldKey, case .answer(let card) = deal.face else { return }
         stopSounds()
         if let person {
             let date = Date.now
