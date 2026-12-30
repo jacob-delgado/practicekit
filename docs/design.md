@@ -369,7 +369,10 @@ first is saved or said.
 the new; each shows the song, and quick steps land in the order taken.
 Undo is held while the window is open, and ends once the song's cover
 changes another way (*Save Artwork Again*, *Separate Again*), so it
-never puts an older cover over a newer one. There is no confirmation
+never puts an older cover over a newer one. A choice whose cover is
+written as Undo or Redo steps, its step's cover written after it,
+offers no Undo of its own, which would put a cover back over the wrong
+one. There is no confirmation
 and no copy in the Trash: Undo is enough, and choosing the song's own
 file brings its artwork back.
 

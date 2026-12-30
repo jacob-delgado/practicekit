@@ -68,6 +68,9 @@ final class SongArtwork {
     @ObservationIgnored private let writes: ChosenArtwork.Writes
     /// How many writes asked here haven't been kept as left yet.
     @ObservationIgnored private var writesUnkept = 0
+    /// How many Undo and Redo steps were taken here, for a choice to
+    /// tell whether one was taken as its cover was written.
+    @ObservationIgnored private var stepsTaken = 0
     @ObservationIgnored private let show: (SongID) -> Void
     @ObservationIgnored private let putBack: (SongID) -> PutBack
     /// The cover each song changed here was left with, and when, for
@@ -227,11 +230,16 @@ final class SongArtwork {
     }
 
     /// Puts `cover`, or none, in as `song`'s, and offers putting back the
-    /// one it replaced.
+    /// one it replaced, unless Undo or Redo stepped as it was written:
+    /// that step's cover went on the disk after it, so an Undo of this
+    /// one would put back a cover over the wrong one, and would end the
+    /// Redo the step offered.
     private func save(_ cover: Data?, for song: Song) async {
+        let stepsBefore = stepsTaken
         switch await write(cover, for: song).value {
         case .success(let replaced):
             mode = .idle
+            guard stepsTaken == stepsBefore else { return }
             offerStep(song, to: replaced, from: cover)
         case .failure(let failure):
             mode = .saying(.unsaved(failure, cover: cover, song: song))
@@ -267,6 +275,7 @@ final class SongArtwork {
     /// so steps taken quickly land in the order taken; the song shown,
     /// as what changed is seen there.
     private func step(_ song: Song, to cover: Data?, from current: Data?) {
+        stepsTaken += 1
         offerStep(song, to: current, from: cover)
         show(song.id)
         let write = write(cover, for: song)
