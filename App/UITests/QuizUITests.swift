@@ -119,13 +119,13 @@ final class QuizUITests: UITestCase {
         let app = openQuiz()
 
         // Assert: said before the quiz uses up the day, in American
-        // English ("one go" is British)
+        // English ("one go" is British), and not as an exam's "one try"
         let rule = app.staticTexts.matching(
             NSPredicate(
                 format: "value CONTAINS %@", "question you haven't answered counts as missed"))
         XCTAssertTrue(rule.firstMatch.exists, "the start says a question not answered is missed")
         let words = rule.firstMatch.value as? String ?? ""
-        XCTAssertTrue(words.hasPrefix("You get one try a day."), words)
+        XCTAssertTrue(words.hasPrefix("One quiz a day."), words)
     }
 
     @MainActor
