@@ -78,7 +78,7 @@ app() {
   plutil -insert CFBundleExecutable -string Test "${bundle}/Contents/Info.plist"
   cp "${parts}/$2" "${bundle}/Contents/MacOS/Test"
   cp "${parts}/$3" "${bundle}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
-  printf '%s\n' "- LAME 3.100 (lame.example)" "  In the app: Licenses/LAME/COPYING." \
+  printf '%s\n' "- LAME 3.100 (lame.example)" "  LAME.framework. In the app: Licenses/LAME/COPYING." \
     "- Kit 1.0" "  In the app: Licenses/Kit/LICENSE." "- Other Kit (a model)" \
     >"${bundle}/Contents/Resources/Licenses/NOTICE"
   echo "<p>${lame_notice}; Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
@@ -115,6 +115,9 @@ rm -r "${text_only}/Contents/Frameworks"
 second_lame="$(app second-lame linked LAME)"
 mkdir -p "${second_lame}/Contents/Frameworks/Other.framework/Versions/A"
 cp "${parts}/LAME" "${second_lame}/Contents/Frameworks/Other.framework/Versions/A/Other"
+unlisted_framework="$(app unlisted-framework linked LAME)"
+mkdir -p "${unlisted_framework}/Contents/Frameworks/Extra.framework/Versions/A"
+cp "${parts}/not-LAME" "${unlisted_framework}/Contents/Frameworks/Extra.framework/Versions/A/Extra"
 nested="$(app nested linked LAME)"
 mkdir -p "${nested}/Contents/Resources/Helpers"
 cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
@@ -175,7 +178,10 @@ app_listing note-with-comma "- Third Kit 3.0 (Lost Kit, Kit)"
 mkdir -p "${workdir}/same/checkouts/Kit" "${workdir}/changed/checkouts/Kit"
 echo "MIT License" >"${workdir}/same/checkouts/Kit/LICENSE"
 echo "Apache License" >"${workdir}/changed/checkouts/Kit/LICENSE"
-mkdir -p "${workdir}/unlicensed/checkouts/Kit" "${workdir}/elsewhere/checkouts/Elsewhere"
+mkdir -p "${workdir}/unlicensed/checkouts/Kit" "${workdir}/elsewhere/checkouts/Elsewhere" \
+  "${workdir}/renamed/checkouts/Kit" "${workdir}/renamed/checkouts/kit-extras"
+echo "MIT License" >"${workdir}/renamed/checkouts/Kit/LICENSE"
+echo "MIT License" >"${workdir}/renamed/checkouts/kit-extras/LICENSE"
 echo "MIT License" >"${workdir}/unlicensed/checkouts/Kit/LICENSE.md"
 echo "MIT License" >"${workdir}/elsewhere/checkouts/Elsewhere/LICENSE"
 
@@ -221,6 +227,9 @@ expect_output fail "a universal LAME.framework whose x86_64 code alone has its o
   "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute for x86_64" \
   "${script}" "${own_fft_x86}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
+expect_output fail "a framework the NOTICE doesn't name" \
+  "Contents/Frameworks/Extra.framework ships in the app, but the NOTICE names no Extra.framework" \
+  "${script}" "${unlisted_framework}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
   "${script}" "${second_lame}"
@@ -269,6 +278,9 @@ expect_output fail "a license other than its package's" \
 expect_output fail "a package checkout without the license NOTICE names" \
   "the Kit package's checkout holds no LICENSE to compare Licenses/Kit/LICENSE with" \
   "${script}" "${shipped}" "${workdir}/unlicensed"
+expect_output fail "a package checkout whose license the NOTICE doesn't name, beside one it does" \
+  "the build checked out kit-extras, but the NOTICE names no license of it in Licenses/kit-extras/" \
+  "${script}" "${shipped}" "${workdir}/renamed"
 expect_output fail "source packages that hold none of the licenses" \
   "so none was compared with its package's" "${script}" "${shipped}" "${workdir}/elsewhere"
 
