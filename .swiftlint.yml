@@ -217,14 +217,19 @@ custom_rules:
   # Text on a highlight uses the system's selection styles, never white
   # drawn over the accent: the person picks the accent, and white on
   # yellow reads at 1.5:1 (App/CLAUDE.md, Never draw text or a lone mark
-  # in the accent color yourself). Caught only where both sit in one
-  # chain of modifiers, white then the accent or the accent then white;
-  # what's drawn behind a view elsewhere no lint can see. JournalView's
-  # calendar draws today so until the Journal's batch moves it to the
-  # selection styles and drops the exclusion.
+  # in the accent color yourself). It finds white and the accent in one
+  # chain of modifiers, either first, with strings, help tags and comment
+  # lines between them; the match is the white or the accent alone,
+  # with the rest of the chain in a lookahead, so only that token's kind
+  # is checked and a string elsewhere in the chain hides nothing. `.tint`
+  # is the accent only where nothing names it as a property (`mark.tint`)
+  # or calls it (`.tint(.yellow)`). What sits behind a view elsewhere,
+  # in a trailing closure, a ZStack or a ternary, no lint can see.
+  # JournalView's calendar draws today so until the Journal's batch
+  # moves it to the selection styles and drops the exclusion.
   no_white_on_accent:
     name: White on the accent color
-    regex: '\.foreground(?:Style|Color)\(\s*(?:Color)?\.white\s*\)(?:[^\n]|\n\s*\.){0,400}?(?:\.accentColor\b|\.tint\b(?!\s*\())|(?:\.accentColor\b|\.tint\b(?!\s*\())(?:[^\n]|\n\s*\.){0,400}?\.foreground(?:Style|Color)\(\s*(?:Color)?\.white\s*\)'
+    regex: '\.foreground(?:Style|Color)\(\s*(?:Color)?\.white(?:\.opacity\([^)]*\))?\s*\)(?=(?:"(?:[^"\\\n]|\\.)*"|[^\n"]|\n[ \t]*(?://[^\n]*\n[ \t]*)*(?=\.)){0,600}?(?:\.accentColor\b|(?<![\w)\]])\.tint\b(?!\s*\()))|(?:\.accentColor\b|(?<![\w)\]])\.tint\b(?!\s*\())(?=(?:"(?:[^"\\\n]|\\.)*"|[^\n"]|\n[ \t]*(?://[^\n]*\n[ \t]*)*(?=\.)){0,600}?\.foreground(?:Style|Color)\(\s*(?:Color)?\.white(?:\.opacity\([^)]*\))?\s*\))'
     included: '/App/Sources/'
     excluded: '/App/Sources/Journal/JournalView\.swift$'
     excluded_match_kinds: *not_code
