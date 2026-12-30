@@ -57,13 +57,14 @@ public struct SectionRigs: Equatable, Sendable {
         return (next, slot)
     }
 
-    /// The rig slot the section of `sections` at `seconds` calls for,
-    /// when rigs switch by section and it has one.
+    /// The rig slot the section of `sections` playing at `seconds` calls
+    /// for, when rigs switch by section: its own, or where it keeps the
+    /// rig that's on, as a part marked inside a chorus does by default,
+    /// the rig of the section around it, so nothing switches mid-phrase
+    /// (``SongSections/holding(_:)``).
     public func slot(at seconds: Double, in sections: SongSections) -> RigSlot? {
-        guard rigSwitching == .bySection, let section = sections.section(at: seconds) else {
-            return nil
-        }
-        return slots[section.id]
+        guard rigSwitching == .bySection else { return nil }
+        return sections.holding(seconds).lazy.compactMap { slots[$0.id] }.first
     }
 }
 
