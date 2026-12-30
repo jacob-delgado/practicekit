@@ -60,6 +60,7 @@ extension AcknowledgmentsWindow {
 struct AcknowledgmentsView: View {
     let acknowledgments: Acknowledgments
     @State private var chosen: Acknowledgment.ID?
+    @FocusState private var listTakesKeys: Bool
 
     init(acknowledgments: Acknowledgments) {
         self.acknowledgments = acknowledgments
@@ -72,6 +73,12 @@ struct AcknowledgmentsView: View {
                 Text(component.title)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
+            .focused($listTakesKeys)
+            // The arrow keys choose a component as the window opens, as in
+            // any Mac sidebar. The window becomes key before the NOTICE is
+            // read, with no list yet to give the keys to, so the list takes
+            // them once it is there.
+            .task { listTakesKeys = true }
         } detail: {
             if let component = acknowledgments.components.first(where: { $0.id == chosen }) {
                 AcknowledgmentView(component: component)
