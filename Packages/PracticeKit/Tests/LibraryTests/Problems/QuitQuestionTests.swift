@@ -427,17 +427,17 @@ extension QuitQuestionTests {
     private static let takesInTheTrashSaid = [
         TakesWaiting(
             songs: ["Harbor Road"], title: "A take waits for its song in the Trash",
-            said: "If you quit now, the take recorded along with Harbor Road leaves PracticeKit "
-                + "for good: its recording stays in the song's folder, in the Trash, but can't be "
-                + "listed again. Put Harbor Road back from the sidebar's Trash first, and it's "
-                + "listed."),
+            said: "If you quit now, the take recorded along with Harbor Road won't show in "
+                + "PracticeKit again: its recording stays in the song's folder, in the Trash. Put "
+                + "Harbor Road back from the sidebar's Trash first, and it shows with the song's "
+                + "takes."),
         TakesWaiting(
             songs: ["Harbor Road", "Night Drive"],
             title: "Two takes wait for their songs in the Trash",
             said: "If you quit now, the takes recorded along with Harbor Road and Night Drive "
-                + "leave PracticeKit for good: their recordings stay in their songs' folders, in "
-                + "the Trash, but can't be listed again. Put Harbor Road and Night Drive back "
-                + "from the sidebar's Trash first, and they're listed."),
+                + "won't show in PracticeKit again: their recordings stay in their songs' "
+                + "folders, in the Trash. Put Harbor Road and Night Drive back from the "
+                + "sidebar's Trash first, and they show with the songs' takes."),
     ]
 
     /// A take saved as its song went to the Trash waits, while the app
