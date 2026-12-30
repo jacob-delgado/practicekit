@@ -155,11 +155,17 @@ extension TempoChoice {
     /// What taps came to, `reading`, for a song at `tempo`, or with none:
     /// a tempo listed is chosen, and one of the person's own is offered.
     /// Taps rush, so with a tempo listed a tempo of their own is chosen
-    /// only once it was.
+    /// only once it was. The first taps are often unsteady, so a tapped
+    /// tempo offered and not chosen goes once the taps match one listed;
+    /// a typed one stays.
     public mutating func hear(_ reading: TapReading?, in tempo: CorrectableTempo) {
         switch reading {
-        case .matchesTempo: chosen = nil
-        case .matches(let correction): chosen = correction
+        case .matchesTempo:
+            forgetUnsteadyTaps()
+            chosen = nil
+        case .matches(let correction):
+            forgetUnsteadyTaps()
+            chosen = correction
         case .differs(let bpm), .near(_, let bpm):
             let ownWasChosen = isOwnChosen
             own = .tapped(bpm: bpm)
@@ -167,6 +173,13 @@ extension TempoChoice {
         case .tooFast, .tooSlow, nil: break
         }
         forgetRefusal()
+    }
+
+    /// Takes away a tapped tempo of the person's own that was offered
+    /// and not chosen.
+    private mutating func forgetUnsteadyTaps() {
+        guard case .tapped? = own, !isOwnChosen else { return }
+        own = nil
     }
 
     private mutating func forgetRefusal() {
