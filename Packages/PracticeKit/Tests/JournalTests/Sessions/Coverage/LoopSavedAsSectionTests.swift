@@ -50,22 +50,26 @@ struct LoopSavedAsSectionTests {
     @discardableResult
     private static func saveAsRiff(
         _ seconds: ClosedRange<Double>, for person: Person, in journal: Journal
-    ) throws -> SectionID {
+    ) async throws -> SectionID {
         let riff = try journal.section(
             SongSection(name: "Riff", start: seconds.lowerBound, end: seconds.upperBound),
             of: songA)
-        try journal.markLoopRuns(over: seconds, ofSong: songA, for: person, asSection: riff)
+        try await journal.markLoopRuns(over: seconds, ofSong: songA, for: person, asSection: riff)
         return riff
     }
 
-    /// `person`'s held tempo lines around the day played.
-    private static func lines(for person: Person, in journal: Journal) throws -> HeldTempoLines {
+    /// `person`'s held tempo lines around the day played, and the `days`
+    /// before it.
+    private static func lines(
+        for person: Person, in journal: Journal, days: Int = 2
+    ) throws -> HeldTempoLines {
         try journal.heldTempoLines(
-            for: person, in: DateInterval(start: noon - 2 * day, duration: 3 * day), inARow: 5,
-            calendar: calendar)
+            for: person,
+            in: DateInterval(start: noon - Double(days) * day, duration: Double(days + 1) * day),
+            inARow: 5, calendar: calendar)
     }
 
-    @Test func runsOverALoopSavedAsASectionMakeItsLine() throws {
+    @Test func runsOverALoopSavedAsASectionMakeItsLine() async throws {
         // Arrange: five clean over a plain loop
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -74,7 +78,7 @@ struct LoopSavedAsSectionTests {
             in: journal)
 
         // Act: the loop saved as Riff
-        let riff = try Self.saveAsRiff(62...68, for: sam, in: journal)
+        let riff = try await Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert
         #expect(
@@ -85,7 +89,7 @@ struct LoopSavedAsSectionTests {
             ])
     }
 
-    @Test func onlyRunsOverThatLoopAreMarked() throws {
+    @Test func onlyRunsOverThatLoopAreMarked() async throws {
         // Arrange: five clean at 100 looping the solo, then five at 80
         // looping the riff, and five at 100 looping the riff in another song
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -99,14 +103,14 @@ struct LoopSavedAsSectionTests {
             of: songB, by: sam, in: journal)
 
         // Act: the riff saved as Riff
-        try Self.saveAsRiff(62...68, for: sam, in: journal)
+        try await Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert: held at 80, not the solo's 100 nor Song B's
         let riff = try Self.lines(for: sam, in: journal).sections[songA]?.first
         #expect(riff?.days.map(\.bpm) == [80])
     }
 
-    @Test func aRunOverAnythingElseStaysAsItWas() throws {
+    @Test func aRunOverAnythingElseStaysAsItWas() async throws {
         // Arrange: five clean of the whole song at 100, then five at 80
         // over a plain loop
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -117,7 +121,7 @@ struct LoopSavedAsSectionTests {
             by: sam, in: journal)
 
         // Act
-        try Self.saveAsRiff(62...68, for: sam, in: journal)
+        try await Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert: the whole song's runs are still the song's
         let lines = try Self.lines(for: sam, in: journal)
@@ -125,7 +129,7 @@ struct LoopSavedAsSectionTests {
         #expect(lines.sections[songA]?.first?.days.map(\.bpm) == [80])
     }
 
-    @Test func anEarlierDaysRunsOverTheLoopAreMarkedToo() throws {
+    @Test func anEarlierDaysRunsOverTheLoopAreMarkedToo() async throws {
         // Arrange: yesterday five at 70 over the riff nudged by a beat,
         // today five at 80 over it
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -139,7 +143,7 @@ struct LoopSavedAsSectionTests {
             in: journal)
 
         // Act
-        try Self.saveAsRiff(62...68, for: sam, in: journal)
+        try await Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert: both days on Riff's line
         let riff = try Self.lines(for: sam, in: journal).sections[songA]?.first
@@ -151,7 +155,7 @@ struct LoopSavedAsSectionTests {
     @Test(arguments: [(songB, songA, true), (songA, songB, false)])
     func aReviewsRunsOverTheLoopAreMarkedOnlyInTheSongReviewed(
         sessionOn song: SongID, reviewing reviewed: SongID, isMarked: Bool
-    ) throws {
+    ) async throws {
         // Arrange: a session on `song` reviewing `reviewed` over the riff
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -165,7 +169,7 @@ struct LoopSavedAsSectionTests {
         try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
 
         // Act: Song A's riff saved as Riff
-        let riff = try Self.saveAsRiff(62...68, for: sam, in: journal)
+        let riff = try await Self.saveAsRiff(62...68, for: sam, in: journal)
 
         // Assert
         #expect(
@@ -173,15 +177,66 @@ struct LoopSavedAsSectionTests {
                 == [isMarked ? .section(id: riff, name: "Riff") : .loop])
     }
 
-    @Test func aSectionOfAnotherSongIsRefused() throws {
+    @Test func aSectionOfAnotherSongIsRefused() async throws {
         // Arrange: Song B's riff
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let riff = try journal.section("Riff", of: songB)
 
         // Act & Assert
-        #expect(throws: Journal.Failure.sectionUnknown) {
-            try journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
+        await #expect(throws: Journal.Failure.sectionUnknown) {
+            try await journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
         }
+    }
+
+    /// A decade of a song's runs marked in one write held the main actor
+    /// for seconds: they are marked a span of days a write, newest first,
+    /// each write folding its days afresh.
+    @Test func theRunsAreMarkedASpanOfDaysAWriteNewestFirst() async throws {
+        // Arrange: five clean over the riff on each of four days, three
+        // days apart, at 70, 80, 90 and 100
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (days, bpm) in [(-9, 70), (-6, 80), (-3, 90), (0, 100)] {
+            try Self.play(
+                Array(repeating: bpm, count: 5), over: Array(repeating: Self.riff, count: 5),
+                daysOn: days, by: sam, in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        var heldAfterEachWrite: [[Int]] = []
+
+        // Act: four days a write
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+            between: {
+                let line = try Self.lines(for: sam, in: journal, days: 10).sections[songA]?.first
+                heldAfterEachWrite.append(line?.days.map(\.bpm) ?? [])
+            })
+
+        // Assert: today's and three days back first, then six, then nine
+        #expect(heldAfterEachWrite == [[90, 100], [80, 90, 100], [70, 80, 90, 100]])
+    }
+
+    @Test func aMarkingStoppedPartWayLeavesTheDaysNotReachedTheLoops() async throws {
+        // Arrange: five clean over the riff today and nine days back
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (days, bpm) in [(-9, 70), (0, 100)] {
+            try Self.play(
+                Array(repeating: bpm, count: 5), over: Array(repeating: Self.riff, count: 5),
+                daysOn: days, by: sam, in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+
+        // Act: stopped after the first write
+        await #expect(throws: CancellationError.self) {
+            try await journal.markLoopRuns(
+                over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+                between: { throw CancellationError() })
+        }
+
+        // Assert: today's runs are Riff's; nine days back, still the loop's
+        let line = try Self.lines(for: sam, in: journal, days: 10).sections[songA]?.first
+        #expect(line?.days.map(\.bpm) == [100])
     }
 }

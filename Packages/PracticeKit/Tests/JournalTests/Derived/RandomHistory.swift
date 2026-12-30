@@ -117,8 +117,11 @@ struct RandomHistory {
         }
     }
 
+    /// One write of a history's, made on it.
+    private typealias Write = @MainActor (inout Self) async throws -> Void
+
     /// The writes a history makes, each with its share of the rolls.
-    private static let writesByShare: [(rolls: Int, write: (inout Self) throws -> Void)] = [
+    private static let writesByShare: [(rolls: Int, write: Write)] = [
         (12, { try $0.start() }),
         (39, { try $0.recordRep() }),
         (10, { try $0.keepRunThrough() }),
@@ -126,7 +129,7 @@ struct RandomHistory {
         (5, { try $0.changeStep() }),
         (12, { try $0.end() }),
         (3, { try $0.endUnfinished() }),
-        (4, { try $0.saveRiff() }),
+        (4, { try await $0.saveRiff() }),
         (4, { try $0.setStatus() }),
         (4, { try $0.changeSections() }),
         (5, { try $0.trashOrPutBack() }),
@@ -134,12 +137,12 @@ struct RandomHistory {
         (14, { try $0.answer() }),
         (4, { try $0.endQuiz() }),
         (2, { try $0.endUnfinishedQuizzes() }),
-        (10, { try $0.refuseAWrite() }),
+        (10, { try await $0.refuseAWrite() }),
     ]
     private static let rolls = writesByShare.map(\.rolls).reduce(0, +)
 
     /// Makes `count` writes at random.
-    mutating func write(_ count: Int) throws {
+    mutating func write(_ count: Int) async throws {
         for _ in 0..<count {
             var roll = Int.random(in: 0..<Self.rolls, using: &generator)
             for (rolls, write) in Self.writesByShare {
@@ -147,7 +150,7 @@ struct RandomHistory {
                     roll -= rolls
                     continue
                 }
-                try write(&self)
+                try await write(&self)
                 break
             }
         }
@@ -288,11 +291,11 @@ struct RandomHistory {
     /// Saves the riff's loop of Song A as a section, once, and marks a
     /// person's runs over it as that section's. The riff is the journal's
     /// own, read back from it rather than from a note of the history's.
-    private mutating func saveRiff() throws {
+    private mutating func saveRiff() async throws {
         let riff =
             try journal.sections(of: Self.songA).all.first { $0.name == "Riff" }?.id
             ?? journal.section(SongSection(name: "Riff", start: 62, end: 68), of: Self.songA)
-        try journal.markLoopRuns(
+        try await journal.markLoopRuns(
             over: 62...68, ofSong: Self.songA, for: pick(people), asSection: riff)
     }
 
@@ -359,9 +362,9 @@ extension RandomHistory {
     /// rolled-back change in hand where macOS undoes it, so it might fail
     /// a history refusing them on that alone. That is untried; the changes
     /// in place of the writes refused here pass there.
-    private static let writesRefused: [(inout Self) throws -> Void] = [
+    private static let writesRefused: [Write] = [
         { try $0.start() }, { try $0.recordRep() }, { try $0.keepRunThrough() },
-        { try $0.saveRiff() }, { try $0.startQuiz() }, { try $0.answer() },
+        { try await $0.saveRiff() }, { try $0.startQuiz() }, { try $0.answer() },
     ]
 
     /// A write whose save the store refuses, then as often as not made
@@ -369,22 +372,22 @@ extension RandomHistory {
     /// history as it was and the journal as the rollback left it.
     /// Otherwise the history goes on without it, the writes after it
     /// reading what it rolled back.
-    private mutating func refuseAWrite() throws {
+    private mutating func refuseAWrite() async throws {
         let write = pick(Self.writesRefused)
         let again = chance(0.5)
         let before = self
-        guard try refused(write) else { return }
+        guard try await refused(write) else { return }
         self = before
-        if again { try write(&self) }
+        if again { try await write(&self) }
     }
 
     /// Makes `write` with its save refused: whether it was, as a write
     /// that changes nothing saves nothing.
-    private mutating func refused(_ write: (inout Self) throws -> Void) throws -> Bool {
+    private mutating func refused(_ write: Write) async throws -> Bool {
         store.refuses = true
         defer { store.refuses = false }
         do {
-            try write(&self)
+            try await write(&self)
             return false
         } catch Journal.Failure.notSaved {
             return true

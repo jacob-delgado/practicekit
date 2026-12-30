@@ -23,7 +23,7 @@ extension TimingScreens {
                 name: "A loop saved as a section, played on its last \(loopDays) days",
                 scene: scene
             ) {
-                try $0.loopSavedAsSection()
+                try await $0.loopSavedAsSection()
             },
         ]
     }
@@ -59,9 +59,11 @@ extension TimingScreens {
 
     /// Save Loop as Section (`Journal.markLoopRuns`), after a run of the
     /// loop in each of the song's sittings on its last ``loopDays`` days:
-    /// every one of those days folded afresh, in one write. Those runs are
-    /// written first, untimed, so the days they touch are warm.
-    func loopSavedAsSection() throws -> Turns {
+    /// every one of those days folded afresh, a span of days a write, and
+    /// every other day of the person's back to their first seen, finding
+    /// none. Those runs are written first, untimed, so the days they touch
+    /// are warm.
+    func loopSavedAsSection() async throws -> Turns {
         let first = calendar.date(byAdding: .day, value: -Self.loopDays, to: now) ?? now
         let sittings = try journal.sessions(
             for: person, onSong: song, in: DateInterval(start: first, end: now))
@@ -72,10 +74,10 @@ extension TimingScreens {
                 at: sitting.startedAt.addingTimeInterval(600))
         }
         let section = try journal.sections(of: song).all[1].id
-        return try one { screens in
-            try screens.journal.markLoopRuns(
-                over: Self.loop.seconds, ofSong: screens.song, for: screens.person,
-                asSection: section)
+        return try await turns { between in
+            try await journal.markLoopRuns(
+                over: Self.loop.seconds, ofSong: song, for: person, asSection: section,
+                between: between)
         }
     }
 }

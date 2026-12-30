@@ -421,10 +421,30 @@ extension SessionModel {
         guard case .section(let id, let name, let loop) = now, now.isSaved(from: earlier),
             let song = song(ofStep: run.index)?.song
         else { return }
-        let person = record.person
         run.carryRuns(from: earlier, to: now)
-        problems.attempt(.notSaved("your runs as \(name)'s")) { [journal] in
-            try journal.markLoopRuns(over: loop, ofSong: song, for: person, asSection: id)
+        markRuns(over: loop, ofSong: song, asSection: id, named: name)
+    }
+
+    /// Marks every run of the person's over `loop` of `song` as the
+    /// section `id`'s, `name`, in the journal, a span of days a write, as
+    /// the step goes on; Try Again marks them again.
+    private func markRuns(
+        over loop: ClosedRange<Double>, ofSong song: SongID, asSection id: SectionID,
+        named name: String
+    ) {
+        let person = record.person
+        let markAgain: @MainActor () -> Void = { [weak self] in
+            self?.markRuns(over: loop, ofSong: song, asSection: id, named: name)
+        }
+        Task { [journal, problems] in
+            await problems.attempt(.notSaved("your runs as \(name)'s"), beginAgain: markAgain) {
+                do {
+                    try await journal.markLoopRuns(
+                        over: loop, ofSong: song, for: person, asSection: id)
+                } catch is CancellationError {
+                    // The person's removal began, which deletes their runs.
+                }
+            }
         }
     }
 }

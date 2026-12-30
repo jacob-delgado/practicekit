@@ -27,7 +27,7 @@ struct DaySummaryPropertyTests {
         var history = try RandomHistory(seed: seed)
 
         // Act: write at random
-        try history.write(RandomHistory.writes)
+        try await history.write(RandomHistory.writes)
 
         // Assert: summaries as shipped
         #expect(try history.journal.invariantViolations() == [])
@@ -57,7 +57,7 @@ struct DaySummaryPropertyTests {
         // Arrange: Sam's rows built with other folds, and no check after
         // each save, which a rebuild's slices leave partway
         var history = try RandomHistory(seed: seed)
-        try history.write(RandomHistory.writes)
+        try await history.write(RandomHistory.writes)
         let (journal, sam) = (history.journal, history.people[0])
         try journal.forgetDerivedFactsFingerprint(of: sam)
         journal.afterSaving = nil
@@ -68,7 +68,7 @@ struct DaySummaryPropertyTests {
             for: sam, sessionsASlice: 1,
             between: {
                 turns += 1
-                try history.write(RandomHistory.writesBetweenSlices)
+                try await history.write(RandomHistory.writesBetweenSlices)
             })
 
         // Assert: rebuilt, and summaries as shipped
