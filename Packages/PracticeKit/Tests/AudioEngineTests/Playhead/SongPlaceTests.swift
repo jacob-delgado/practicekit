@@ -106,10 +106,25 @@ struct SongPlaceTests {
         place.move(to: 2.5)
 
         // Act
-        place.follow(.loopingPart(0...3, part: Self.verse.id))
+        place.follow(.loopingPart(0...3, part: Self.verse.id), leeway: 1)
 
         // Assert
         #expect(place.section == Self.verse)
+    }
+
+    /// A loop the person set over the chorus, from a bar before it,
+    /// plays the chorus through its lead-in: the place passes the loop's
+    /// bar on.
+    @Test func inALoopThatIsASectionTheSectionPlayingIsIt() {
+        // Arrange: in the verse's last bar, half a second long
+        let place = Self.verseThenChorus()
+        place.move(to: 1.75)
+
+        // Act
+        place.follow(.looping(1.5...4), leeway: 0.5)
+
+        // Assert
+        #expect(place.section == Self.chorus)
     }
 
     @Test func sectionsChangedWhereTheSongStandsAreFollowed() {

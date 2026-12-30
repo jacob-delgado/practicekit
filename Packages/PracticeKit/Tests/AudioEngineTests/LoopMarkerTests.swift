@@ -169,7 +169,7 @@ struct LoopMarkerTests {
         marker = .loopingPart(38...62, part: Self.chorus.id)
 
         // Assert
-        #expect(marker.section(playingAt: seconds, in: Self.sections)?.name == "Chorus")
+        #expect(marker.section(playingAt: seconds, in: Self.sections, leeway: 2)?.name == "Chorus")
     }
 
     /// Played from outside the part's loop, as a click on another
@@ -180,23 +180,41 @@ struct LoopMarkerTests {
         let marker = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
 
         // Act
-        let playing = marker.section(playingAt: 20, in: Self.sections)
+        let playing = marker.section(playingAt: 20, in: Self.sections, leeway: 2)
 
         // Assert
         #expect(playing?.name == "Verse")
     }
 
-    /// A loop the person set is no part's: the section under the
+    /// A loop the person set that is no section: the section under the
     /// playhead is the one playing.
-    @Test func inALoopOfTheirOwnTheSectionPlayingIsTheOneThere() {
-        // Arrange
-        let marker = LoopMarker.looping(38...62)
+    @Test func inALoopOfTheirOwnThatIsNoSectionTheSectionPlayingIsTheOneThere() {
+        // Arrange: from the verse's end into the chorus's middle
+        let marker = LoopMarker.looping(38...50)
 
         // Act
-        let playing = marker.section(playingAt: 38.5, in: Self.sections)
+        let playing = marker.section(playingAt: 38.5, in: Self.sections, leeway: 2)
 
         // Assert
         #expect(playing?.name == "Verse")
+    }
+
+    /// A loop that is a section, holding it whole to within a bar past
+    /// either edge, plays that section all through, through its lead-in
+    /// and through a part marked inside it.
+    @Test(arguments: [38.5, 54, 61.5])
+    func aLoopThatIsASectionKeepsItPlayingThroughAPartInsideIt(seconds: Double) {
+        // Arrange: a hard bar marked inside the chorus, which is looped
+        // from a bar before it to a bar after
+        let sections = SongSections(
+            Self.sections.all + [SongSection(name: "Hard bar", start: 52, end: 56)])
+        let marker = LoopMarker.looping(38...62)
+
+        // Act
+        let playing = marker.section(playingAt: seconds, in: sections, leeway: 2)
+
+        // Assert
+        #expect(playing?.name == "Chorus")
     }
 
     /// Runs over a loop the person set are the section's it spans, as a
@@ -229,12 +247,14 @@ struct LoopMarkerTests {
         let marker = LoopMarker.loopingPart(0...4, part: looped.id)
 
         // Assert
-        #expect(marker.section(playingAt: 0.5, in: sections)?.name == part)
+        #expect(marker.section(playingAt: 0.5, in: sections, leeway: 2)?.name == part)
         #expect(marker.sectionLooped(in: sections, leeway: 2)?.name == part)
     }
 
     /// Any other change of a part's loop makes it the person's own: the
-    /// section under the playhead is the one playing again.
+    /// section under the playhead is the one playing again. Measured with
+    /// no bar of leeway, so the loop changed spans no section and only
+    /// the part's own loop could name the chorus at 38.75 s.
     @Test(arguments: LoopChange.allCases)
     func anyOtherChangeOfAPartsLoopForgetsThePart(change: LoopChange) throws {
         // Arrange
@@ -244,7 +264,7 @@ struct LoopMarkerTests {
         try change.apply(to: &marker)
 
         // Assert: 38.75 s is inside the loop after every change but Clear
-        #expect(marker.section(playingAt: 38.75, in: Self.sections)?.name == "Verse")
+        #expect(marker.section(playingAt: 38.75, in: Self.sections, leeway: 0)?.name == "Verse")
     }
 
     /// The loop changes a person makes: [, ], a nudge of either edge, a

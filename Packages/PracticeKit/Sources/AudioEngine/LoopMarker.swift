@@ -74,14 +74,20 @@ public enum LoopMarker: Equatable, Sendable {
         self = range.map(LoopMarker.looping) ?? .none
     }
 
-    /// The section of `sections` playing at `seconds`: inside a part's
-    /// loop, the part, through its lead-in and landing bars; anywhere
-    /// else, the one there (``SongSections/section(at:)``).
-    public func section(playingAt seconds: Double, in sections: SongSections) -> SongSection? {
-        if case .loopingPart(let range, let part) = self, range.contains(seconds),
-            let section = sections.all.first(where: { $0.id == part })
+    /// The section of `sections` playing at `seconds`: inside a loop
+    /// over a section, that section all through the loop, through its
+    /// lead-in and landing bars and through a part marked inside it (a
+    /// part's loop, the part; another, the section it holds whole to
+    /// within `leeway` seconds past each edge, a bar,
+    /// ``sectionLooped(in:leeway:)``); anywhere else, the one there
+    /// (``SongSections/section(at:)``).
+    public func section(
+        playingAt seconds: Double, in sections: SongSections, leeway: Double
+    ) -> SongSection? {
+        if let range, range.contains(seconds),
+            let looped = sectionLooped(in: sections, leeway: leeway)
         {
-            return section
+            return looped
         }
         return sections.section(at: seconds)
     }

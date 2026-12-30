@@ -15,8 +15,9 @@ import PracticeVocabulary
 public final class SongPlace {
     /// The whole seconds played, as a player's clock counts them.
     public private(set) var wholeSeconds = 0
-    /// The section playing: inside a part's loop, the part
-    /// (``LoopMarker/section(playingAt:in:)``).
+    /// The section playing: inside a loop over a section, that section,
+    /// a part's loop the part; elsewhere the innermost there
+    /// (``LoopMarker/section(playingAt:in:leeway:)``).
     public private(set) var section: SongSection?
     /// The rig the section playing calls for, when rigs change by section
     /// (``SectionRigs/slot(at:in:)``).
@@ -31,6 +32,7 @@ public final class SongPlace {
 
     @ObservationIgnored private var seconds = 0.0
     @ObservationIgnored private var loop = LoopMarker.none
+    @ObservationIgnored private var loopLeeway = 0.0
     @ObservationIgnored private var sections = SongSections()
     @ObservationIgnored private var rigs = SectionRigs()
     @ObservationIgnored private var lyrics: SongLyrics?
@@ -45,9 +47,12 @@ public final class SongPlace {
         settle()
     }
 
-    /// Follows the loop as it is set, changed or cleared.
-    public func follow(_ loop: LoopMarker) {
+    /// Follows the loop as it is set, changed or cleared, with a bar of
+    /// the song where it lies, `leeway` seconds: a loop reaching no
+    /// further past a section's edges is that section's.
+    public func follow(_ loop: LoopMarker, leeway: Double) {
         self.loop = loop
+        loopLeeway = leeway
         settle()
     }
 
@@ -73,7 +78,7 @@ public final class SongPlace {
         // A position past what a clock reads back, which no song
         // reaches, counts the most it does.
         wholeSeconds = Int(min(max(seconds, 0), Self.mostSeconds).rounded(.down))
-        section = loop.section(playingAt: seconds, in: sections)
+        section = loop.section(playingAt: seconds, in: sections, leeway: loopLeeway)
         sectionRig = rigs.slot(at: seconds, in: sections)
         lyricsLine = lyrics?.lineIndex(at: seconds)
     }
