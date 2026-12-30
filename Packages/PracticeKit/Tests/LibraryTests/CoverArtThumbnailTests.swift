@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Library
+import TestPictures
 import Testing
 import UniformTypeIdentifiers
 
@@ -48,7 +49,7 @@ struct CoverArtThumbnailTests {
         let folder = try TemporaryFolder()
         defer { folder.remove() }
         let cover = folder.url.appending(path: "cover.png")
-        try TestPicture.black(side: 12_000).write(to: cover)
+        try PNGBytes.black(side: 12_000).write(to: cover)
 
         // Act & Assert
         await #expect(throws: CoverArt.Unreadable.self) {

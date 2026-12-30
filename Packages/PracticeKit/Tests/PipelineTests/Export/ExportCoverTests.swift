@@ -2,6 +2,7 @@ import Audio
 import Foundation
 import Library
 import Pipeline
+import TestPictures
 import Testing
 import UniformTypeIdentifiers
 

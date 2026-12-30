@@ -1,12 +1,9 @@
 import Audio
-import CoreGraphics
 import Foundation
-import ImageIO
 import Library
 import PracticeVocabulary
 import Synchronization
 import Testing
-import UniformTypeIdentifiers
 
 /// A throwaway folder for one test, removed when the test's `defer` runs,
 /// and what the journal would know of the songs written in it.
@@ -100,124 +97,5 @@ final class TemporaryFolder: Sendable {
 
     func remove() {
         try? FileManager.default.removeItem(at: url)
-    }
-}
-
-/// Pictures synthesized for the cover tests: one of a color, and one
-/// carrying what ImageIO reads no tag of, as a phone's photo might.
-enum TestPicture {
-    /// A picture `width` by `height` pixels of one color, as `type`; with
-    /// transparency, its left half clear; with an `orientation` (EXIF's 1
-    /// to 8), stored to be turned as it shows.
-    static func make(
-        as type: UTType, width: Int, height: Int, transparent: Bool = false,
-        orientation: Int? = nil, properties: [CFString: Any] = [:]
-    ) throws -> Data {
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let alpha: CGImageAlphaInfo = transparent ? .premultipliedLast : .noneSkipLast
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: space, bitmapInfo: alpha.rawValue))
-        context.setFillColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1)
-        context.fill(CGRect(x: transparent ? width / 2 : 0, y: 0, width: width, height: height))
-        let image = try #require(context.makeImage())
-        let data = NSMutableData()
-        let destination = try #require(
-            CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        var stored = properties
-        if let orientation { stored[kCGImagePropertyOrientation] = orientation }
-        CGImageDestinationAddImage(destination, image, stored as CFDictionary)
-        try #require(CGImageDestinationFinalize(destination))
-        return data as Data
-    }
-
-    /// A black PNG `side` pixels square, a bit a pixel, made byte by
-    /// byte, as no drawing context makes one so large in so little
-    /// memory: a picture made to exhaust memory as it's read.
-    static func black(side: Int) throws -> Data {
-        let rows = Data(count: (1 + (side + 7) / 8) * side)
-        var stream = Data([0x78, 0x01])
-        stream.append(try (rows as NSData).compressed(using: .zlib) as Data)
-        // Adler-32 of zeros: its sum stays 1, its sum of sums counts them.
-        stream.append(bigEndian: UInt32(rows.count % 65_521) << 16 | 1)
-        var header = Data()
-        header.append(bigEndian: UInt32(side))
-        header.append(bigEndian: UInt32(side))
-        header.append(contentsOf: [1, 0, 0, 0, 0])
-        var png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-        png.appendChunk("IHDR", header)
-        png.appendChunk("IDAT", stream)
-        png.appendChunk("IEND", Data())
-        return png
-    }
-
-    /// What a picture can carry that ImageIO reads no tag of.
-    enum Hidden: CaseIterable, Sendable {
-        /// A place in its GPS tags, and a JPEG comment segment.
-        case placeAndComment
-        /// A JPEG comment segment alone.
-        case comment
-        /// Bytes after a JPEG's end.
-        case afterTheEnd
-        /// A PNG text chunk.
-        case textChunk
-    }
-
-    /// What a picture carries that no tag says, as a phone's photo might.
-    static let secret = Data("Harbor Road, 37.33 N 122.03 W".utf8)
-
-    /// A small upright square picture, the cover's own size, carrying
-    /// ``secret`` as `hidden` says.
-    static func hiding(_ hidden: Hidden) throws -> Data {
-        switch hidden {
-        case .placeAndComment:
-            let place: [CFString: Any] = [
-                kCGImagePropertyGPSDictionary: [
-                    kCGImagePropertyGPSLatitude: 37.33, kCGImagePropertyGPSLatitudeRef: "N",
-                ]
-            ]
-            return try commented(make(as: .jpeg, width: 600, height: 600, properties: place))
-        case .comment:
-            return try commented(make(as: .jpeg, width: 600, height: 600))
-        case .afterTheEnd:
-            return try make(as: .jpeg, width: 600, height: 600) + secret
-        case .textChunk:
-            let png = try make(as: .png, width: 600, height: 600, transparent: true)
-            var text = Data()
-            text.appendChunk("tEXt", Data("Location".utf8) + Data([0]) + secret)
-            // Before IEND, the last chunk: its length, type and CRC.
-            return png.dropLast(12) + text + png.suffix(12)
-        }
-    }
-
-    /// `jpeg` with ``secret`` in a comment segment after its start.
-    private static func commented(_ jpeg: Data) -> Data {
-        var comment = Data([0xFF, 0xFE])
-        let length = UInt16(2 + secret.count)
-        comment.append(contentsOf: [UInt8(length >> 8), UInt8(length & 0xFF)])
-        comment.append(secret)
-        return jpeg.prefix(2) + comment + jpeg.dropFirst(2)
-    }
-}
-
-extension Data {
-    /// Appends `value`, its most significant byte first.
-    mutating func append(bigEndian value: UInt32) {
-        append(contentsOf: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: value >> $0) })
-    }
-
-    /// Appends a PNG chunk of `type` holding `body`, with its length and
-    /// its CRC-32.
-    mutating func appendChunk(_ type: String, _ body: Data) {
-        append(bigEndian: UInt32(body.count))
-        let typed = Data(type.utf8) + body
-        append(typed)
-        var crc: UInt32 = 0xFFFF_FFFF
-        for byte in typed {
-            crc ^= UInt32(byte)
-            for _ in 0..<8 { crc = crc & 1 == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
-        }
-        append(bigEndian: ~crc)
     }
 }

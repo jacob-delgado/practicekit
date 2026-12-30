@@ -3,6 +3,7 @@ import ImageIO
 import Library
 import Pipeline
 import PracticeVocabulary
+import TestPictures
 import Testing
 
 /// A song file's artwork is made again before the library keeps it as the

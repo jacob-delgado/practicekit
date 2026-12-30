@@ -3,6 +3,7 @@ import Foundation
 import Library
 import Pipeline
 import PracticeVocabulary
+import TestPictures
 import Testing
 
 /// A song's cover that can't go in its mixes: left out, the mixes made

@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// photo or a cover found online might: what a cover the library keeps,
 /// or a mix carries to whoever it's shared with, must never keep
 /// (Packages/PracticeKit/CLAUDE.md, *Swift style*).
-enum SecretInPicture: CaseIterable, Sendable {
+public enum SecretInPicture: CaseIterable, Sendable {
     /// A JPEG's comment segment, after its start.
     case jpegComment
     /// Bytes after a JPEG's end.
@@ -24,35 +24,40 @@ enum SecretInPicture: CaseIterable, Sendable {
     /// What the picture carries that no tag says, as text.
     private static let secretText = "Harbor Road, 37.33 N 122.03 W"
     /// What the picture carries that no tag says.
-    static let secret = Data(secretText.utf8)
+    public static let secret = Data(secretText.utf8)
 
-    /// A 48-pixel square picture carrying ``secret`` as this says: a JPEG,
-    /// or a partly clear PNG, which a cover stays.
-    func picture() throws -> Data {
+    /// A square picture `side` pixels wide carrying ``secret`` as this
+    /// says: a JPEG, or a partly clear PNG, which a cover stays.
+    public func picture(side: Int = 48) throws -> Data {
+        let square = { (type: UTType, space: CGColorSpace?, tagged: [CFString: Any]) in
+            try TestPicture.make(
+                as: type, width: side, height: side, transparent: type == .png, in: space,
+                properties: tagged)
+        }
         switch self {
         case .jpegComment:
-            let jpeg = try Self.square(as: .jpeg)
+            let jpeg = try square(.jpeg, nil, [:])
             var comment = Data([0xFF, 0xFE])
             let length = UInt16(2 + Self.secret.count)
             comment.append(contentsOf: [UInt8(length >> 8), UInt8(length & 0xFF)])
             comment.append(Self.secret)
             return jpeg.prefix(2) + comment + jpeg.dropFirst(2)
         case .afterTheJPEGsEnd:
-            return try Self.square(as: .jpeg) + Self.secret
+            return try square(.jpeg, nil, [:]) + Self.secret
         case .pngText:
-            let png = try Self.square(as: .png)
+            let png = try square(.png, nil, [:])
             let text = PNGBytes.chunk("tEXt", Data("Location".utf8) + Data([0]) + Self.secret)
             // Before IEND, the last chunk: its length, type and CRC.
             return png.dropLast(12) + text + png.suffix(12)
         case .colorProfile:
-            return try Self.square(as: .jpeg, in: Self.profileCarryingTheSecret())
+            return try square(.jpeg, Self.profileCarryingTheSecret(), [:])
         case .location:
-            return try Self.square(as: .jpeg, tagged: Self.whereTaken)
+            return try square(.jpeg, nil, Self.whereTaken)
         }
     }
 
     /// Whether `cover` still holds ``secret``.
-    static func isKept(in cover: Data) -> Bool {
+    public static func isKept(in cover: Data) -> Bool {
         cover.range(of: secret) != nil
     }
 
@@ -66,31 +71,6 @@ enum SecretInPicture: CaseIterable, Sendable {
                 kCGImagePropertyGPSMapDatum: secretText,
             ]
         ]
-    }
-
-    /// A square of one color as `type`, drawn in `space`, sRGB unless
-    /// given, with the image properties `tagged`; as PNG, its left half
-    /// clear.
-    private static func square(
-        as type: UTType, in space: CGColorSpace? = nil, tagged: [CFString: Any] = [:]
-    ) throws -> Data {
-        let side = 48
-        let space = try space ?? #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let isPNG = type == .png
-        let alpha: CGImageAlphaInfo = isPNG ? .premultipliedLast : .noneSkipLast
-        let context = try #require(
-            CGContext(
-                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
-                space: space, bitmapInfo: alpha.rawValue))
-        context.setFillColor(red: 0.1, green: 0.5, blue: 0.3, alpha: 1)
-        context.fill(CGRect(x: isPNG ? side / 2 : 0, y: 0, width: side, height: side))
-        let image = try #require(context.makeImage())
-        let data = NSMutableData()
-        let destination = try #require(
-            CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, tagged as CFDictionary)
-        try #require(CGImageDestinationFinalize(destination))
-        return data as Data
     }
 
     /// sRGB's profile with a text tag of its own holding ``secret``: one
