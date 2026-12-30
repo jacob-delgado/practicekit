@@ -66,7 +66,12 @@ final class QuitSaves {
     /// Leaving waits for `ended`, the open journal's long writes ending
     /// (``Journal/longWritesEnded()``), so it never leaves a loop's runs
     /// marked as a section's part-way, some days' the section's and the
-    /// rest the loop's.
+    /// rest the loop's. The wait has no limit of its own, as it needs
+    /// none: each write is a span of days sized to about 50 ms on the
+    /// main actor, between which the marking only yields, and it ends
+    /// its long write whether it finishes, fails or is cancelled, so the
+    /// wait is the marking's own length, a few hundred milliseconds on a
+    /// decade of a song; a drive that hangs holds the main actor anyway.
     func join(longWritesEnded ended: @escaping @MainActor () async -> Void) {
         longWritesEnded = ended
     }
