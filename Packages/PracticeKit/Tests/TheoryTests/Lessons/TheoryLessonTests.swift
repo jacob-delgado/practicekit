@@ -57,7 +57,7 @@ struct TheoryLessonTests {
         // Assert
         #expect(
             chords.text.contains(
-                "stack one more, the 7, and it’s a seventh chord: Sevenths over the chord row shows them, Gmaj7 on I and D7 on V. A chord written 7 alone, D7 or A7, has the ♭7th, a fret below the scale’s 7th; maj7 has the scale’s own."
+                "stack one more, the 7, and it’s a seventh chord: Sevenths over the chord row shows them, Gmaj7 on I and D7 on V. A chord written 7 alone, D7 or A7, has a ♭7th, a fret below the 7th of its root’s own major scale: D major’s 7th is C♯, so D7 holds C, G major’s own note, which is why D7 fits G as its V. One written maj7 has that major scale’s 7th itself: Gmaj7 holds F♯."
             ))
         #expect(
             chords.text.contains(
