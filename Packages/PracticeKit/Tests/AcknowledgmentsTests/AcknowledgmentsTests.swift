@@ -120,10 +120,10 @@ struct AcknowledgmentsTests {
 
     /// The window reads the repository's own NOTICE as the gates and the
     /// SBOM read it (`notice_components` and `notice_license_paths`, in
-    /// `scripts/lib/notice.sh`): each component's name,
-    /// version, license, source and license texts alike. So a NOTICE the
-    /// gates pass can't show a component in the window without its
-    /// licenses.
+    /// `scripts/lib/notice.sh`): the two readings agree on each
+    /// component's name, version, license, source and license texts.
+    /// That a component the app ships names license texts at all is
+    /// check-notice.sh's to refuse, not this test's.
     @Test func readsTheNoticeInTheRepositoryAsTheGatesDo() throws {
         // Arrange
         let gates = try GatesReading()
