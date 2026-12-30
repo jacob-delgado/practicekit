@@ -73,24 +73,23 @@ public final class PreferencesModel: PersonSwitchParticipant {
     ]
 
     @ObservationIgnored private let overrides: @MainActor (inout Person.Preferences) -> Void
-    @ObservationIgnored private let restingTime: Duration
+    @ObservationIgnored private let rest: any RestTimer
     /// The writes waiting for a slider to rest, a field each, each holding
     /// the person and the journal it was moved for.
     @ObservationIgnored private var waiting: [PartialKeyPath<Person.Preferences>: Write] = [:]
-    @ObservationIgnored private var restTimer: Task<Void, Never>?
 
     private typealias Write = @MainActor () -> Void
 
     /// A model showing the defaults until a journal is bound and someone
     /// is chosen, every read passed through `overrides` (a UI test's
-    /// launch arguments), a slider's change kept `restingTime` after its
-    /// last move.
+    /// launch arguments), a slider's change kept once it comes to `rest`,
+    /// half a second after its last move.
     public init(
-        restingTime: Duration = .milliseconds(500),
+        rest: any RestTimer = TimedRest(.milliseconds(500)),
         overriding overrides: @escaping @MainActor (inout Person.Preferences) -> Void = { _ in }
     ) {
         self.overrides = overrides
-        self.restingTime = restingTime
+        self.rest = rest
         show(defaults)
     }
 
@@ -125,7 +124,7 @@ public final class PreferencesModel: PersonSwitchParticipant {
     /// Lets the journal go, as it closes: a slider's change still moving
     /// is let go with it, and what was read stays shown.
     public func unbind() {
-        restTimer?.cancel()
+        rest.cancel()
         waiting = [:]
         binding = .unbound
     }
@@ -150,7 +149,7 @@ public final class PreferencesModel: PersonSwitchParticipant {
         }
         if Self.keptOnceAtRest.contains(field) {
             waiting[field] = write
-            restAgain()
+            rest.restart { [weak self] in self?.saveNow() }
         } else {
             write()
         }
@@ -159,7 +158,7 @@ public final class PreferencesModel: PersonSwitchParticipant {
     /// Keeps every slider's change still moving now, for the person who
     /// moved it: at Quit, and before the journal is opened afresh.
     public func saveNow() {
-        restTimer?.cancel()
+        rest.cancel()
         let writes = waiting.values
         waiting = [:]
         for write in writes { write() }
@@ -208,16 +207,6 @@ public final class PreferencesModel: PersonSwitchParticipant {
         var defaults = Person.Preferences()
         overrides(&defaults)
         return defaults
-    }
-
-    /// Starts the wait for the sliders to rest afresh.
-    private func restAgain() {
-        restTimer?.cancel()
-        restTimer = Task { [weak self, restingTime] in
-            try? await Task.sleep(for: restingTime)
-            guard !Task.isCancelled else { return }
-            self?.saveNow()
-        }
     }
 
     /// Shows `preferences`, each property set only where it changed, so

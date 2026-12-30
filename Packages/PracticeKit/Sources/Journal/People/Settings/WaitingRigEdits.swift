@@ -16,20 +16,19 @@ public final class WaitingRigEdits {
         ) -> Void
 
     private let journal: Journal
-    private let restingTime: Duration
+    private let rest: any RestTimer
     private let attempt: Attempt
     /// The changes waiting, by rig, and whose they are.
     private var waiting: (person: Person, edits: [RigSlot: RigEdit])?
-    private var restTimer: Task<Void, Never>?
 
-    /// Changes kept in `journal` through `attempt`, `restingTime` after
-    /// the last.
+    /// Changes kept in `journal` through `attempt` once the knob comes to
+    /// `rest`, half a second after the last.
     public init(
-        journal: Journal, restingTime: Duration = .milliseconds(500),
+        journal: Journal, rest: any RestTimer = TimedRest(.milliseconds(500)),
         attempt: @escaping Attempt
     ) {
         self.journal = journal
-        self.restingTime = restingTime
+        self.rest = rest
         self.attempt = attempt
     }
 
@@ -43,31 +42,18 @@ public final class WaitingRigEdits {
         var edits = waiting?.edits ?? [:]
         edits[slot, default: RigEdit(of: kept)].record(changed)
         waiting = (person, edits)
-        restAgain()
+        rest.restart { [weak self] in self?.saveNow() }
     }
 
     /// Keeps every change still waiting now, as theirs who made it, a rig
     /// at a time from A.
     public func saveNow() {
-        restTimer?.cancel()
-        restTimer = nil
+        rest.cancel()
         guard let (person, edits) = waiting else { return }
         waiting = nil
         let journal = journal
         for (slot, edit) in edits.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             attempt(slot, person) { try journal.updateRig(in: slot, of: person, with: edit) }
-        }
-    }
-
-    private func restAgain() {
-        restTimer?.cancel()
-        restTimer = Task { [weak self, restingTime] in
-            do {
-                try await Task.sleep(for: restingTime)
-            } catch {
-                return  // Cancelled: a later change rests again, or all were kept.
-            }
-            self?.saveNow()
         }
     }
 }

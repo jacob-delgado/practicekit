@@ -101,22 +101,38 @@ struct PreferencesModelTests {
     }
 
     /// A slider at rest is kept by itself, with no Quit or switch to save
-    /// it, as it was when it came to rest. The limit allows for the whole
-    /// target's run, from whose start it counts.
-    @Test(.timeLimit(.minutes(10)))
-    func aSliderAtRestIsKeptByItself() async throws {
+    /// it, as it was when it came to rest, and not before.
+    @Test func aSliderAtRestIsKeptByItself() throws {
         // Arrange
-        let model = bound(PreferencesModel(restingTime: .milliseconds(1)), for: sam)
-
-        // Act: moved, then left to rest until something is kept
+        let rest = HeldRest()
+        let model = bound(PreferencesModel(rest: rest), for: sam)
         model.set(\.songVolume, to: 0.7)
         model.set(\.songVolume, to: 0.5)
-        while try journal.rowCounts()["PersonPreferences"] == 0 {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        let rowsWhileMoving = try journal.rowCounts()["PersonPreferences"]
+
+        // Act
+        rest.end()
 
         // Assert
+        #expect(rowsWhileMoving == 0)
         #expect(try journal.preferences(of: sam).songVolume == 0.5)
+    }
+
+    /// A slider moved as the journal closes is let go, so its rest ending
+    /// after keeps nothing.
+    @Test func aRestEndingAfterTheJournalClosedKeepsNothing() throws {
+        // Arrange
+        let rest = HeldRest()
+        let model = bound(PreferencesModel(rest: rest), for: sam)
+        model.set(\.songVolume, to: 0.4)
+        model.unbind()
+        _ = bound(model, for: sam)
+
+        // Act
+        rest.end()
+
+        // Assert
+        #expect(try journal.rowCounts()["PersonPreferences"] == 0)
     }
 
     @Test func aSliderMovedBeforeSomeoneElseIsChosenIsKeptForWhoMovedIt() throws {
