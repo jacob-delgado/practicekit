@@ -15,11 +15,25 @@ extension SessionModel {
     /// What the clean runs in a row over a loop or another section are
     /// worth, which don't pass the step, and what comes next, at the
     /// slowest of them: "5 clean in a row on the loop at 72 BPM. Widen it
-    /// a bar each side, then play the whole song at 72."
+    /// a bar each side, then play the whole song at 72." A part marked
+    /// inside another of the song's steps out through it: "…then Chorus
+    /// 2, then the whole song".
     var heldPassageLine: String? {
         let reps = record.orderedSteps[run.index].orderedReps.filter { !$0.isColdRun }
         let slowest = reps.suffix(coach.target).compactMap(\.tempoBPM).min()
-        return coach.heldPassageLine(atBPM: slowest)
+        return coach.heldPassageLine(atBPM: slowest, among: stepSongParts)
+    }
+
+    /// The parts the person marked in the song the step's player shows,
+    /// by the names the steps call them ("Chorus 2"): the section a part
+    /// held lies in is one of them, never a guess.
+    private var stepSongParts: SongSections {
+        SongSections(
+            (stepPlayer?.songParts ?? []).map {
+                SongSection(
+                    id: $0.id, name: $0.name, start: $0.seconds.lowerBound,
+                    end: $0.seconds.upperBound)
+            })
     }
 
     /// The tempo the rating suggests for next time

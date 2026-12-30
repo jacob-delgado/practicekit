@@ -138,6 +138,9 @@ final class ProgressModel {
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
+    /// The name of the section of their own each charted section the
+    /// person marked lies in, by line: "Chorus" for its hard bar's.
+    private(set) var sectionsAround: [TempoLine: String] = [:]
     let journal: Journal
     private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
@@ -416,6 +419,23 @@ extension ProgressModel {
             let kept = try journal.sections(withIDs: Set(repeated.compactMap(\.sectionID)))
             sectionStarts = repeated.reduce(into: [:]) { starts, line in
                 starts[line] = line.sectionID.flatMap { kept[$0]?.section.start }
+            }
+        }
+    }
+
+    /// Reads, from the journal, the section of the person's own each
+    /// charted section lies in, for its note's next step: in context,
+    /// out through the chorus around a hard bar to the whole song.
+    func readSectionsAround() {
+        let lines = figures.tempo.lines.filter { $0.sectionID != nil }
+        let journal = journal
+        problems.attempt(.notRead("your progress")) { [self] in
+            let songs = try journal.sections(ofSongs: Set(lines.map(\.song)))
+            sectionsAround = lines.reduce(into: [:]) { around, line in
+                let theirs = SongSections(songs[line.song]?.all.filter(\.isConfirmed) ?? [])
+                around[line] =
+                    theirs.all.first { $0.id == line.sectionID }
+                    .flatMap(theirs.around)?.name
             }
         }
     }

@@ -27,6 +27,15 @@ enum OwnStretch: Equatable, Sendable {
         }
     }
 
+    /// The section `around` a passage held, to play on the way out to
+    /// it, said before it: "Chorus, then "; nothing where there's none,
+    /// or where it is this part, which the sentence names next.
+    func steppedOut(through around: SongSection?) -> String {
+        guard let around else { return "" }
+        if case .part(let part) = self, part.id == around.id { return "" }
+        return "\(around.name), then "
+    }
+
     /// What to play next, said in a sentence: "the whole song", "Chorus".
     var said: String? {
         switch self {
@@ -41,9 +50,16 @@ extension RepCoach {
     /// What clean runs in a row over a passage that doesn't pass the item
     /// are worth, and what comes next, at `bpm`, the slowest of them:
     /// "5 clean in a row on the loop at 72 BPM. Widen it a bar each side,
-    /// then play the whole song at 72." Nil unless the runs have reached
-    /// the number to pass over one.
-    public func heldPassageLine(atBPM bpm: Int?) -> String? {
+    /// then play the whole song at 72." A section marked inside another
+    /// of `sections` steps out through that one, as a teacher steps a
+    /// student back out: "…with the bar before it, then Chorus, then the
+    /// whole song" (``SongSections/around(_:)``). Nil unless the runs
+    /// have reached the number to pass over one.
+    public func heldPassageLine(
+        atBPM bpm: Int?, among sections: SongSections = SongSections()
+    )
+        -> String?
+    {
         guard let passage = heldPassage, let next = own.said else { return nil }
         let held = "\(target) clean in a row"
         let tempo = bpm.map { " at \($0) BPM" } ?? ""
@@ -51,8 +67,11 @@ extension RepCoach {
         return switch passage {
         case .loop:
             "\(held) on the loop\(tempo). Widen it a bar each side, then play \(next)\(nextTempo)."
-        case .section(_, let name, _):
-            "\(held) on \(name) alone\(tempo). Now play it with the bar before it, then \(next)\(nextTempo)."
+        case .section(let id, let name, _):
+            "\(held) on \(name) alone\(tempo). Now play it with the bar before it, then "
+                + own.steppedOut(
+                    through: sections.all.first { $0.id == id }.flatMap(sections.around))
+                + "\(next)\(nextTempo)."
         case .wholeSong: nil
         }
     }
