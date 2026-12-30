@@ -68,6 +68,77 @@ struct AcknowledgmentsTests {
             ])
     }
 
+    @Test func readsTheLinesOfAComponentPastABlankLine() throws {
+        // Arrange
+        let licenses = try LicensesFolder()
+        defer { licenses.remove() }
+        try licenses.write(
+            """
+            - Widget 2.0.0
+              Copyright (c) 2025 Acme.
+
+              Draws the widgets.
+              In the app: Licenses/Widget/LICENSE.
+              SPDX-License-Identifier: MIT
+              Supplier: Acme
+              Source: https://github.com/acme/widget
+            """, at: "NOTICE")
+
+        // Act
+        let widget = try #require(try Acknowledgments.read(from: licenses.url).components.first)
+
+        // Assert: a blank line ends nothing, as the gates read it
+        #expect(widget.license == "MIT")
+        #expect(widget.source == URL(string: "https://github.com/acme/widget"))
+        #expect(widget.about == "Copyright (c) 2025 Acme.\nDraws the widgets.")
+        #expect(widget.licenseTexts == ["MIT License\n\nPermission is hereby granted.\n"])
+    }
+
+    @Test func readsTheLinesForProgramsWhateverTheirIndent() throws {
+        // Arrange
+        let licenses = try LicensesFolder()
+        defer { licenses.remove() }
+        try licenses.write(
+            """
+            - Widget 2.0.0
+              Copyright (c) 2025 Acme.
+                In the app: Licenses/Widget/LICENSE.
+            \tSPDX-License-Identifier: MIT
+               Supplier: Acme
+            \t  Source: https://github.com/acme/widget
+            """, at: "NOTICE")
+
+        // Act
+        let widget = try #require(try Acknowledgments.read(from: licenses.url).components.first)
+
+        // Assert: found by their words, as the gates find them
+        #expect(widget.license == "MIT")
+        #expect(widget.source == URL(string: "https://github.com/acme/widget"))
+        #expect(widget.about == "Copyright (c) 2025 Acme.")
+        #expect(widget.licenseTexts == ["MIT License\n\nPermission is hereby granted.\n"])
+    }
+
+    /// The window reads the repository's own NOTICE as the gates and the
+    /// SBOM read it (`scripts/lib/notice.sh`, and the license paths as
+    /// `scripts/check-release-app.sh` finds them): each component's name,
+    /// version, license, source and license texts alike. So a NOTICE the
+    /// gates pass can't show a component in the window without its
+    /// licenses.
+    @Test func readsTheNoticeInTheRepositoryAsTheGatesDo() throws {
+        // Arrange
+        let gates = try GatesReading()
+        try #require(!gates.components.isEmpty, "the gates read no component")
+        let licenses = try LicensesFolder(
+            notice: gates.notice, eachHoldingItsPath: gates.licensePaths)
+        defer { licenses.remove() }
+
+        // Act
+        let read = try Acknowledgments.read(from: licenses.url)
+
+        // Assert
+        #expect(read.components.map(ComponentReading.init) == gates.components)
+    }
+
     @Test func refusesAFolderWithoutANotice() throws {
         // Arrange
         let licenses = try LicensesFolder()
@@ -114,14 +185,27 @@ private struct LicensesFolder {
     private let root: URL
 
     init() throws {
-        root = FileManager.default.temporaryDirectory
-            .appending(
-                path: "AcknowledgmentsTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        root = Self.newRoot()
         url = root.appending(path: "Licenses", directoryHint: .isDirectory)
         try write(Self.notice, at: "NOTICE")
         try write("MIT License\n\nPermission is hereby granted.\n", at: "Widget/LICENSE")
         try write("GNU LIBRARY GENERAL PUBLIC LICENSE\n", at: "Thing/COPYING")
         try write("GNU LESSER GENERAL PUBLIC LICENSE\n", at: "Thing/LGPL-2.1.txt")
+    }
+
+    /// A folder holding `notice`, and a text at each of `paths`
+    /// ("Licenses/LAME/COPYING") whose words are its path, so a reading
+    /// of the texts tells which were read.
+    init(notice: String, eachHoldingItsPath paths: [String]) throws {
+        root = Self.newRoot()
+        url = root.appending(path: "Licenses", directoryHint: .isDirectory)
+        try write(notice, at: "NOTICE")
+        for path in paths { try write(path, at: String(path.dropFirst("Licenses/".count))) }
+    }
+
+    private static func newRoot() -> URL {
+        FileManager.default.temporaryDirectory.appending(
+            path: "AcknowledgmentsTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
     func write(_ contents: String, at relativePath: String) throws {
@@ -168,4 +252,84 @@ private struct LicensesFolder {
           Source: https://huggingface.co/acme/big-model
 
         """
+}
+
+/// What a reader takes from one component: its name, version (empty for
+/// none), license, source, and the paths of its license texts.
+private struct ComponentReading: Equatable, CustomStringConvertible {
+    let name: String
+    let version: String
+    let license: String
+    let source: String
+    let licensePaths: [String]
+
+    init(name: String, version: String, license: String, source: String, licensePaths: [String]) {
+        self.name = name
+        self.version = version
+        self.license = license
+        self.source = source
+        self.licensePaths = licensePaths
+    }
+
+    /// The window's reading, from a folder whose texts each hold their
+    /// path (`LicensesFolder(notice:eachHoldingItsPath:)`).
+    init(_ component: Acknowledgment) {
+        self.init(
+            name: component.name, version: component.version ?? "", license: component.license,
+            source: component.source?.absoluteString ?? "", licensePaths: component.licenseTexts)
+    }
+
+    var description: String {
+        "\(name) \(version) [\(license)] \(source) \(licensePaths)"
+    }
+}
+
+/// The repository's NOTICE, as the gates read it.
+private struct GatesReading {
+    let notice: String
+    let components: [ComponentReading]
+
+    /// Every license path the gates read in it.
+    var licensePaths: [String] { components.flatMap(\.licensePaths) }
+
+    init(file: StaticString = #filePath) throws {
+        let root = URL(filePath: "\(file)").deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        notice = try String(contentsOf: root.appending(path: "NOTICE"), encoding: .utf8)
+        components = try Self.run(Self.reading, in: root)
+            .split(separator: "\n")
+            .map { line in
+                let fields = line.split(separator: "\u{1F}", omittingEmptySubsequences: false)
+                    .map(String.init)
+                return ComponentReading(
+                    name: fields[0], version: fields[1], license: fields[2], source: fields[3],
+                    licensePaths: fields[4].split(separator: " ").map(String.init))
+            }
+    }
+
+    /// Each component as `notice_components` gives it, and the license
+    /// paths in its lines as check-release-app.sh finds them in the
+    /// NOTICE, one line a component.
+    private static let reading = #"""
+        source scripts/lib/notice.sh
+        notice_components NOTICE | while IFS=$'\037' read -r name version note license supplier source text; do
+          paths=$({ grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' <<<"${text}" || true; } | awk '!seen[$0]++' | paste -s -d ' ' -)
+          printf '%s\037%s\037%s\037%s\037%s\n' "${name}" "${version}" "${license}" "${source}" "${paths}"
+        done
+        """#
+
+    private static func run(_ script: String, in folder: URL) throws -> String {
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/bash")
+        process.arguments = ["-e", "-o", "pipefail", "-c", script]
+        process.currentDirectoryURL = folder
+        let output = Pipe()
+        process.standardOutput = output
+        try process.run()
+        let read = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        try #require(process.terminationStatus == 0, "the gates' reader failed")
+        return try #require(String(bytes: read, encoding: .utf8), "the gates' reading is UTF-8")
+    }
 }
