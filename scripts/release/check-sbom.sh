@@ -21,7 +21,10 @@
 # - every SPDXID is SPDXRef- and letters, digits, dots or hyphens, no
 #   two elements share one, and every relationship names elements the
 #   SBOM holds;
-# - PracticeKit CONTAINS or DEPENDS_ON every other package;
+# - PracticeKit CONTAINS or DEPENDS_ON every other package, and a
+#   package under the LGPL GENERATES a file the SBOM holds, the binary of
+#   its framework in the app: make-sbom.sh's readers run where a failure
+#   reads as nothing, so the file's absence is how one shows;
 # - given the disk image, PracticeKit's checksum is its SHA-256.
 # What a validator such as spdx-tools would check of this SBOM beyond the
 # shape of its JSON, without adding one: make-sbom.sh fills one fixed
@@ -110,6 +113,11 @@ readonly program='
         and (.relationshipType | IN("CONTAINS", "DEPENDS_ON"))) | .relatedSpdxElement] as $related
       | $packages[] | select(.SPDXID != "SPDXRef-PracticeKit" and (.SPDXID | IN($related[]) | not))
       | "\(.name // .SPDXID) isn'"'"'t a package PracticeKit CONTAINS or DEPENDS_ON"),
+    ([.relationships[]? | select(.relationshipType == "GENERATES" and (.relatedSpdxElement | IN($files[].SPDXID)))
+        | .spdxElementId] as $generating
+      | $packages[] | select((.licenseDeclared | type == "string" and test("(^|[ (])LGPL-"))
+        and (.SPDXID | IN($generating[]) | not))
+      | "\(.name) is under the LGPL but GENERATES no file of the app'"'"'s: the binary of its framework, which make-sbom.sh finds in Contents/Frameworks, is missing"),
     ((.relationships[]? | .spdxElementId, .relatedSpdxElement), .documentDescribes[]?
       | select(IN($ids[]) | not) | "a relationship names \(.), which no element of the SBOM is"),
     (if $dmg == "" then empty
