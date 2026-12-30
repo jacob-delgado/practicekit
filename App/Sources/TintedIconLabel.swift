@@ -53,6 +53,11 @@ extension ShapeStyle where Self == Color {
     /// kept, in tune. See ``successGreen`` for why it isn't the system's
     /// in the light appearance.
     static var success: Color { successGreen }
+
+    /// A chart's one series, where Swift Charts would draw the accent: the
+    /// person picks the accent, and a yellow series all but vanished on
+    /// the card. The system's blue, as the first of several series is.
+    static var chartSeries: Color { .blue }
 }
 
 /// The system's green in the dark appearance, #30D158: 7.0:1 on a quiz
