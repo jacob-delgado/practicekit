@@ -123,6 +123,18 @@ printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "repositoryURL" : "https://github.com/evil/evil.git",' \
   '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
   >"${old_resolved}/Packages/Kit/Package.resolved"
+typed_model="$(repo typed-model)"
+printf '%s\n' "extension ModelAsset {" "    static let other: ModelAsset = .init(" \
+  '        name: "other.aimodel",' "        source: \"https://huggingface.co/acme/other-model/resolve/\"" \
+  "            + \"${revision}/other.aimodel\"," "        files: [])" "}" \
+  >"${typed_model}/Packages/Kit/Sources/Models/Other.swift"
+built_source="$(repo built-source)"
+printf '%s\n' "extension ModelAsset {" "    static let built = ModelAsset(" \
+  '        name: "built.aimodel",' "        source: \"https://huggingface.co/\\(owner)/resolve/\"" \
+  "            + \"${revision}/built.aimodel\"," "        files: [])" "}" \
+  >"${built_source}/Packages/Kit/Sources/Models/Built.swift"
+no_model="$(repo no-model)"
+rm "${no_model}/Packages/Kit/Sources/Models/ModelAsset.swift"
 nothing_listed="$(repo nothing-listed)"
 echo "PracticeKit ships nothing of anyone else's." >"${nothing_listed}/NOTICE"
 nothing_shipped="${workdir}/nothing-shipped"
@@ -151,6 +163,13 @@ expect_output fail "a model at a revision the NOTICE doesn't name" \
   gate "${new_revision}"
 expect_output fail "a model from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/bigger-model at ${revision}" gate "${new_model}"
+expect_output fail "a model declared with its type, '.init(', from a repository the NOTICE doesn't name" \
+  "the app downloads https://huggingface.co/acme/other-model at ${revision}" gate "${typed_model}"
+expect_output fail "a model whose source isn't string literals" \
+  "Packages/Kit/Sources/Models/Built.swift makes a ModelAsset whose source isn't string literals joined by +" \
+  gate "${built_source}"
+expect_output fail "no model found, though the app downloads one" \
+  "found no model the app downloads (a ModelAsset in the packages' sources)" gate "${no_model}"
 expect_output fail "a license outside the allowed list" \
   "Widget is under GPL-3.0-only, which isn't an allowed license" gate "${not_allowed}"
 expect_output fail "the LGPL for a component that isn't a library of its own" \

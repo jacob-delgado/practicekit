@@ -140,7 +140,9 @@ component() {
 }
 
 pinned="$(resolved_pins "${root}" | cut -d "${notice_separator}" -f 2)"
-models="$(model_sources "${root}" | while IFS= read -r url; do model_repository "${url}"; done)"
+models="$(model_sources "${root}" | while IFS="${notice_separator}" read -r _ url; do
+  [[ -z "${url}" ]] || model_repository "${url}"
+done)"
 readonly pinned models
 holder="$(sed -n -E 's/^Copyright \([cC]\) [0-9-]+ (.+)$/\1/p' "${notice}" | head -n 1)"
 readonly holder

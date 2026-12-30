@@ -13,8 +13,10 @@
 #   Package.resolved pinning it;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
-# - every model the app downloads (a ModelAsset's source), its Source line
-#   the model's repository and its lines naming the revision pinned.
+# - every model the app downloads (a ModelAsset's source, its address
+#   string literals joined by +), its Source line the model's repository
+#   and its lines naming the revision pinned; and at least one model, as
+#   the app downloads its separation model.
 # It also fails unless every component gives its license as an SPDX
 # expression ("SPDX-License-Identifier: ..."), who supplies it ("Supplier:
 # ...") and where its source is ("Source: <URL>"), and unless each license
@@ -138,20 +140,29 @@ check_vendored() {
 }
 
 # check_models refuses a model the app downloads that no component's
-# Source and revision name.
+# Source and revision name, a model whose source can't be read, and
+# finding none: the app downloads its separation model, so a reader that
+# finds no model has missed it.
 check_models() {
-  local urls url repository revision
-  urls="$(model_sources "${root}")"
-  while IFS= read -r url; do
-    [[ -n "${url}" ]] || continue
+  local places file url repository revision
+  places="$(model_sources "${root}")"
+  if [[ -z "${places}" ]]; then
+    refuse "found no model the app downloads (a ModelAsset in the packages' sources), though it downloads its separation model: if it no longer does, take this floor out of check-notice.sh"
+    return 0
+  fi
+  while IFS="${notice_separator}" read -r file url; do
     checked=$((checked + 1))
+    if [[ -z "${url}" ]]; then
+      refuse "${file} makes a ModelAsset whose source isn't string literals joined by +, which the gate can't read: write its address so"
+      continue
+    fi
     repository="$(model_repository "${url}")"
     revision="$(model_revision "${url}")"
     if ! awk -F"${notice_separator}" -v repository="${repository}" -v revision="${revision}" \
       '$6 == repository && index($7, revision) { found = 1 } END { exit !found }' <<<"${components}"; then
       refuse "the app downloads ${repository} at ${revision:-no pinned revision}, which no NOTICE component's Source and revision name (${url})"
     fi
-  done <<<"${urls}"
+  done <<<"${places}"
 }
 
 check_components
