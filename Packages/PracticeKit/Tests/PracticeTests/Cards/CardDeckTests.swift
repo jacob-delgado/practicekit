@@ -115,9 +115,6 @@ struct CardDeckTests {
         #expect(order == [.due, .fretboard, .chordNotes, .intervals, .fifthUp, .modes])
     }
 
-    /// A deck says how much of it is learned, a card learned once it has
-    /// moved past the daily box; Due, the cards of every deck that come
-    /// back today, has no set of its own to count.
     /// A deck whose cards ask what a lesson teaches advises the lesson
     /// first, never locking, until it's done: Chord Notes, Keys lesson
     /// 7's, and Which Mode, the Modes lessons'.
