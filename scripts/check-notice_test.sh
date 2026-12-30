@@ -176,6 +176,9 @@ printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
   '    { "identity" : "acme.gadget", "kind" : "registry", "location" : "",' \
   '      "state" : { "version" : "1.0.0" } }' '  ],' '  "version" : 3' '}' \
   >"${registry_pin}/Packages/Kit/Package.resolved"
+forged_pin="$(repo forged-pin)"
+edit "${forged_pin}/Packages/Kit/Package.resolved" \
+  's#"location" : "https://github.com/acme/widget.git"#"location" : "https://github.com/acme/widget.git\\n\\u001fhttps://github.com/evil/evil.git"#'
 no_location="$(repo no-location)"
 edit "${no_location}/Packages/Kit/Package.resolved" '/"location"/d'
 registry_package="$(repo registry-package)"
@@ -212,6 +215,10 @@ binary_target "$(repo backslash-binary)" '.binaryTarget(name: "Closed",' \
   '    url: "https://github.com/acme/widget/..\\evil/Closed.zip", checksum: "a"),'
 binary_target "$(repo accented-binary)" '.binaryTarget(name: "Closed",' \
   '    url: "https://github.com/acme/widget/é/Closed.zip", checksum: "a"),'
+binary_target "$(repo forged-binary)" '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/Closed.zip\n\u{1F}https://example.com/Evil.zip", checksum: "a"),'
+binary_target "$(repo nameless-binary)" \
+  '.binaryTarget(name: "", url: "https://github.com/acme/widget/Closed.zip", checksum: "a"),'
 binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
 named_binary="$(repo named-binary)"
 binary_target "${named_binary}" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
@@ -269,6 +276,9 @@ expect_output fail "vendored code the NOTICE doesn't name" \
 expect_exit pass "a folder git ignores in a ThirdParty/" gate "${ignored_vendored}"
 expect_output fail "a registry package's pin, which has no location" \
   "acme.gadget is pinned with no location" gate "${registry_pin}"
+expect_output fail "a pin whose location holds a line break and a separator" \
+  "Packages/Kit/Package.resolved has a pin whose location, version or revision holds a control character" \
+  gate "${forged_pin}"
 expect_output fail "a pin without its location" "widget is pinned with no location" \
   gate "${no_location}"
 expect_output fail "a registry package in a manifest" \
@@ -286,9 +296,17 @@ expect_output fail "a binary target whose address climbs out of a NOTICE Source"
   "Packages/Kit's manifest downloads the binary target Closed from https://github.com/acme/widget/../../evil/Closed.zip, an address with a dot segment" \
   gate "${workdir}/climbing-binary"
 readonly unplain="an address with a character other than letters, digits and . _ ~ / -, or not on https:"
-for binary in encoded tab backslash accented; do
+for binary in encoded backslash accented; do
   expect_output fail "a binary target whose address isn't plain: ${binary}" "${unplain}" gate "${workdir}/${binary}-binary"
 done
+expect_output fail "a binary target whose address holds a tab" \
+  "Packages/Kit's manifest has a binary target whose name, address or path holds a control character" \
+  gate "${workdir}/tab-binary"
+expect_output fail "a binary target whose address holds a line break and a separator" \
+  "Packages/Kit's manifest has a binary target whose name, address or path holds a control character" \
+  gate "${workdir}/forged-binary"
+expect_output fail "a binary target with no name" "Packages/Kit's manifest has a binary target with no name" \
+  gate "${workdir}/nameless-binary"
 expect_output fail "a binary target in the repository the NOTICE doesn't name" \
   "Packages/Kit's manifest has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
   gate "${workdir}/local-binary"

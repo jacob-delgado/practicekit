@@ -201,6 +201,10 @@ check_projects() {
     fi
     while IFS= read -r entry; do
       [[ -n "${entry}" ]] || continue
+      if jq -e '[.. | strings] | any(test("[[:cntrl:]]"))' <<<"${entry}" >/dev/null; then
+        refuse "${project} adds a package whose fields hold a control character: ${entry}"
+        continue
+      fi
       kind="$(jq -r '.kind // ""' <<<"${entry}")"
       if [[ "${kind}" == remote ]]; then
         refuse "${project} adds the remote package $(jq -r '.repository // ""' <<<"${entry}") to the app, pinned in the workspace's Package.resolved, which no gate reads: depend on it from a package in Packages/, whose Package.resolved this gate holds to the NOTICE"
@@ -219,18 +223,23 @@ check_projects() {
 # pin, as SwiftPM's dump of the manifest gives them.
 #   check_dependencies <folder> <dump>
 check_dependencies() {
-  local folder="$1" dump="$2" dependencies pinned kind address
-  dependencies="$(jq -r '.dependencies[] | to_entries[] | .key as $kind | .value[]
+  local folder="$1" dump="$2" dependencies dependency fields pinned kind address
+  dependencies="$(jq -c '.dependencies[] | to_entries[] | .key as $kind | .value[]
     | if $kind == "registry" then ["registry", .identity]
       elif $kind == "sourceControl" then
         if .location.remote then (.location.remote[] | ["remote", .urlString]) else ["local", (.location.local[0] // .identity)] end
       elif $kind == "fileSystem" then empty
-      else [$kind, (.identity // "")] end
-    | join("\u001f")' <<<"${dump}")"
+      else [$kind, (.identity // "")] end' <<<"${dump}")"
   pinned="$(resolved_pins "${root}" | awk -F"${notice_separator}" -v file="${folder}/Package.resolved" '$1 == file { print $2 }')"
-  while IFS="${notice_separator}" read -r kind address; do
+  while IFS= read -r dependency; do
+    [[ -n "${dependency}" ]] || continue
+    # shellcheck disable=SC2310 # record_fields is one jq, its status the answer
+    if ! fields="$(record_fields "${dependency}")"; then
+      refuse "${folder}'s manifest has a dependency whose fields hold a control character: ${dependency}"
+      continue
+    fi
+    IFS="${notice_separator}" read -r kind address <<<"${fields}"
     case "${kind}" in
-      "") ;;
       registry)
         refuse "${folder}'s manifest depends on ${address} from a registry, which has no address for a NOTICE Source to name: depend on it by its URL"
         ;;
@@ -259,12 +268,21 @@ check_dependencies() {
 # (path:) must be named, by its whole path, in a component's lines.
 #   check_binary_targets <folder> <dump>
 check_binary_targets() {
-  local folder="$1" dump="$2" targets name url path
-  targets="$(jq -r '.targets[] | select(.type == "binary") | [.name, (.url // ""), (.path // "")] | join("\u001f")' \
-    <<<"${dump}")"
-  while IFS="${notice_separator}" read -r name url path; do
-    [[ -n "${name}" ]] || continue
+  local folder="$1" dump="$2" targets target fields name url path
+  targets="$(jq -c '.targets[] | select(.type == "binary") | [.name, (.url // ""), (.path // "")]' <<<"${dump}")"
+  while IFS= read -r target; do
+    [[ -n "${target}" ]] || continue
     checked=$((checked + 1))
+    # shellcheck disable=SC2310 # record_fields is one jq, its status the answer
+    if ! fields="$(record_fields "${target}")"; then
+      refuse "${folder}'s manifest has a binary target whose name, address or path holds a control character: ${target}"
+      continue
+    fi
+    IFS="${notice_separator}" read -r name url path <<<"${fields}"
+    if [[ -z "${name}" ]]; then
+      refuse "${folder}'s manifest has a binary target with no name: ${target}"
+      continue
+    fi
     # shellcheck disable=SC2310 # names_path only returns a status
     if [[ -n "${url}" ]]; then
       check_binary_address "${folder}'s manifest" "${name}" "${url}"

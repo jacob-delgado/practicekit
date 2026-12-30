@@ -125,6 +125,18 @@ source_url() {
   echo "${url%.git}"
 }
 
+# record_fields prints a record's fields joined by the unit separator,
+# from the record as jq -c gives it: a JSON array of strings, on one
+# line. It fails on anything else, and on a field holding a control
+# character, a line break or the separator itself among them, which
+# would split the record or move its fields. Each record a reader takes
+# from jq goes through it, one line at a time, so no value can forge one.
+#   record_fields <record>
+record_fields() {
+  jq -r 'if type == "array" and all(.[]; type == "string" and (test("[[:cntrl:]]") | not))
+    then join("\u001f") else error("not a record of plain strings") end' <<<"$1" 2>/dev/null
+}
+
 # resolved_pins prints each package a Package.resolved of the app's
 # packages (Packages/*) pins:
 #   resolved file, address (as source_url gives it), version, revision
@@ -132,22 +144,28 @@ source_url() {
 # list of pins (.pins), and on a pin with no location, as a registry
 # package's is: an older file (SwiftPM reads one by its version, so a
 # .pins beside version 1's own would be a decoy), one jq can't parse,
-# or such a pin would otherwise read as pinning nothing.
+# or such a pin would otherwise read as pinning nothing; and on a pin
+# whose location, version or revision holds a control character.
 #   resolved_pins <root>
 resolved_pins() {
-  local base="$1" files resolved pins location version revision
+  local base="$1" files resolved pins pin fields location version revision
   files="$(repository_files "${base}" 'Packages/*/Package.resolved')" || return 1
   while IFS= read -r resolved; do
     [[ -n "${resolved}" ]] || continue
     if ! pins="$(jq -r 'if (.version | IN(2, 3)) and (.pins | type) == "array" then .pins[] else error("no list of pins") end
       | if (.location // "") == "" then error("\(.identity // "a package") is pinned with no location")
-        else [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f") end' \
+        else [.location, (.state.version // ""), (.state.revision // "")] | tojson end' \
       "${base}/${resolved}")"; then
       echo "$(basename "$0" .sh): ${resolved} has pins jq can't read: a Package.resolved of version 2 or 3 lists them in .pins, each at its location (a registry package has none)" >&2
       return 1
     fi
-    while IFS="${notice_separator}" read -r location version revision; do
-      [[ -n "${location}" ]] || continue
+    while IFS= read -r pin; do
+      [[ -n "${pin}" ]] || continue
+      if ! fields="$(record_fields "${pin}")"; then
+        echo "$(basename "$0" .sh): ${resolved} has a pin whose location, version or revision holds a control character: ${pin}" >&2
+        return 1
+      fi
+      IFS="${notice_separator}" read -r location version revision <<<"${fields}"
       printf '%s\037%s\037%s\037%s\n' "${resolved}" "$(source_url "${location}")" "${version}" "${revision}"
     done <<<"${pins}"
   done <<<"${files}"
