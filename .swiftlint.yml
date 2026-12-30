@@ -214,6 +214,22 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Use a system color, which follows light and dark: SwiftUI's, AppKit's NSColor or Core Graphics' CGColor made from numbers is refused. Only Play's drawn hardware keeps its own paint, in RigBoard.swift and Knob.swift, and a color the system's fails a written contrast floor for says so beside a disable (App/CLAUDE.md, SF Symbols and system colors)."
     severity: error
+  # Text on a highlight uses the system's selection styles, never white
+  # drawn over the accent: the person picks the accent, and white on
+  # yellow reads at 1.5:1 (App/CLAUDE.md, Never draw text or a lone mark
+  # in the accent color yourself). Caught only where both sit in one
+  # chain of modifiers, white then the accent or the accent then white;
+  # what's drawn behind a view elsewhere no lint can see. JournalView's
+  # calendar draws today so until the Journal's batch moves it to the
+  # selection styles and drops the exclusion.
+  no_white_on_accent:
+    name: White on the accent color
+    regex: '\.foreground(?:Style|Color)\(\s*(?:Color)?\.white\s*\)(?:[^\n]|\n\s*\.){0,400}?(?:\.accentColor\b|\.tint\b(?!\s*\())|(?:\.accentColor\b|\.tint\b(?!\s*\())(?:[^\n]|\n\s*\.){0,400}?\.foreground(?:Style|Color)\(\s*(?:Color)?\.white\s*\)'
+    included: '/App/Sources/'
+    excluded: '/App/Sources/Journal/JournalView\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Don't draw white over the accent: the person picks it, and white on yellow reads at 1.5:1. Use the system's selection styles for text on a highlight, and give a mark a second cue in the label color (App/CLAUDE.md, Never draw text or a lone mark in the accent color yourself)."
+    severity: error
   # Only the journal touches its store: elsewhere a model is read through
   # its public faces and changed through a Journal function, so a write's
   # rules hold (Sources/Journal/CLAUDE.md, Models are read-only outside
