@@ -58,8 +58,12 @@ public struct CoverArtFinder: Sendable {
                 break
             } catch CoverArtLookup.Failure.busy {
                 break
+            } catch is CoverArt.Unreadable {
+                // Apple's artwork isn't a picture: none to find, so the
+                // song waits a month, as one Apple has nothing for.
+                await notFound(song)
             } catch {
-                // Unreachable or unreadable: left for the next time.
+                // Unreachable, or an answer not read: left for next time.
                 continue
             }
         }
