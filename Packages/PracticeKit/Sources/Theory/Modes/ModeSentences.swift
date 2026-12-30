@@ -50,6 +50,20 @@ extension ModeGuide {
         }
     }
 
+    /// The major or minor the mode is heard against, on its home: "G
+    /// major" for G Mixolydian, "E natural minor" for E Dorian. Where the
+    /// mode's own spelling of home would give it a double sharp or flat,
+    /// it is written as the circle writes that key, as nobody plays E♯
+    /// minor's F𝄪: "F natural minor" for E♯ Locrian, "A♭ major" for G♯
+    /// Mixolydian. Nil for major and minor themselves.
+    public static func yardstickName(of scale: ModalScale) -> String? {
+        guard !scale.mode.isYardstick else { return nil }
+        let home =
+            scale.yardstickNeedsADouble
+            ? ModalScale(home: scale.home, mode: scale.mode.yardstick).notes[0] : scale.notes[0]
+        return "\(home) \(scale.mode.isMajor ? "major" : "natural minor")"
+    }
+
     /// The degree's number as an ordinal: "2nd" for "♭2", "6th" for "♮6".
     static func ordinal(of change: ModalScale.Change) -> Substring {
         ModalScale.Change.words(for: change.degree).split(separator: " ").last ?? ""
@@ -132,7 +146,8 @@ extension ModeGuide {
 
     /// The ladder's home, and the modes on it that write home the other
     /// way, so their notes read against it: "Home: D♭, written C♯ from
-    /// Dorian to Locrian."
+    /// Dorian to Locrian.", "Home: E♯ (played as F), written F in the
+    /// other six."
     public static func ladderHome(of shown: ModalScale) -> String {
         let home = shown.notes[0]
         let rewritten = Dictionary(
@@ -140,7 +155,7 @@ extension ModeGuide {
         let written = rewritten.keys.sorted().compactMap { name in
             rewritten[name].map { "written \(name) \(spanned($0.map(\.mode)))" }
         }
-        return (["Home: \(home)"] + written).joined(separator: ", ") + "."
+        return (["Home: \(Spelling.played(home))"] + written).joined(separator: ", ") + "."
     }
 
     /// The circle's rule worked on `shown`'s home, each mode's sharps or
@@ -164,7 +179,8 @@ extension ModeGuide {
         else { return "" }
         let middle = counts.dropFirst().dropLast().map { "\($0.0) \($0.1)" }
         let listed = (["\(firstName) has \(firstCount)"] + middle).joined(separator: ", ")
-        return "On \(shown.notes[0]), darker step by step: \(listed) and \(lastName) \(lastCount)."
+        return
+            "On \(Spelling.played(shown.notes[0])), darker step by step: \(listed) and \(lastName) \(lastCount)."
     }
 
     /// A key's sharps or flats, counted with their kind: "1 sharp", "4

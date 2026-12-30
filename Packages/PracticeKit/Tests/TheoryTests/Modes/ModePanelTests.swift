@@ -130,7 +130,9 @@ struct ModePanelTests {
         let shown = try #require(Key(named: "C♭")).mode(.ionian)
 
         // Act & Assert
-        #expect(ModeGuide.ladderHome(of: shown) == "Home: C♭, written B in the other six.")
+        #expect(
+            ModeGuide.ladderHome(of: shown) == "Home: C♭ (played as B), written B in the other six."
+        )
     }
 
     @Test(arguments: [("G♭", "D♭"), ("C♯", "G♯")])

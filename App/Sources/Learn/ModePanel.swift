@@ -152,7 +152,9 @@ struct ModePanel: View {
             // otherwise cut the title short.
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Spelling.spoken(comparing ? "Stop the Scale" : title))
-            .help("\(yardstick.name), then \(modal.name), over a steady \(modal.notes[0])")
+            .help(
+                "\(yardstick.name), then \(modal.name), over a steady \(Spelling.played(modal.notes[0]))"
+            )
         }
     }
 
