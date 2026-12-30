@@ -88,17 +88,18 @@ struct CardsTests {
     /// A Fretboard card's answer counts up to it, a fret a half step,
     /// from the nearest landmark below with a natural note: the open
     /// string or a dotted fret, as a teacher counts it, each note at its
-    /// fret, as a bare "(4)" read as a degree. Fret 12 is the open
-    /// string's note again, and an open string counts nothing.
+    /// fret, as a bare "(4)" read as a degree, a full stop at its end as
+    /// where a sentence follows it. Fret 12 is the open string's note
+    /// again, and an open string counts nothing.
     @Test(arguments: [
         (
             "fret 3 on the low E string",
-            "From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3)"
+            "From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3)."
         ),
-        ("fret 8 on the low E string", "From fret 7, B: C (fret 8)"),
-        ("fret 10 on the low E string", "From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10)"),
-        ("fret 2 on the G string", "From the open string, G: G♯ (fret 1), A (fret 2)"),
-        ("fret 12 on the A string", "Fret 12 is the open string's A, an octave up"),
+        ("fret 8 on the low E string", "From fret 7, B: C (fret 8)."),
+        ("fret 10 on the low E string", "From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10)."),
+        ("fret 2 on the G string", "From the open string, G: G♯ (fret 1), A (fret 2)."),
+        ("fret 12 on the A string", "Fret 12 is the open string's A, an octave up."),
     ])
     func aFretboardCardsAnswerCountsUpFromALandmark(place: String, explanation: String) throws {
         // Act

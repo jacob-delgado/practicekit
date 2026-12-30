@@ -84,14 +84,13 @@ extension Cards {
     /// string is tuned to, and on the high E string, that its notes are
     /// the low E string's, which the deck asks first.
     private static func explanation(string: Int, fret: Int) -> String? {
-        let count = counting(string: string, fret: fret)
-        let asides = [
+        let sentences = [
+            counting(string: string, fret: fret).map { $0 + "." },
             isTuningNote(string: string, fret: fret)
                 ? "It’s the next string’s open note, as you tune." : nil,
             string == 1 ? "The same as the low E string, two octaves up." : nil,
         ].compactMap(\.self)
-        guard !asides.isEmpty else { return count }
-        return ((count.map { [$0 + "."] } ?? []) + asides).joined(separator: " ")
+        return sentences.isEmpty ? nil : sentences.joined(separator: " ")
     }
 
     /// Whether `fret` on `string` is the next thinner string's open note,
