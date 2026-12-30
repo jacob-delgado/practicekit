@@ -97,22 +97,50 @@ private struct PartRun {
 extension PartsOfSong {
     /// What of the song `stretch`'s runs were over, as they bear on its
     /// parts; nil for what bears on none. A loop is inside the part its
-    /// middle is in, the later where two overlap, as a section saved with
-    /// a bar before it overlaps the one before.
+    /// middle is in: the innermost, where a part marked in another holds
+    /// it too (``innermost(holding:)``).
     fileprivate func over(_ stretch: CoveredReps) -> PartRun.Over? {
         switch stretch.coverage {
         case .section(let id, _):
             return .part(id)
         case .loop:
             guard let seconds = stretch.loop?.seconds else { return nil }
-            let middle = (seconds.lowerBound + seconds.upperBound) / 2
-            return sections.last { $0.seconds.contains(middle) }.map { .inside($0.id) }
+            return innermost(holding: (seconds.lowerBound + seconds.upperBound) / 2)
+                .map { .inside($0.id) }
         case .wholeSong:
             return .wholeSong
         case .clickAlone, nil:
             return nil
         }
     }
+
+    /// The part `seconds` into the song is in: of those holding it, one
+    /// marked in another, as a hard bar is in a chorus or a way in across
+    /// where a verse meets it, rather than the other; the later where two
+    /// only overlap, as a section saved with a bar before it overlaps the
+    /// one before. A part is in another when it is the shorter and half
+    /// of it or more lies in the other.
+    private func innermost(holding seconds: Double) -> Section? {
+        let holding = sections.filter { $0.seconds.contains(seconds) }
+        return holding.last { outer in !holding.contains { $0.isMarked(in: outer) } }
+    }
+}
+
+extension PartsOfSong.Section {
+    /// Whether it is a part marked in `other`: the shorter, with half of
+    /// it or more in `other`.
+    fileprivate func isMarked(in other: Self) -> Bool {
+        let length = seconds.upperBound - seconds.lowerBound
+        let shared =
+            min(seconds.upperBound, other.seconds.upperBound)
+            - max(seconds.lowerBound, other.seconds.lowerBound)
+        return id != other.id
+            && length < other.seconds.upperBound - other.seconds.lowerBound
+            && shared >= length / 2
+    }
+}
+
+extension PartsOfSong {
 
     /// Each part's misses in `runs`, in the order played, since it last
     /// passed: clean in a row enough times over it, or over the whole
