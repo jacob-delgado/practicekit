@@ -57,6 +57,11 @@ struct LibrarySidebar<SongMenu: View>: View {
                 }
             }
             TrashSection(songs: trashed, putBack: putBack)
+            #if DEBUG
+                if UITestFaintText.isAsked {
+                    UITestFaintText(words: UITestFaintText.wordsInTheSidebar)
+                }
+            #endif
         }
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
