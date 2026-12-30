@@ -85,13 +85,6 @@ private struct ChartNotYet: View {
     }
 }
 
-extension ShapeStyle where Self == Color {
-    /// A chart's one series, where Swift Charts would draw the accent: the
-    /// person picks the accent, and a yellow series all but vanished on
-    /// the card. The system's blue, as the first of several series is.
-    static var chartSeries: Color { .blue }
-}
-
 /// A chart's legend entry: the mark's symbol in its color, then its name
 /// in the primary color, where the chart's own legend draws names in a
 /// gray too faint at its size.
