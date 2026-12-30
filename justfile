@@ -166,6 +166,17 @@ journal-timings:
     mkdir -p tmp/journal-timings
     JOURNAL_TIMINGS="$PWD/tmp/journal-timings" swift test -c release --package-path {{ package }} --filter JournalTimingsTests
 
+# The journal's tests on the iOS 26.5 simulator, whose SwiftData shows
+# macOS 27.0.x's defects that this Mac's newer macOS hides
+# (Sources/Journal/CLAUDE.md, *What macOS 27.0.x's SwiftData does*). Run
+# before pushing a journal change; in neither `check` nor CI, whose unit
+# job runs on 27.0.x itself. What the simulator can't pass is listed, with
+# why, in scripts/journal-on-ios-simulator.txt.
+#
+# Run the journal's tests on the iOS 26.5 simulator
+journal-on-ios-simulator:
+    scripts/journal-on-ios-simulator.sh
+
 # Tests on a real disk image, each made, used and removed in a temporary
 # folder, so they run only here, in `check` and in CI's test job, never in
 # `test-cover`'s whole run. A save that fails on a really full disk
