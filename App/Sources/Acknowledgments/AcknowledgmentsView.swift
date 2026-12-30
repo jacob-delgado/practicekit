@@ -68,7 +68,7 @@ struct AcknowledgmentsView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(acknowledgments.components, selection: $chosen) { component in
+            List(acknowledgments.components, selection: chosenOrKept) { component in
                 Text(component.title)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
@@ -78,6 +78,14 @@ struct AcknowledgmentsView: View {
                     .navigationSplitViewColumnWidth(min: AcknowledgmentView.width, ideal: 720)
             }
         }
+    }
+}
+
+extension AcknowledgmentsView {
+    /// The chosen component, kept when a ⌘-click on its row would choose
+    /// none and leave the detail blank.
+    fileprivate var chosenOrKept: Binding<Acknowledgment.ID?> {
+        Binding(get: { chosen }, set: { if let new = $0 { chosen = new } })
     }
 }
 
