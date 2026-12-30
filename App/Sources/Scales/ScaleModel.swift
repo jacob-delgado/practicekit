@@ -282,6 +282,9 @@ final class ScaleModel {
     func undoKnown() {
         guard case .passed(let step, _, let known?) = mode else { return }
         do {
+            #if DEBUG
+                try UITestScales.refuseUndoIfAsked()
+            #endif
             try journal.unpass(
                 step.id, keeping: step.gate.filter(known.partsBefore.contains).map(\.rawValue),
                 markedKnownAt: known.at, for: person)

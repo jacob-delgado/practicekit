@@ -254,6 +254,42 @@ final class ScaleStepUITests: UITestCase {
         XCTAssertFalse(app.isEditItemEnabled("undo:"), "Undo I Know This One went with the step")
     }
 
+    /// An Undo of I Know This One that couldn't be saved says so, and the
+    /// Undo that then works takes the words back with the scale.
+    @MainActor
+    func testAnUndoThatWorksAfterOneThatFailedTakesItsWordsBack() throws {
+        // Arrange: the scale marked known, its first Undo to be refused
+        let app = XCUIApplication()
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALE_UNDO"] = "refused-once"
+        _ = FixtureLibrary(songs: ["Song A"]).launch(app)
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.appears(within: 5))
+        know.click()
+        let passed = app.staticTexts.matching(
+            NSPredicate(format: "value BEGINSWITH 'You passed A minor pentatonic'")
+        ).firstMatch
+        XCTAssertTrue(passed.appears(within: 5), "marked known")
+        let words = "That could not be undone. Try again."
+        let couldNot = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", words, words)
+        ).firstMatch
+
+        // Act: Undo, refused
+        app.buttons["Undo"].click()
+
+        // Assert: said, the scale still passed
+        XCTAssertTrue(couldNot.appears(within: 5), "the step says the Undo failed")
+        XCTAssertTrue(passed.exists, "still passed")
+
+        // Act: Undo again
+        app.buttons["Undo"].click()
+
+        // Assert: the gate back, and the words gone with the failure
+        XCTAssertTrue(know.appears(within: 5), "undone")
+        XCTAssertTrue(couldNot.disappears(within: 5), "the failure is no longer said")
+    }
+
     @MainActor
     func testAPassedScaleSaysWhenPassedScalesComeBack() throws {
         // Arrange: the scale step
