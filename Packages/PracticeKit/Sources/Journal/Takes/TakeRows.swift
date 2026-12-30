@@ -111,6 +111,19 @@ public final class TakeRows {
         }
     }
 
+    /// The rows waiting for songs the Trash still holds, oldest first:
+    /// those Put Back can still list, which Quit asks about. A song whose
+    /// folder the Trash no longer holds, emptied in Finder, is gone for
+    /// good, its take's sound with it, and nothing could list its take
+    /// again. Looks in the Trash away from the main actor; throws
+    /// `CancellationError` once its task is given up.
+    public func waitingForSongsStillInTheTrash() async throws -> [SavedTake] {
+        guard let journal, !waitingForSongs.isEmpty else { return waitingForSongs }
+        let inTrash = try journal.inTrash(Set(waitingForSongs.map(\.song)))
+        let held = Set(try await TrashedSong.stillHeld(inTrash).map(\.id))
+        return waitingForSongs.filter { held.contains($0.song) }
+    }
+
     /// Writes the rows waiting for `songs`, listed again, through the
     /// journal open. One it can't take now waits for the next journal; one
     /// it refuses now (its recorder removed meanwhile, or unknown to a

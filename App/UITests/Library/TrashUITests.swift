@@ -333,3 +333,41 @@ final class TrashUITests: UITestCase {
         confirm.click()
     }
 }
+
+/// What Quit asks of a take waiting for its song in the Trash.
+extension TrashUITests {
+    /// Quit asks about a take waiting for its song in the Trash, which
+    /// Put Back could still list, and leaves it waiting on Cancel; once
+    /// the Trash is emptied in Finder, the song and the take's sound gone
+    /// for good, Quit quits unasked. The only check of `QuitSaves`' call
+    /// of `TakeRows.waitingForSongsStillInTheTrash()`, whose rule
+    /// `TakeRowsTests.aTakeWaitsForItsSongOnlyWhileTheTrashHoldsIt` pins.
+    @MainActor
+    func testQuitAsksAboutATakeInTheTrashOnlyWhileTheTrashHoldsItsSong() throws {
+        // Arrange: a take of Song B's saved as it went to the Trash
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].appears(within: 10))
+        moveSongBToTheTrash(app)
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "in the Trash")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Save a Take of Song B as It Goes to the Trash"].click()
+        let alert = app.dialogs.firstMatch
+
+        // Act: Quit
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: asked about it
+        let asked = alert.staticTexts["A take waits for its song in the Trash"]
+        XCTAssertTrue(asked.appears(within: 10), "asked about the take at Quit")
+
+        // Act: Cancel, then the Trash emptied in Finder, then Quit
+        alert.buttons["Cancel"].click()
+        XCTAssertTrue(alert.disappears(within: 5), "the question gone")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Empty the Trash in Finder"].click()
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: quit, unasked
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15), "quit unasked")
+    }
+}

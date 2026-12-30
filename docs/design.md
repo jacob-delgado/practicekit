@@ -951,16 +951,18 @@ Two strips stay visible on every screen, and the bar holds the click:
   the sidebar's Trash, before you quit.", *Put Back*, the default, which
   puts the song back, and *Cancel*), and listed once the song is back
   while PracticeKit runs: put back, or dragged back in Finder and found
-  by the library's next read. Quit asks about one still waiting, as
-  quitting loses its row ("A take waits for its song in the Trash", "If
-  you quit now, the take recorded along with Harbor Road won't show in
-  PracticeKit again: its recording stays in the song's folder, in the
-  Trash. Put Harbor Road back from the sidebar's Trash first, and it
-  shows with the song's takes.", *Cancel*, the default, and *Quit
-  Anyway*; "Two takes…" for more). It offers no Put Back of its own:
-  Cancel, then Put Back in the sidebar's Trash, does it, and Quit would
-  otherwise wait on the folder's move. Choosing another library doesn't
-  ask, as the take waits on while the app runs. Removing
+  by the library's next read. Quit asks about one still waiting whose
+  song the Trash still holds, as quitting loses its row ("A take waits
+  for its song in the Trash", "If you quit now, the take recorded along
+  with Harbor Road won't show in PracticeKit again: its recording stays
+  in the song's folder, in the Trash. Put Harbor Road back from the
+  sidebar's Trash first, and it shows with the song's takes.", *Cancel*,
+  the default, and *Quit Anyway*; "Two takes…" for more), never about
+  one whose song is gone for good, the Trash emptied in Finder, as
+  nothing could bring it back. It offers no Put Back of its own: Cancel,
+  then Put Back in the sidebar's Trash, does it, and Quit would
+  otherwise wait on the folder's move. Choosing another library
+  doesn't ask, as the take waits on while the app runs. Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
   setup of each song, settings, rigs, pedals and 12 recorded takes are

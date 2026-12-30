@@ -385,3 +385,33 @@ struct TakeRowsTests {
         #expect(sounds.deleted.isEmpty)
     }
 }
+
+/// Which takes waiting for their songs Quit asks about.
+extension TakeRowsTests {
+    /// A take waiting for its song in the Trash is asked about at Quit only
+    /// while the Trash holds the song's folder, which Put Back can bring
+    /// back: the Trash emptied in Finder, the song and the take's sound
+    /// are gone for good, and nothing could list the take again.
+    @Test(arguments: [false, true])
+    func aTakeWaitsForItsSongOnlyWhileTheTrashHoldsIt(isEmptied: Bool) async throws {
+        // Arrange: Sam's take saved as Song A went to the Trash
+        let folder = try TemporaryFolder()
+        let inTrash = folder.beside("Song A")
+        try FileManager.default.createDirectory(at: inTrash, withIntermediateDirectories: true)
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+        try journal.moveToTrash(songA, to: inTrash)
+        try #require(rows.save(take) == .songGone)
+        if isEmptied { try FileManager.default.removeItem(at: inTrash) }
+
+        // Act
+        let waiting = try await rows.waitingForSongsStillInTheTrash()
+
+        // Assert
+        #expect(waiting == (isEmptied ? [] : [take]))
+    }
+}

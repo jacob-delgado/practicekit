@@ -157,6 +157,35 @@ struct LibraryCommands: Commands {
             }
         }
 
+        /// A take of Song B's by whoever practices, saved once Song B is in
+        /// the Trash, so its row waits for the song to come back, as a take
+        /// saved as its song went there does.
+        private func saveATakeOfSongBInTheTrash() {
+            guard let journal, let person = journal.people.current,
+                let song = library?.trashed.first(where: { $0.title == "Song B" })
+            else { return }
+            let facts = TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: .now)
+            let sound = song.folder.appending(path: "takes/\(facts.id).flac")
+            _ = journal.takeRows.save(
+                SavedTake(
+                    person: person.id, song: song.id, songName: song.title, facts: facts,
+                    sound: sound))
+        }
+
+        /// What Finder's Empty Trash does to the songs the window lists in
+        /// the Trash: their folders gone for good.
+        private func emptyTheTrashInFinder() {
+            for song in library?.trashed ?? [] {
+                do {
+                    try FileManager.default.removeItem(at: song.folder)
+                } catch {
+                    // Still there: the test finds the question it didn't
+                    // expect, and fails there.
+                    continue
+                }
+            }
+        }
+
         /// What a UI test asks of the app that no person's command does,
         /// at the File menu's end, and only under UI test.
         @ViewBuilder private var uiTestCommands: some View {
@@ -213,6 +242,14 @@ struct LibraryCommands: Commands {
                         PlayerModel.sayTakeGoneWithItsSong(recordedWith: song.title, id: song.id)
                     }
                 }
+                // What a take saved as its song went to the Trash leaves,
+                // which a test can't time: a take of Song B's waiting for
+                // it, once it is there; then what Finder's Empty Trash
+                // does to it.
+                Button("Save a Take of Song B as It Goes to the Trash") {
+                    saveATakeOfSongBInTheTrash()
+                }
+                Button("Empty the Trash in Finder") { emptyTheTrashInFinder() }
                 // What Choose Artwork…'s panel gives, which a test can't
                 // pick in it: a picture, and a song file without artwork.
                 Button("Choose a Picture as the Artwork") {
