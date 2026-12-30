@@ -98,10 +98,10 @@ extension AcknowledgmentsView {
 
 /// One component: where its source is and its license, then what the
 /// NOTICE says of it and each of its licenses in full, in a text view the
-/// keys page through and Edit › Find… searches.
+/// keys page through and Edit › Find searches.
 private struct AcknowledgmentView: View {
     let component: Acknowledgment
-    @State private var findRequests = 0
+    @State private var finder = LicenseTextFinder()
 
     /// Wide enough for the 80 columns license texts and the NOTICE are
     /// wrapped to, in the body's fixed-width face (0.6 em a character at
@@ -128,11 +128,14 @@ private struct AcknowledgmentView: View {
             .padding(.bottom, 12)
             Divider()
             LicenseTextView(
-                text: text, label: "\(component.name)'s notice and licenses",
-                findRequests: findRequests)
+                text: text, label: "\(component.name)'s notice and licenses", finder: finder)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .focusedSceneValue(\.findInFront, FindInFront { findRequests += 1 })
+        .focusedSceneValue(\.findInFront, FindInFront { finder.showFindBar() })
+        .focusedSceneValue(
+            \.matchesInFront,
+            MatchesInFront(next: { finder.findNext() }, previous: { finder.findPrevious() })
+        )
         .id(component.id)
     }
 
