@@ -36,6 +36,37 @@ struct BeatTrackerTests {
         #expect(abs((grid.tempoBPM ?? 0) - 120) < 2)
     }
 
+    /// The tempo is the song's pulse, not the average over the whole
+    /// song: beats found in an intro strummed in free time fall to
+    /// another pace, which would move it.
+    @Test func theTempoIsThePulseAfterAnIntroInFreeTime() throws {
+        // Arrange: 8 seconds of strums in free time, about one a second,
+        // then 20 at 120 BPM
+        let strums = [0.3, 1.25, 2.1, 3.05, 3.9, 4.85, 5.7, 6.65, 7.5]
+        let times = strums + (0..<40).map { 8.4 + Double($0) * 0.5 }
+
+        // Act
+        let grid = try #require(BeatTracker.track(Self.clicks(at: times, seconds: 29)))
+
+        // Assert
+        let tempo = try #require(grid.tempoBPM)
+        #expect(abs(tempo - 120) <= 1)
+    }
+
+    /// Each beat found falls on an analysis frame, about 12 ms apart here,
+    /// so no one gap between beats is the tempo to the BPM at a fast one.
+    @Test func aFastTempoIsFoundToTheBPM() throws {
+        // Arrange: 180 BPM
+        let times = (0..<60).map { 0.25 + Double($0) / 3 }
+
+        // Act
+        let grid = try #require(BeatTracker.track(Self.clicks(at: times, seconds: 20.5)))
+
+        // Assert
+        let tempo = try #require(grid.tempoBPM)
+        #expect(abs(tempo - 180) < 0.5)
+    }
+
     @Test func eachBeatFoundSaysHowStrongItIs() throws {
         // Arrange: 120 BPM, every fourth click loud and the rest soft
         let times = (0..<40).map { 0.25 + Double($0) * 0.5 }
