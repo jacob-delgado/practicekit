@@ -1,5 +1,6 @@
 import AVFoundation
 import Audio
+import AudioToolbox
 import Foundation
 import Library
 import Pipeline
@@ -39,21 +40,6 @@ struct ExportRetagTests {
         options.format = format
         options.slowerSpeeds = []
         return options
-    }
-
-    /// A mix's audio as it is stored, its packets read without decoding.
-    private static func audio(of file: URL) async throws -> Data {
-        let asset = AVURLAsset(url: file)
-        let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
-        let reader = try AVAssetReader(asset: asset)
-        let packets = reader.outputProvider(
-            for: AVAssetReaderTrackOutput(track: track, outputSettings: nil))
-        try reader.start()
-        var audio = Data()
-        while let buffer = try await packets.next() {
-            if case .dataBuffer(let block) = buffer.content { audio.append(contentsOf: block) }
-        }
-        return audio
     }
 
     /// The names of `files`.
@@ -106,7 +92,7 @@ struct ExportRetagTests {
         var audio: [String: Data] = [:]
         for file in before {
             let renamed = file.lastPathComponent.replacing(" - 152 BPM.", with: " - 76 BPM.")
-            audio[renamed] = try await Self.audio(of: file)
+            audio[renamed] = try StoredAudio.read(from: file)
         }
         try #require(audio.values.allSatisfy { !$0.isEmpty }, "the mixes' audio read")
 
@@ -123,7 +109,7 @@ struct ExportRetagTests {
         #expect(Set(names) == Set(audio.keys))
         for (name, earlier) in audio {
             let file = mixes.appending(path: name)
-            #expect(try await Self.audio(of: file) == earlier, "\(name)")
+            #expect(try StoredAudio.read(from: file) == earlier, "\(name)")
             #expect(try await Self.titleTag(of: file)?.hasSuffix(" (76 BPM)") == true, "\(name)")
         }
     }
@@ -140,7 +126,7 @@ struct ExportRetagTests {
         defer { workspace.remove() }
         let (song, mixes) = try await Self.newArtwork(after: format, in: workspace)
         var audio: [URL: Data] = [:]
-        for mix in mixes { audio[mix] = try await Self.audio(of: mix) }
+        for mix in mixes { audio[mix] = try StoredAudio.read(from: mix) }
         try #require(audio.values.allSatisfy { !$0.isEmpty }, "the mixes' audio read")
 
         // Act
@@ -154,7 +140,7 @@ struct ExportRetagTests {
         #expect(Set(made.givenArtwork.map(\.lastPathComponent)) == Set(Self.names(of: mixes)))
         #expect(made.artworkNotPut.isEmpty)
         for (mix, earlier) in audio {
-            #expect(try await Self.audio(of: mix) == earlier, "\(mix.lastPathComponent)")
+            #expect(try StoredAudio.read(from: mix) == earlier, "\(mix.lastPathComponent)")
             let cover = try #require(await SongTags.read(from: mix).artwork)
             #expect(CoverFixture.read(cover).width == 64, "\(mix.lastPathComponent)")
         }
@@ -334,5 +320,61 @@ struct ExportRetagTests {
                 + "in your library. To make them again, turn on “Replace mixes already made”. "
                 + "Renames \(made) mixes whose names give the song's old tempo. Their sound "
                 + "doesn't change.")
+    }
+}
+
+/// A mix's audio as it is stored, read with AudioToolbox.
+private enum StoredAudio {
+    /// AudioToolbox's refusal to read a mix, by its status.
+    struct AudioFileFailure: Error, CustomStringConvertible {
+        let status: OSStatus
+        var description: String { "AudioToolbox refused the mix: status \(status)" }
+
+        static func check(_ status: OSStatus) throws(AudioFileFailure) {
+            guard status == noErr else { throw AudioFileFailure(status: status) }
+        }
+    }
+
+    /// A mix's audio as it is stored, its packets read without decoding,
+    /// on the calling thread: the tests' main actor, never the pool's.
+    /// AVAssetReader's async packets each held a cooperative thread while
+    /// Core Media waited for its reads, and three at once filled CI's
+    /// three-core pool and stopped there (macOS 27.0.1, 2026-12-30).
+    static func read(from file: URL) throws -> Data {
+        var opened: AudioFileID?
+        try AudioFileFailure.check(AudioFileOpenURL(file as CFURL, .readPermission, 0, &opened))
+        let mix = try #require(opened)
+        // Opened only to read: closing it can lose nothing.
+        defer { _ = AudioFileClose(mix) }
+        let packetCount = try property(
+            kAudioFilePropertyAudioDataPacketCount, of: mix, as: UInt64.zero)
+        let largestPacket = try property(
+            kAudioFilePropertyPacketSizeUpperBound, of: mix, as: UInt32.zero)
+        let packetsAtOnce: UInt32 = 1024
+        var buffer = [UInt8](repeating: 0, count: Int(largestPacket * packetsAtOnce))
+        var descriptions = [AudioStreamPacketDescription](
+            repeating: AudioStreamPacketDescription(), count: Int(packetsAtOnce))
+        var audio = Data()
+        var next: Int64 = 0
+        while next < packetCount {
+            var bytes = UInt32(buffer.count)
+            var packets = packetsAtOnce
+            try AudioFileFailure.check(
+                AudioFileReadPacketData(mix, false, &bytes, &descriptions, next, &packets, &buffer))
+            guard packets > 0 else { break }
+            audio.append(contentsOf: buffer[..<Int(bytes)])
+            next += Int64(packets)
+        }
+        return audio
+    }
+
+    /// `mix`'s property `id`, of the type `initial` is.
+    private static func property<Value>(
+        _ id: AudioFilePropertyID, of mix: AudioFileID, as initial: Value
+    ) throws -> Value {
+        var value = initial
+        var size = UInt32(MemoryLayout<Value>.size)
+        try AudioFileFailure.check(AudioFileGetProperty(mix, id, &size, &value))
+        return value
     }
 }
