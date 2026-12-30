@@ -3,28 +3,28 @@ import Foundation
 /// The third-party components PracticeKit ships or downloads, as the
 /// NOTICE in the app's Contents/Resources/Licenses lists them, with the
 /// full text of each license it names there.
-public struct Acknowledgements: Hashable, Sendable {
+public struct Acknowledgments: Hashable, Sendable {
     /// Each component, in the NOTICE's order.
-    public let components: [Acknowledgement]
+    public let components: [Acknowledgment]
 
-    /// Acknowledgements of `components`.
-    public init(components: [Acknowledgement]) {
+    /// Acknowledgments of `components`.
+    public init(components: [Acknowledgment]) {
         self.components = components
     }
 
     /// Reads the NOTICE in `licenses`, a Licenses folder as the app holds
     /// one, and each license text it names in that folder.
     ///
-    /// Throws ``AcknowledgementsError/unreadable(_:)`` for the NOTICE or a
+    /// Throws ``AcknowledgmentsError/unreadable(_:)`` for the NOTICE or a
     /// license text the folder lacks or can't give as UTF-8, and
-    /// ``AcknowledgementsError/noComponents`` for a NOTICE that lists none.
-    public static func read(from licenses: URL) throws -> Acknowledgements {
+    /// ``AcknowledgmentsError/noComponents`` for a NOTICE that lists none.
+    public static func read(from licenses: URL) throws -> Acknowledgments {
         let notice = try text(at: licenses.appending(path: "NOTICE"))
         let blocks = NoticeBlock.blocks(in: notice)
-        guard !blocks.isEmpty else { throw AcknowledgementsError.noComponents }
-        return Acknowledgements(
+        guard !blocks.isEmpty else { throw AcknowledgmentsError.noComponents }
+        return Acknowledgments(
             components: try blocks.map { block in
-                block.acknowledgement(
+                block.acknowledgment(
                     licenseTexts: try block.licensePaths.map {
                         try text(at: licenses.appending(path: $0))
                     })
@@ -35,14 +35,14 @@ public struct Acknowledgements: Hashable, Sendable {
         do {
             return try String(contentsOf: file, encoding: .utf8)
         } catch {
-            throw AcknowledgementsError.unreadable(file)
+            throw AcknowledgmentsError.unreadable(file)
         }
     }
 }
 
-/// Why the acknowledgements couldn't be read: a copy of the app missing
+/// Why the acknowledgments couldn't be read: a copy of the app missing
 /// what its build puts in it.
-public enum AcknowledgementsError: Error, Hashable, Sendable {
+public enum AcknowledgmentsError: Error, Hashable, Sendable {
     /// The file at this address, which the app should hold, couldn't be
     /// read.
     case unreadable(URL)

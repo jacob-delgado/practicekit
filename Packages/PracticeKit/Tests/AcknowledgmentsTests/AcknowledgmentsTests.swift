@@ -1,15 +1,15 @@
-import Acknowledgements
+import Acknowledgments
 import Foundation
 import Testing
 
-struct AcknowledgementsTests {
+struct AcknowledgmentsTests {
     @Test func readsEachComponentTheNoticeListsInItsOrder() throws {
         // Arrange
         let licenses = try LicensesFolder()
         defer { licenses.remove() }
 
         // Act
-        let read = try Acknowledgements.read(from: licenses.url)
+        let read = try Acknowledgments.read(from: licenses.url)
 
         // Assert
         #expect(read.components.map(\.name) == ["Widget", "Thing", "Big Model"])
@@ -24,7 +24,7 @@ struct AcknowledgementsTests {
 
         // Act
         let thing = try #require(
-            try Acknowledgements.read(from: licenses.url).components.dropFirst().first)
+            try Acknowledgments.read(from: licenses.url).components.dropFirst().first)
 
         // Assert
         #expect(thing.license == "LGPL-2.0-or-later AND LGPL-2.1-or-later")
@@ -39,7 +39,7 @@ struct AcknowledgementsTests {
 
         // Act
         let thing = try #require(
-            try Acknowledgements.read(from: licenses.url).components.dropFirst().first)
+            try Acknowledgments.read(from: licenses.url).components.dropFirst().first)
 
         // Assert: unindented once, a deeper indent kept, the license's
         // paths and the three lines for programs left out
@@ -58,7 +58,7 @@ struct AcknowledgementsTests {
         defer { licenses.remove() }
 
         // Act
-        let read = try Acknowledgements.read(from: licenses.url)
+        let read = try Acknowledgments.read(from: licenses.url)
 
         // Assert
         #expect(
@@ -76,8 +76,8 @@ struct AcknowledgementsTests {
         try FileManager.default.removeItem(at: licenses.url.appending(path: "NOTICE"))
 
         // Act & Assert
-        #expect(throws: AcknowledgementsError.unreadable(licenses.url.appending(path: "NOTICE"))) {
-            try Acknowledgements.read(from: licenses.url)
+        #expect(throws: AcknowledgmentsError.unreadable(licenses.url.appending(path: "NOTICE"))) {
+            try Acknowledgments.read(from: licenses.url)
         }
     }
 
@@ -89,8 +89,8 @@ struct AcknowledgementsTests {
         try FileManager.default.removeItem(at: missing)
 
         // Act & Assert
-        #expect(throws: AcknowledgementsError.unreadable(missing)) {
-            try Acknowledgements.read(from: licenses.url)
+        #expect(throws: AcknowledgmentsError.unreadable(missing)) {
+            try Acknowledgments.read(from: licenses.url)
         }
     }
 
@@ -101,8 +101,8 @@ struct AcknowledgementsTests {
         try licenses.write("PracticeKit\nCopyright (c) 2026 Someone\n", at: "NOTICE")
 
         // Act & Assert
-        #expect(throws: AcknowledgementsError.noComponents) {
-            try Acknowledgements.read(from: licenses.url)
+        #expect(throws: AcknowledgmentsError.noComponents) {
+            try Acknowledgments.read(from: licenses.url)
         }
     }
 }
@@ -117,7 +117,7 @@ private struct LicensesFolder {
     init() throws {
         root = FileManager.default.temporaryDirectory
             .appending(
-                path: "AcknowledgementsTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+                path: "AcknowledgmentsTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         url = root.appending(path: "Licenses", directoryHint: .isDirectory)
         try write(Self.notice, at: "NOTICE")
         try write("MIT License\n\nPermission is hereby granted.\n", at: "Widget/LICENSE")

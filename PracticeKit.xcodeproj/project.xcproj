@@ -256,7 +256,7 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "PracticeKit",
-          "product-name": "Acknowledgements",
+          "product-name": "Acknowledgments",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],

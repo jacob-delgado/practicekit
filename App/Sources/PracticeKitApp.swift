@@ -144,13 +144,13 @@ struct PracticeKitApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(560, 560, on: context))
         }
-        // Help › Acknowledgements: each component the app ships or
+        // Help › Acknowledgments: each component the app ships or
         // downloads, with its licenses in full. Its command stands in for
         // the Window menu's, as many Mac apps keep theirs in Help.
-        Window("Acknowledgements", id: AcknowledgementsWindow.windowID) {
-            AcknowledgementsWindow()
+        Window("Acknowledgments", id: AcknowledgmentsWindow.windowID) {
+            AcknowledgmentsWindow()
         }
-        .commandsReplaced { AcknowledgementsCommand() }
+        .commandsReplaced { AcknowledgmentsCommand() }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(960, 680, on: context))
         }

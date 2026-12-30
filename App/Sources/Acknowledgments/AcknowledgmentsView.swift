@@ -1,26 +1,26 @@
-import Acknowledgements
+import Acknowledgments
 import SwiftUI
 
-/// Help › Acknowledgements: each component PracticeKit ships or downloads,
+/// Help › Acknowledgments: each component PracticeKit ships or downloads,
 /// as its NOTICE lists it, with the full text of each of its licenses,
 /// read from the app's own Contents/Resources/Licenses, so the window and
 /// the texts the app ships can't disagree.
-struct AcknowledgementsWindow: View {
-    @State private var reading: Result<Acknowledgements, any Error>?
+struct AcknowledgmentsWindow: View {
+    @State private var reading: Result<Acknowledgments, any Error>?
 
     var body: some View {
         Group {
             switch reading {
-            case .success(let acknowledgements):
-                AcknowledgementsView(acknowledgements: acknowledgements)
+            case .success(let acknowledgments):
+                AcknowledgmentsView(acknowledgments: acknowledgments)
             case .failure:
-                AcknowledgementsMissingView()
+                AcknowledgmentsMissingView()
             case nil:
                 Color.clear
             }
         }
         .frame(minWidth: 880, minHeight: 420)
-        .task { reading = Result { try Acknowledgements.read(from: Self.licenses) } }
+        .task { reading = Result { try Acknowledgments.read(from: Self.licenses) } }
     }
 
     /// The app's Contents/Resources/Licenses, which its build copies NOTICE
@@ -31,31 +31,31 @@ struct AcknowledgementsWindow: View {
     }
 }
 
-extension AcknowledgementsWindow {
+extension AcknowledgmentsWindow {
     /// The window's scene's ID.
-    static let windowID = "acknowledgements"
+    static let windowID = "acknowledgments"
 }
 
 /// The components in a sidebar, and the one chosen beside it.
-struct AcknowledgementsView: View {
-    let acknowledgements: Acknowledgements
-    @State private var chosen: Acknowledgement.ID?
+struct AcknowledgmentsView: View {
+    let acknowledgments: Acknowledgments
+    @State private var chosen: Acknowledgment.ID?
 
-    init(acknowledgements: Acknowledgements) {
-        self.acknowledgements = acknowledgements
-        _chosen = State(initialValue: acknowledgements.components.first?.id)
+    init(acknowledgments: Acknowledgments) {
+        self.acknowledgments = acknowledgments
+        _chosen = State(initialValue: acknowledgments.components.first?.id)
     }
 
     var body: some View {
         NavigationSplitView {
-            List(acknowledgements.components, selection: $chosen) { component in
+            List(acknowledgments.components, selection: $chosen) { component in
                 Text(component.title)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
         } detail: {
-            if let component = acknowledgements.components.first(where: { $0.id == chosen }) {
-                AcknowledgementView(component: component)
-                    .navigationSplitViewColumnWidth(min: AcknowledgementView.width, ideal: 720)
+            if let component = acknowledgments.components.first(where: { $0.id == chosen }) {
+                AcknowledgmentView(component: component)
+                    .navigationSplitViewColumnWidth(min: AcknowledgmentView.width, ideal: 720)
             }
         }
     }
@@ -63,8 +63,8 @@ struct AcknowledgementsView: View {
 
 /// One component: what the NOTICE says of it, where its source is, and
 /// each of its licenses in full, every word selectable.
-private struct AcknowledgementView: View {
-    let component: Acknowledgement
+private struct AcknowledgmentView: View {
+    let component: Acknowledgment
 
     /// Wide enough for the 80 columns license texts and the NOTICE are
     /// wrapped to, in the body's fixed-width face (0.6 em a character at
@@ -100,12 +100,12 @@ private struct AcknowledgementView: View {
 
 /// What the window says if the app's license texts can't be read: a
 /// damaged copy of the app, which downloading it again mends.
-private struct AcknowledgementsMissingView: View {
+private struct AcknowledgmentsMissingView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         EmptyStateView(
-            title: "Acknowledgements Missing",
+            title: "Acknowledgments Missing",
             symbol: "doc.questionmark",
             message: "This copy of PracticeKit is missing its license texts. "
                 + "Download PracticeKit again, or read them on GitHub.",
@@ -120,38 +120,38 @@ private struct AcknowledgementsMissingView: View {
     private static let notice = "https://github.com/jacob-delgado/practicekit/blob/main/NOTICE"
 }
 
-/// Help › Acknowledgements.
-struct AcknowledgementsCommand: Commands {
+/// Help › Acknowledgments.
+struct AcknowledgmentsCommand: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .help) {
-            Button("Acknowledgements") { openWindow(id: AcknowledgementsWindow.windowID) }
+            Button("Acknowledgments") { openWindow(id: AcknowledgmentsWindow.windowID) }
         }
     }
 }
 
 #if DEBUG
-    #Preview("Acknowledgements", traits: .fixedLayout(width: 960, height: 680)) {
-        AcknowledgementsView(acknowledgements: .preview)
+    #Preview("Acknowledgments", traits: .fixedLayout(width: 960, height: 680)) {
+        AcknowledgmentsView(acknowledgments: .preview)
     }
 
-    #Preview("Acknowledgements, dark", traits: .fixedLayout(width: 960, height: 680)) {
-        AcknowledgementsView(acknowledgements: .preview)
+    #Preview("Acknowledgments, dark", traits: .fixedLayout(width: 960, height: 680)) {
+        AcknowledgmentsView(acknowledgments: .preview)
             .preferredColorScheme(.dark)
     }
 
     #Preview("A long license", traits: .fixedLayout(width: 960, height: 680)) {
-        AcknowledgementsView(acknowledgements: Acknowledgements(components: [.longLicense]))
+        AcknowledgmentsView(acknowledgments: Acknowledgments(components: [.longLicense]))
     }
 
     #Preview("Missing", traits: .fixedLayout(width: 880, height: 420)) {
-        AcknowledgementsMissingView()
+        AcknowledgmentsMissingView()
     }
 
-    extension Acknowledgements {
-        fileprivate static let preview = Acknowledgements(components: [
-            Acknowledgement(
+    extension Acknowledgments {
+        fileprivate static let preview = Acknowledgments(components: [
+            Acknowledgment(
                 name: "Widget", version: "2.0.0", license: "MIT", supplier: "Acme",
                 source: URL(string: "https://github.com/acme/widget"),
                 about: """
@@ -159,16 +159,16 @@ struct AcknowledgementsCommand: Commands {
                     Draws the widgets. A Swift package dependency, pinned
                     exactly in Packages/PracticeKit/Package.swift.
                     """,
-                licenseTexts: [Acknowledgement.mitLicense]),
-            Acknowledgement(
+                licenseTexts: [Acknowledgment.mitLicense]),
+            Acknowledgment(
                 name: "Big Model", version: nil, license: "MIT", supplier: "Acme",
                 source: URL(string: "https://huggingface.co/acme/big-model"),
                 about: "Downloaded once, with your permission.", licenseTexts: []),
         ])
     }
 
-    extension Acknowledgement {
-        fileprivate static let longLicense = Acknowledgement(
+    extension Acknowledgment {
+        fileprivate static let longLicense = Acknowledgment(
             name: "A Component With A Long Name And Several Licenses", version: "12.3.45",
             license: "MIT AND BSD-2-Clause", supplier: "Acme",
             source: URL(string: "https://example.org/a/long/path/to/the/component/source.tar.gz"),

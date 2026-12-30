@@ -1,7 +1,7 @@
 import Foundation
 
 /// A component PracticeKit ships or downloads, as its NOTICE lists it.
-public struct Acknowledgement: Identifiable, Hashable, Sendable {
+public struct Acknowledgment: Identifiable, Hashable, Sendable {
     /// Its name.
     public let name: String
     /// Its version, when the NOTICE gives one.
