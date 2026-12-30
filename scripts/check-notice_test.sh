@@ -109,6 +109,23 @@ new_model="$(repo new-model)"
 model "${new_model}" acme/bigger-model "${revision}"
 not_allowed="$(repo not-allowed)"
 edit "${not_allowed}/NOTICE" '/^- Widget/,/^$/s/Identifier: MIT/Identifier: GPL-3.0-only/'
+# expression makes a repository whose Widget is under the expression
+# given, and prints its root.
+#   expression <name> <expression>
+expression() {
+  local root
+  root="$(repo "$1")"
+  edit "${root}/NOTICE" "/^- Widget/,/^\$/s/Identifier: MIT/Identifier: $2/"
+  echo "${root}"
+}
+expression trailing-and 'MIT AND' >/dev/null
+expression no-operator 'MIT BSD-2-Clause Zlib AND' >/dev/null
+expression open-parenthesis '(MIT OR Zlib' >/dev/null
+expression leading-or 'OR MIT' >/dev/null
+expression star 'MIT AND *' >/dev/null
+nested="$(expression nested '((MIT OR Zlib) AND BSD-3-Clause)')"
+no_version="$(repo no-version)"
+edit "${no_version}/NOTICE" 's/^- Fast Math 1.0/- Fast Math (fast people)/'
 lgpl_inside="$(repo lgpl-inside)"
 edit "${lgpl_inside}/NOTICE" 's/, built as Thing.framework\././'
 no_license="$(repo no-license)"
@@ -219,6 +236,13 @@ expect_output fail "no model found, though the app downloads one" \
   "found no model the app downloads (a ModelAsset in the packages' sources)" gate "${no_model}"
 expect_output fail "a license outside the allowed list" \
   "Widget is under GPL-3.0-only, which isn't an allowed license" gate "${not_allowed}"
+for broken in trailing-and no-operator open-parenthesis leading-or star; do
+  expect_output fail "a license that isn't an SPDX expression: ${broken}" \
+    "isn't an SPDX expression: identifiers joined by AND or OR" gate "${workdir}/${broken}"
+done
+expect_exit pass "a license expression in nested parentheses" gate "${nested}"
+expect_output fail "a component the app ships with no version" \
+  "Fast Math gives no version ('- <name> <version>')" gate "${no_version}"
 expect_output fail "the LGPL for a component that isn't a library of its own" \
   "Thing is under the LGPL but names no framework of its own (<name>.framework)" gate "${lgpl_inside}"
 expect_output fail "a component without its license" \
