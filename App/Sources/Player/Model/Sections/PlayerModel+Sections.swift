@@ -30,7 +30,7 @@ extension PlayerModel {
     /// into meets its edge (``SongSections/save(_:leeway:)``).
     func saveLoop(as name: String) {
         guard let loop else { return }
-        let bar = barSeconds
+        let bar = barSeconds(over: loop)
         sectionLane.change(leeway: bar) {
             $0.save(
                 SongSection(name: name, start: loop.lowerBound, end: loop.upperBound), leeway: bar)
@@ -52,18 +52,18 @@ extension PlayerModel {
         var renamed = section
         renamed.name = name
         renamed.isConfirmed = true
-        sectionLane.change(leeway: barSeconds) { $0.update(renamed) }
+        sectionLane.change(leeway: barSeconds(over: section.range)) { $0.update(renamed) }
     }
 
     /// The person says a suggested section is right.
     func confirm(_ section: SongSection) {
         var confirmed = section
         confirmed.isConfirmed = true
-        sectionLane.change(leeway: barSeconds) { $0.update(confirmed) }
+        sectionLane.change(leeway: barSeconds(over: section.range)) { $0.update(confirmed) }
     }
 
     func remove(_ section: SongSection) {
-        sectionLane.change(leeway: barSeconds) { $0.remove(section.id) }
+        sectionLane.change(leeway: barSeconds(over: section.range)) { $0.remove(section.id) }
     }
 
     /// Plays `section` with the rig in `slot`, or with whatever rig is on
@@ -92,9 +92,10 @@ extension PlayerModel {
     /// the same passage while each edge moves less than a bar.
     var loopCovers: PlayedStretch {
         guard let loop else { return .wholeSong }
-        return loopMarker.sectionLooped(in: sections, leeway: barSeconds).map {
+        let bar = barSeconds(over: loop)
+        return loopMarker.sectionLooped(in: sections, leeway: bar).map {
             .section(id: $0.id, name: $0.name, loop: loop)
-        } ?? .loop(LoopedPassage(seconds: loop, leeway: barSeconds))
+        } ?? .loop(LoopedPassage(seconds: loop, leeway: bar))
     }
 
     /// Notes the song playing on from `start` to `end` over the loop as it
@@ -145,7 +146,8 @@ extension PlayerModel: StepPlayer {
     var songID: SongID { song.id }
 
     func partLoop(over part: SongFocus.Part) -> PartLoop {
-        PartLoop(over: part, barSeconds: barSeconds, songSeconds: durationSeconds)
+        PartLoop(
+            over: part, barSeconds: barSeconds(over: part.seconds), songSeconds: durationSeconds)
     }
 
     var songParts: [SongFocus.Part] {
