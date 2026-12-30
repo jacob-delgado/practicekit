@@ -288,6 +288,37 @@ struct TempoChoiceTests {
         #expect(choice.chosen == nil)
     }
 
+    /// The first taps are often unsteady: a tempo of their own, offered
+    /// beside the tempo listed, goes once the taps settle on one listed.
+    @Test(arguments: [TapReading.matchesTempo, .matches(.halve)])
+    func tapsSettlingOnATempoListedTakeTheirOwnOfferedAway(settled: TapReading) {
+        // Arrange: an unsteady start, offered beside the tempo listed
+        var choice = TempoChoice()
+        choice.hear(.differs(bpm: 57), in: Self.tempo)
+
+        // Act
+        choice.hear(settled, in: Self.tempo)
+
+        // Assert
+        #expect(choice.own == nil)
+    }
+
+    /// A tempo typed is the person's on purpose: taps matching a tempo
+    /// listed leave it offered.
+    @Test func tapsSettlingOnATempoListedLeaveATempoTyped() {
+        // Arrange: 120 typed, then the tempo there is chosen
+        var choice = TempoChoice()
+        choice.choose(bpm: 120, in: Self.tempo)
+        choice.choose(nil)
+
+        // Act
+        choice.hear(.matches(.halve), in: Self.tempo)
+
+        // Assert
+        #expect(choice.own == .typed(bpm: 120))
+        #expect(choice.chosen == .halve)
+    }
+
     @Test func tapsOfTheirOwnAreChosenWithNoTempoToKeep() {
         // Arrange
         var choice = TempoChoice()
