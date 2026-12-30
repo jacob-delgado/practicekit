@@ -168,7 +168,7 @@ struct ExportRunnerTests {
         let started = AsyncStream.makeStream(of: Void.self)
         let runner = ExportRunner(library: workspace.library) { _, _, _ in
             started.continuation.yield()
-            while !Task.isCancelled { await Task.yield() }
+            await untilStopped()
             return Self.made(2)
         }
         runner.open()
@@ -198,7 +198,7 @@ struct ExportRunnerTests {
         let runner = ExportRunner(library: workspace.library) { song, _, _ in
             await MainActor.run { exported.songs.append(song.name) }
             started.continuation.yield()
-            while !Task.isCancelled { await Task.yield() }
+            await untilStopped()
             return Self.made(1, of: 2)
         }
         runner.open()
@@ -343,4 +343,13 @@ struct ExportRunnerTests {
             try runner.start([song], options: Self.options())
         }
     }
+}
+
+/// Returns once its task is cancelled, as Stop cancels the mix in hand,
+/// holding no thread and spending no time meanwhile: a stream's wait ends
+/// as its task is cancelled.
+private func untilStopped() async {
+    let (stopped, neverYields) = AsyncStream.makeStream(of: Never.self)
+    for await _ in stopped {}
+    neverYields.finish()
 }
