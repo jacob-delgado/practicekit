@@ -82,6 +82,51 @@ struct MixSettingsTests {
         #expect(heard[.other].volume == 0.5)
         #expect(heard.leavesOut(only: .other))
     }
+
+    /// A part the mixer shows under 25% is too low to hear over a guitar
+    /// played in the room, on a laptop's speakers: it counts as left out.
+    @Test(arguments: [0.02, 0.24, 0.244])
+    func aBandPartTurnedDownUnderAQuarterIsLeftOut(bass: Float) {
+        // Arrange
+        let mix = Self.mix { mix in
+            mix[.other].isMuted = true
+            mix[.bass].volume = bass
+        }
+
+        // Act & Assert
+        #expect(!mix.leavesOut(only: .other))
+    }
+
+    /// The rule reads the fader as the mixer shows it, in whole percent:
+    /// one that reads 25% counts as heard.
+    @Test(arguments: [0.246, 0.25, 0.5])
+    func aBandPartAtAQuarterOrMoreIsHeard(bass: Float) {
+        // Arrange
+        let mix = Self.mix { mix in
+            mix[.other].isMuted = true
+            mix[.bass].volume = bass
+        }
+
+        // Act & Assert
+        #expect(mix.leavesOut(only: .other))
+    }
+
+    @Test func hearingTheBandBringsAPartUnderAQuarterUpAndLeavesTheRest() {
+        // Arrange: the bass too low to hear, the vocals down a little
+        let mix = Self.mix { mix in
+            mix[.other].isMuted = true
+            mix[.bass].volume = 0.1
+            mix[.vocals].volume = 0.3
+        }
+
+        // Act
+        let heard = mix.hearingEvery(but: .other)
+
+        // Assert
+        #expect(heard[.bass].volume == 1)
+        #expect(heard[.vocals].volume == 0.3)
+        #expect(heard.leavesOut(only: .other))
+    }
 }
 
 /// The mix a run is played with, changed for that run only over the
@@ -362,6 +407,37 @@ struct RunMixTests {
 
         // Assert
         #expect(said == "the vocals down and the drums and bass soloed")
+    }
+
+    @Test func aPartTooLowToHearIsSaidWithItsLevelAndToComeUp() {
+        // Arrange
+        var saved = MixSettings()
+        saved[.bass].volume = 0.02
+
+        // Act
+        let leftOut = saved.bandLeftOutSaid(but: .other)
+        let changes = saved.changesHearingEvery(but: .other)
+
+        // Assert
+        #expect(leftOut == "the bass turned down too low to hear (2%, under 25%)")
+        #expect(changes == "bass up")
+    }
+
+    @Test func partsTooLowToHearAreSaidTogetherBesideOneDown() {
+        // Arrange
+        var saved = MixSettings()
+        saved[.drums].volume = 0
+        saved[.bass].volume = 0.02
+        saved[.vocals].volume = 0.1
+
+        // Act
+        let said = saved.bandLeftOutSaid(but: .other)
+
+        // Assert
+        #expect(
+            said
+                == "the drums down and the bass and vocals turned down too low to hear "
+                + "(2% and 10%, under 25%)")
     }
 
     @Test func aMixWithTheBandHeardLeavesNothingOutToSay() {

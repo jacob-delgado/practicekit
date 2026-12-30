@@ -52,27 +52,48 @@ public struct MixSettings: Equatable, Sendable {
 }
 
 extension MixSettings {
+    /// The least a fader may read, in the mixer's whole percent, for its
+    /// part to count as heard: under a quarter, a part is lost under a
+    /// guitar played in the room on a laptop's speakers, so a run with it
+    /// there isn't one with the band (the four reviews of 2026-12-30).
+    public static let leastPercentHeard = 25
+
     /// Whether `stem` alone is left out: it is silent, and every other stem
-    /// is heard. With another stem soloed, muted or faded out, more than
-    /// `stem` is gone, as with only the drums soloed.
+    /// is heard, its fader at ``leastPercentHeard`` or more. With another
+    /// stem soloed, muted or turned down under it, more than `stem` is
+    /// gone, as with only the drums soloed.
     public func leavesOut(only stem: Stem) -> Bool {
         effectiveGain(of: stem) == 0
-            && Stem.allCases.allSatisfy { $0 == stem || effectiveGain(of: $0) > 0 }
+            && Stem.allCases.allSatisfy { $0 == stem || isHeard($0) }
     }
 
     /// This mix with every stem but `stem` heard: no stem soloed, and the
-    /// others unmuted and, if faded out, back up. `stem`'s own mute and
-    /// fader stay as they are.
+    /// others unmuted and, if turned down under ``leastPercentHeard``,
+    /// back up full. `stem`'s own mute and fader stay as they are.
     public func hearingEvery(but stem: Stem) -> MixSettings {
         var heard = self
         for each in Stem.allCases {
             heard[each].isSoloed = false
             guard each != stem else { continue }
             heard[each].isMuted = false
-            if heard[each].volume == 0 { heard[each].volume = 1 }
+            if heard[each].isTurnedDownTooLow { heard[each].volume = 1 }
         }
         return heard
     }
+
+    /// Whether `stem` plays, its fader at ``leastPercentHeard`` or more.
+    private func isHeard(_ stem: Stem) -> Bool {
+        effectiveGain(of: stem) > 0 && !self[stem].isTurnedDownTooLow
+    }
+}
+
+extension StemSettings {
+    /// The fader as the mixer shows it, in whole percent.
+    fileprivate var percentShown: Int { Int((volume * 100).rounded()) }
+
+    /// Whether the fader reads under ``MixSettings/leastPercentHeard``:
+    /// at 0, or up only a little.
+    fileprivate var isTurnedDownTooLow: Bool { percentShown < MixSettings.leastPercentHeard }
 }
 
 extension MixSettings {
@@ -83,7 +104,7 @@ extension MixSettings {
         var changes: [String] = Stem.allCases.compactMap { each in
             guard each != stem else { return nil }
             if self[each].isMuted { return "\(each.spoken) on" }
-            return self[each].volume == 0 ? "\(each.spoken) up" : nil
+            return self[each].isTurnedDownTooLow ? "\(each.spoken) up" : nil
         }
         if Stem.allCases.contains(where: { self[$0].isSoloed }) {
             changes.append("nothing soloed")
@@ -94,14 +115,23 @@ extension MixSettings {
 
 extension MixSettings {
     /// What this mix leaves out of the band but `stem`, as the coach says
-    /// it: "the vocals off and the bass soloed", "the drums down"; nil
-    /// when every stem but `stem` is heard.
+    /// it: "the vocals off and the bass soloed", "the drums down", "the
+    /// bass turned down too low to hear (2%, under 25%)", the fader as
+    /// the mixer shows it; nil when every stem but `stem` is heard.
     public func bandLeftOutSaid(but stem: Stem) -> String? {
         let band = Stem.allCases.filter { $0 != stem }
         let soloed = band.filter { self[$0].isSoloed }
+        let low = band.filter { !self[$0].isMuted && self[$0].volume > 0 }
+            .filter { self[$0].isTurnedDownTooLow }
         var said: [String] = band.compactMap { each in
             if self[each].isMuted { return "the \(each.spoken) off" }
             return self[each].volume == 0 ? "the \(each.spoken) down" : nil
+        }
+        if !low.isEmpty {
+            let levels = low.map { "\(self[$0].percentShown)%" }.formatted(.list(type: .and))
+            said.append(
+                "the \(low.map(\.spoken).formatted(.list(type: .and))) turned down too low to "
+                    + "hear (\(levels), under \(Self.leastPercentHeard)%)")
         }
         if !soloed.isEmpty, soloed.count < band.count {
             said.append("the \(soloed.map(\.spoken).formatted(.list(type: .and))) soloed")
