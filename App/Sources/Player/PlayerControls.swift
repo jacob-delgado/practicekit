@@ -431,8 +431,16 @@ extension PlayerControls {
         .padding()
 }
 
-#Preview("No tempo found") {
+#Preview("Finding the tempo of a song with none") {
     PlayerControls(model: .preview(PreviewLibrary.noTempoSong, sections: []))
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("No tempo found") {
+    let model = PlayerModel.preview(PreviewLibrary.noTempoSong, sections: [])
+    model.beatSearch = .noneFound
+    return PlayerControls(model: model)
         .frame(width: 720)
         .padding()
 }
