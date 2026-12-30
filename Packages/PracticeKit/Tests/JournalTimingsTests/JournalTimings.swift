@@ -8,7 +8,13 @@ import Testing
 /// years, each run in a journal freshly opened on a fresh clone of the
 /// seeded decade, cold and then warm, with the write that follows them.
 /// Runs only with `JOURNAL_TIMINGS` naming the folder to keep the seed
-/// in, in a release build.
+/// in, in a release build. A local measurement, never part of
+/// `just check` or CI: a wall clock moves with whatever else the Mac
+/// does, so a run begun on a busy one isn't judged
+/// (``TimingVerdict/judges(loadAtStart:cores:)``). What CI holds every
+/// time is what each turn of a sliced read reads or writes, counted in
+/// the journal's tests of each, and the verdict's rules
+/// (`TimingVerdictTests`).
 @MainActor
 @Suite(.serialized, .enabled(if: timingsFolder != nil))
 struct JournalTimings {
@@ -64,9 +70,7 @@ struct JournalTimings {
         // Assert: the decade is the shape the figures are quoted on, and
         // no screen's wait slowed past the bar or what it was known to
         Self.report(rows, open: open, shape: shape, load: (loadBefore, LoadAverage()))
-        for problem in TimingVerdict().problems(in: rows.map { ($0.screen, $0.longestWait) }) {
-            Issue.record(Comment(rawValue: problem.said))
-        }
+        Self.judge(rows, loadBefore: loadBefore)
         #expect(!open.foundValuesOfANewerBuild)
         #expect(shape.concentratedSessions >= 850)
         #expect(shape.daysHeld >= 100)
@@ -351,6 +355,24 @@ let timingsFolder = ProcessInfo.processInfo.environment["JOURNAL_TIMINGS"].map {
     URL(filePath: $0)
 }
 
+extension JournalTimings {
+    /// Records each of `rows` the verdict fails, unless the run began with
+    /// the Mac busy, at `loadBefore` (``TimingVerdict/judges(loadAtStart:cores:)``):
+    /// then says why it isn't judged.
+    static func judge(_ rows: [Row], loadBefore: LoadAverage) {
+        let cores = ProcessInfo.processInfo.activeProcessorCount
+        guard TimingVerdict.judges(loadAtStart: loadBefore.lastMinute, cores: cores) else {
+            print(
+                "Not judged: the load was \(loadBefore.said) as the run began, over half this "
+                    + "Mac's \(cores) cores. Run it again with the Mac quieter.")
+            return
+        }
+        for problem in TimingVerdict().problems(in: rows.map { ($0.screen, $0.longestWait) }) {
+            Issue.record(Comment(rawValue: problem.said))
+        }
+    }
+}
+
 /// The Mac's load average over 1, 5 and 15 minutes, as read: what the
 /// figures were measured under.
 struct LoadAverage {
@@ -361,6 +383,9 @@ struct LoadAverage {
         getloadavg(&loads, 3)
         minutes = loads
     }
+
+    /// The load over the last minute.
+    var lastMinute: Double { minutes[0] }
 
     var said: String { minutes.map { String(format: "%.2f", $0) }.joined(separator: " ") }
 }
