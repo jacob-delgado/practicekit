@@ -3613,7 +3613,9 @@ suggestion the user takes is recorded.
   a song in another window waits its turn, its row saying "Waiting for
   the song importing in another window to finish separating…", with
   *Stop*, which stops it at once.
-- **Now importing:** cover art and tags from the file; stages (reading,
+- **Now importing:** cover art and tags from the file, the art made anew
+  as a picture chosen is (*Choose Artwork…*), never kept as the file has
+  it, and none where it isn't a picture; stages (reading,
   tempo and pitch, separating, saving); each instrument's waveform
   fills in as it is separated, a spinner in its place while it is read,
   with *Listen* when ready (*Stop* while it

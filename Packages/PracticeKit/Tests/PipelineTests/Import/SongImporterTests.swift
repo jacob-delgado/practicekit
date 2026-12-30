@@ -580,7 +580,7 @@ struct SongImporterPlaceTests {
         // Arrange: a song with artwork, separated again
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        let png = try CoverFixture.picture(as: .png, transparent: true)
         let source = try await workspace.writeTaggedSong(
             named: "Song.m4a", title: "Song", artist: "The Tide", artwork: png)
         let song = try await SongImporter(
