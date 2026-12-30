@@ -35,7 +35,7 @@ final class QuizModel {
     /// for the streak, read after it: a decade of them read with the
     /// open held the main actor past the bar.
     @ObservationIgnored private var earlierScores = QuizStreakCount.unread
-    /// The read of those days under way.
+    /// The read of those days under way, stopped as the model goes.
     @ObservationIgnored private var earlierRead: Task<Void, Never>?
     /// The scores of the days ``summary`` was read from, by day.
     @ObservationIgnored private var recentScores: [DayNumber: Int] = [:]
@@ -57,6 +57,10 @@ final class QuizModel {
         sounds = QuizSounds(silent: silent, pitchOfA: pitchOfA)
         // Build the bank off the main thread now, not when the row opens.
         Task.detached(priority: .utility) { _ = QuizBank.all.count }
+    }
+
+    isolated deinit {
+        earlierRead?.cancel()
     }
 
     /// Each topic's rating now: the run's while a quiz is under way.
@@ -338,8 +342,8 @@ extension QuizModel {
                     let scores = try await journal.quizScores(of: person, before: first)
                     self?.counted(scores, before: first)
                 } catch is CancellationError {
-                    // A newer read took over, or the person's removal
-                    // began: nothing shown changes.
+                    // A newer read took over, the quiz closed, or the
+                    // person's removal began: nothing shown changes.
                 }
             }
             if !isRead { self?.notCounted(before: first) }
