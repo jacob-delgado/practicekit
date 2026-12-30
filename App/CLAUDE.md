@@ -615,6 +615,18 @@ The root's binding references apply; these are the decisions already made:
   what is drawn behind it. Where the audit can't (the bar's display,
   left out on its material, *Accessibility is enforced*), the renders'
   numbers beside the colors are the check.
+- **Never draw text or a lone mark in the accent color yourself.** Text
+  on a highlight uses the system's selection styles; a mark that carries
+  meaning has a second cue (shape, outline in the label color, a symbol)
+  and holds 3:1 with every system accent, checked with yellow and
+  graphite. Why: the person picks the accent in System Settings; white
+  on yellow reads at 1.5:1. The Keys circle outlines its key's chords in
+  the label color over a faint fill of the accent (`CircleOfFifths`),
+  with previews in yellow. SwiftLint's `no_white_on_accent` refuses
+  white text chained with an accent fill, in either order; text drawn
+  over the accent elsewhere, and a mark's contrast, no lint can see, as
+  they depend on what is behind them: a preview with `.tint(.yellow)`
+  is the check.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
