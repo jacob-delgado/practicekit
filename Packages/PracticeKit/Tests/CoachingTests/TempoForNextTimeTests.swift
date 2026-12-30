@@ -13,6 +13,7 @@ private let songParts = SongID()
 struct TempoForNextTimeTests {
     private static let today = Date(timeIntervalSince1970: 1_800_000_000)
     private static let chorus = TempoLine(song: songParts, sectionID: .chorus)
+    private static let hardBar = TempoLine(song: songParts, sectionID: .hardBar)
     private static let wholeSong = TempoLine(song: songParts, sectionID: nil)
 
     @Test func aPartsStepPassedOnTheWholeSongStepsFromTheWholeSongsLine() throws {
@@ -43,6 +44,31 @@ struct TempoForNextTimeTests {
 
         // Assert
         #expect(pass == StepPass(line: Self.chorus, bpm: 100))
+    }
+
+    @Test func aPartPassedOnTheSectionAroundItStepsFromThatSectionsLine() throws {
+        // Arrange: a step on the hard bar inside the chorus, and Progress
+        // charting the chorus held at 96 today, the whole song at 90
+        let hardBar = SongFocus.Part(id: .hardBar, name: "Hard bar", seconds: 36...38)
+        var coach = RepCoach(for: .song(.part(songParts, hardBar)))
+        coach.record(.miss)
+        let held = HeldTempoLines(
+            songs: [songParts: [DayTempo(day: Self.today, bpm: 90)]],
+            sections: [
+                songParts: [
+                    SectionTempos(
+                        id: .chorus, name: "Chorus", days: [DayTempo(day: Self.today, bpm: 96)])
+                ]
+            ])
+
+        // Act: five clean over the chorus
+        let chorus = PlayedStretch.section(id: .chorus, name: "Chorus", loop: 30...45)
+        for _ in 1...5 { coach.record(.clean, over: chorus) }
+        let pass = StepPass(ofStepOn: Self.hardBar, around: [Self.chorus], in: held)
+
+        // Assert: passed, and the tempo for next time from the chorus's line
+        #expect(coach.hasPassed)
+        #expect(pass == StepPass(line: Self.chorus, bpm: 96))
     }
 
     @Test func aStepWithNothingHeldHasNoPass() {

@@ -6,6 +6,7 @@ import PracticeVocabulary
 /// the identity first, goes the same way every time.
 extension SectionID {
     static let chorus = fixed(1)
+    static let hardBar = fixed(2)
 
     /// The identity numbered `number`.
     private static func fixed(_ number: UInt8) -> SectionID {

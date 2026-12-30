@@ -18,12 +18,16 @@ public struct StepPass: Equatable, Sendable {
     }
 
     /// The pass of a step charting on `line`, from the session's held
-    /// lines `held`: on its own line, or, for a part's step, on the whole
-    /// song's, as runs of the whole song pass it too. Nil when neither
-    /// held.
-    public init?(ofStepOn line: TempoLine, in held: HeldTempoLines) {
+    /// lines `held`: on its own line, or, for a part's step, on the line of
+    /// a section `around` it, the lines of those holding it, the innermost
+    /// first, or on the whole song's, as runs over each of those pass it
+    /// too. Nil when none held.
+    public init?(
+        ofStepOn line: TempoLine, around: [TempoLine] = [], in held: HeldTempoLines
+    ) {
         let whole = TempoLine(song: line.song, sectionID: nil)
-        guard let passedOn = [line, whole].first(where: { !held.days(of: $0).isEmpty }),
+        let lines = [line] + around + [whole]
+        guard let passedOn = lines.first(where: { !held.days(of: $0).isEmpty }),
             let best = held.days(of: passedOn).map(\.bpm).max()
         else { return nil }
         self.init(line: passedOn, bpm: best)
