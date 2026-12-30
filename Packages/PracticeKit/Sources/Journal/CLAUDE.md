@@ -402,18 +402,17 @@ maps the rest.
   leftover there and none on CI's 27.0.1, while the parents' fetch
   matched 27.0.1 case for case. It also leaves a rolled-back row whose
   link back is optional, which 27.0.1 takes out. So the simulator can
-  show a defect, and only CI shows that a fix holds. To run the journal's
-  tests there, build `JournalTests` with `swift build --build-tests
-  --triple arm64-apple-ios26.5-simulator --sdk "$(xcrun --sdk
-  iphonesimulator --show-sdk-path)"` in a package in `tmp/` whose
-  targets link the journal's sources and tests, and run the bundle with
-  the simulator platform's `xctest` through `xcrun simctl spawn`; a
-  `just` recipe for it is #546. `FullDiskTests` (a `Process`) and
-  `DerivedFactsFingerprintTests` (exit tests) don't build there. Three
-  fail there for reasons of their own: `aChangeThatFailedToSaveIsUndone`
-  (the simulator's rollback keeps a changed value in hand, which
-  27.0.1's undoes), and the data model's two tests that read
-  `docs/data-model.md` by its path from the test file.
+  show a defect, and only CI shows that a fix holds. Before pushing a
+  journal change, run `just journal-on-ios-simulator`: it builds
+  `JournalTests` for the simulator in a package in `tmp/` that links
+  the checkout's sources and tests, runs them on a device of the iOS
+  26.5 runtime, and passes when only the tests the simulator can't pass
+  fail. `scripts/journal-on-ios-simulator.txt` lists what it can't do,
+  each with why: `FullDiskTests` (a `Process`) and
+  `DerivedFactsFingerprintTests` (exit tests) don't build there, and
+  `aChangeThatFailedToSaveIsUndone` fails (the simulator's rollback
+  keeps a changed value in hand, which 27.0.1's undoes). A listed test
+  that passes fails the run, so the list keeps up with the simulator.
 
 ## Derived data
 
