@@ -61,6 +61,9 @@ extension PlayerModel {
             }
             return (rhythm.flatMap(BeatTracker.track), mixed.flatMap(KeyFinder.estimate))
         }.value
+        #if DEBUG
+            await Self.waitIfTheTestAsksForTheBeatsLate()
+        #endif
         keyGuess = key
         // Kept beside the song, so Theory and Cards can list songs by key.
         // A key the person chose stays: only what was heard is replaced.
@@ -81,6 +84,22 @@ extension PlayerModel {
         chordLane.beats = grid.beats
         tabLane.beats = grid.beats
     }
+
+    #if DEBUG
+        /// Under UI test, five seconds more before what was found is
+        /// handed over (`PRACTICEKIT_UI_TEST_BEATS=late`), as a long song
+        /// takes on a slower Mac: a test sees the player finding the
+        /// tempo, however soon the search would end.
+        private static func waitIfTheTestAsksForTheBeatsLate() async {
+            guard ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_BEATS"] == "late"
+            else { return }
+            do {
+                try await Task.sleep(for: .seconds(5))
+            } catch {
+                // The song closed: what was found is handed to nothing.
+            }
+        }
+    #endif
 
     /// Which of the beats found the click plays: those at the tempo tried
     /// in Song Tempo, or the song's confirmed full speed, when that is a
