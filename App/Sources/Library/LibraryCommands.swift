@@ -170,6 +170,10 @@ struct LibraryCommands: Commands {
                     NotificationCenter.default.post(
                         name: .controlAction, object: ControlAction.clean.rawValue)
                 }
+                Button("Pedal: Miss") {
+                    NotificationCenter.default.post(
+                        name: .controlAction, object: ControlAction.miss.rawValue)
+                }
                 // What Finder does behind the app's back, which no window
                 // hears until it reads the library again.
                 Button("Move Song B to the Trash in Finder") {

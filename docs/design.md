@@ -4751,7 +4751,9 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   keeps its box (a deck answered over again in one sitting doesn't carry
   its cards to weekly), wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
-  a session counts runs, when they stay Clean and Miss; each button
+  a session counts runs, when they stay Clean and Miss; a pedal set to
+  Clean or Miss does the same, Return's and Delete's, on the card in
+  the window in front when no session takes it; each button
   shows its key beside it as a key cap (↩ Return, ⌫ Delete, P for *Play
   the Sound*), the symbols alone where the names don't fit and the
   pair one above the other where neither does, and names it in its

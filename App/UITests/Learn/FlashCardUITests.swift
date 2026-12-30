@@ -288,6 +288,40 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
     }
 
+    /// A pedal set to Clean or Miss, with no session to take it, does
+    /// what Return and Delete do on the card in front.
+    @MainActor
+    func testAPedalsCleanAndMissAnswerTheCardWhenNoSessionTakesThem() throws {
+        // Arrange: the Fretboard deck asking
+        let app = openLearn()
+        app.chooseDeck("Fretboard")
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+        let press = { (pedal: String) in
+            app.menuBars.menuBarItems["File"].click()
+            app.menuItems[pedal].click()
+        }
+
+        // Act: Clean
+        press("Pedal: Clean")
+
+        // Assert: the answer, as Return shows it
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "Clean showed the answer")
+
+        // Act: Miss
+        press("Pedal: Miss")
+
+        // Assert: Not Yet, on to the next card
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "Miss said Not Yet")
+
+        // Act: Clean, then Clean again
+        press("Pedal: Clean")
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "Clean showed the answer")
+        press("Pedal: Clean")
+
+        // Assert: I Knew It, on to the next card
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "Clean said I Knew It")
+    }
+
     @MainActor
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange

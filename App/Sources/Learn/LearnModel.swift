@@ -510,6 +510,28 @@ extension LearnModel {
         }
     }
 
+    /// Whether Return does anything on the card now: always but on an
+    /// empty deck, where only Due takes cards on from elsewhere.
+    var canPressReturn: Bool {
+        switch deal.face {
+        case .question, .answer, .unread, .allAsked: true
+        case .empty: deck == .due
+        }
+    }
+
+    /// What Return does on the card now, as the Cards menu's first item
+    /// names it: shows the answer, says I Knew It, takes cards on from
+    /// elsewhere, deals again or reads the cards again.
+    func pressReturn() {
+        switch deal.face {
+        case .answer: answer(knewIt: true)
+        case .question: showAnswer()
+        case .empty: if deck == .due { takeDueWayOn() }
+        case .allAsked: dealAgain()
+        case .unread: readCardsAgain()
+        }
+    }
+
     /// Records the answer to the card whose answer shows, moves it between
     /// boxes, and turns to the next. A card's answer shows only with the
     /// person's cards read, so its box is never worked out from none.
