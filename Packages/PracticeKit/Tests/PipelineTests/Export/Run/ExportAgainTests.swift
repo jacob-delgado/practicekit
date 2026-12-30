@@ -136,6 +136,40 @@ struct ExportAgainTests {
         #expect(try Self.report(of: runner).summary == "Made 3 mixes.")
     }
 
+    /// A song whose mixes couldn't take its new artwork is exported again
+    /// by Export Again, its end offering it though every mix is made: the
+    /// next try gives them the artwork, and the rest aren't asked again.
+    @Test func aSongWhoseMixesCouldntTakeItsArtworkIsExportedAgain() async throws {
+        // Arrange: Harbor Road's mix can't take its artwork the first time
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try Self.songs.map { try Self.song($0, in: workspace) }
+        let mix = URL(filePath: "/mixes/Harbor Road.m4a")
+        let asked = Exported()
+        let runner = ExportRunner(library: workspace.library) { song, _, _ in
+            let again = await MainActor.run {
+                defer { asked.songs.append(song.name) }
+                return asked.songs.contains(song.name)
+            }
+            guard song.name == "Harbor Road" else { return SongExporter.Made(files: [], total: 0) }
+            return again
+                ? SongExporter.Made(files: [], total: 0, givenArtwork: [mix])
+                : SongExporter.Made(files: [], total: 0, artworkNotPut: [mix])
+        }
+        runner.open()
+        try await runner.start(songs, options: Self.options()).value
+        let offered = runner.run.offersExportAgain
+
+        // Act
+        try await runner.exportAgain(current: songs).value
+
+        // Assert
+        #expect(offered)
+        #expect(asked.songs == Self.songs + ["Harbor Road"])
+        #expect(try Self.report(of: runner).summary == "Gave 1 mix the new artwork.")
+        #expect(!runner.run.offersExportAgain)
+    }
+
     /// Stop leaves songs unexported, so its end offers Export Again,
     /// which exports the rest, though none failed.
     @Test func aStoppedExportOffersExportAgainForTheRest() async throws {

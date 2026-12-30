@@ -309,10 +309,12 @@ struct ExportRetagTests {
         #expect(report.summary == "Gave 3 mixes the new artwork.")
         #expect(
             report.notes == [
-                "Harbor Road's mix “Harbor Road - 1.m4a” still has its old artwork, as it "
-                    + "couldn't be changed. Choose Harbor Road in the sidebar and export it "
-                    + "again to try once more."
+                "Harbor Road's mix “Harbor Road - 1.m4a” doesn't have the new artwork, as it "
+                    + "couldn't be changed. Click Export Again to try once more. If it still "
+                    + "can't be, it may be locked: select it in Finder, choose File › Get Info, "
+                    + "and turn off Locked."
             ])
+        #expect(runner.run.offersExportAgain)
     }
 
     /// The sheet counts a mix made at another tempo as made, to rename

@@ -28,8 +28,9 @@ public final class ExportRunner {
     /// them, and its choices: what Copy Mixes To… copies the mixes of.
     @ObservationIgnored private var exported: (songs: [Song], options: SongExporter.Options) =
         ([], SongExporter.Options())
-    /// The songs of the export last ended that failed, or that Stop left
-    /// unfinished or never reached: what Export Again exports again.
+    /// The songs of the export last ended that failed, that Stop left
+    /// unfinished or never reached, or whose mixes couldn't take their
+    /// new artwork: what Export Again exports again.
     @ObservationIgnored private var unfinished: [Song.ID] = []
     /// The songs the export last ended never reached, as it was stopped:
     /// what Copy Mixes To… leaves out, and names.
@@ -99,8 +100,8 @@ public final class ExportRunner {
         return work
     }
 
-    /// Exports the songs of the export ended that failed, or that Stop
-    /// left, again, in order, as they are now among `current`, the
+    /// Exports the songs of the export ended that failed, that Stop
+    /// left, or whose mixes couldn't take their new artwork, again, in order, as they are now among `current`, the
     /// library's songs, with its choices: Export Again, once a failure's
     /// cause is put right, makes only what they still miss, keeping the
     /// mixes the export made even where it replaces those made before,
@@ -159,7 +160,7 @@ public final class ExportRunner {
             reached = index + 1
             run.reach(song.name, number: index + 1, madeBefore: made)
             let songMade = await export(song, options, number: index + 1, into: &report)
-            if songMade.ending != .whole { unfinished.append(song.id) }
+            if songMade.ending != .whole || songMade.artworkNotPut { unfinished.append(song.id) }
             wasStopped = wasStopped || songMade.ending == .stopped
             run.settle(song: index + 1, made: songMade.count, counted: counted[song.id] ?? 0)
             made += songMade.count
@@ -171,8 +172,10 @@ public final class ExportRunner {
         work = nil
     }
 
-    /// What one song's export came to: the mixes it made, and how it
-    /// ended: every mix made, or some left as it was stopped or failed.
+    /// What one song's export came to: the mixes it made, how it ended:
+    /// every mix made, or some left as it was stopped or failed; and
+    /// whether a mix couldn't take its new artwork, which Export Again
+    /// tries again.
     private struct SongMade {
         enum Ending {
             case whole
@@ -182,6 +185,7 @@ public final class ExportRunner {
 
         let count: Int
         let ending: Ending
+        var artworkNotPut = false
     }
 
     /// Exports `song`, number `number`, adding to `report` what it made
@@ -200,7 +204,9 @@ public final class ExportRunner {
             report.add(
                 artworkNotPutOn: mixes.artworkNotPut.map(\.lastPathComponent), of: song.name)
             note(mixes.files, of: song)
-            return SongMade(count: mixes.files.count, ending: mixes.isWhole ? .whole : .stopped)
+            return SongMade(
+                count: mixes.files.count, ending: mixes.isWhole ? .whole : .stopped,
+                artworkNotPut: !mixes.artworkNotPut.isEmpty)
         } catch is CancellationError {
             return SongMade(count: 0, ending: .stopped)
         } catch let interrupted as SongExporter.Interrupted {

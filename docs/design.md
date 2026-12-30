@@ -3940,10 +3940,14 @@ suggestion the user takes is recorded.
   mixes are made. Its end
   says so, as done ("Gave 12 mixes the new artwork.", before a stop:
   "Gave 3 mixes the new artwork. Stopped before any mixes were made."),
-  and names a mix that
-  couldn't take it, with what to do ("Harbor Road's mix “Harbor Road -
-  1.m4a” still has its old artwork, as it couldn't be changed. Choose
-  Harbor Road in the sidebar and export it again to try once more.").
+  and names a mix that couldn't take it, with what to do, offering
+  *Export Again*, which tries that song again, as the sentence asks
+  ("Harbor Road's mix “Harbor Road - 1.m4a” doesn't have the new
+  artwork, as it couldn't be changed. Click Export Again to try once
+  more. If it still can't be, it may be locked: select it in Finder,
+  choose File › Get Info, and turn off Locked."): a mix Finder locked
+  fails every time, so the note says how to end that, never only to
+  try again.
   The sheet opens as tall
   as the window lets it, from a least height that at the smallest
   window ends above the window's bottom, Cancel and Export in reach,
@@ -4024,7 +4028,7 @@ suggestion the user takes is recorded.
   only the mixes they still miss (a song gone from the library since is
   said gone, as above, and not exported), and, after *Stop*, where it
   is offered too, the song stopped in hand and those never reached, in
-  order; with "Replace mixes already made" on, it keeps the mixes this
+  order, and a song whose mixes couldn't take its new artwork; with "Replace mixes already made" on, it keeps the mixes this
   export made, by name, and replaces only those made before;
   a song's MP3 and M4A mixes carry its cover art (FLAC and WAV carry
   no tags), made anew from its picture as JPEG, or PNG where it is
