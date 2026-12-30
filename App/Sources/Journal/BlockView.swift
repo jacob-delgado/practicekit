@@ -206,8 +206,7 @@ private struct BlockLegend: View {
                 BarKey(full: 0, short: 0, meaning: "No practice", spoken: "A low gray bar")
             }
             HStack(spacing: 4) {
-                Circle().strokeBorder(Color.accentColor, lineWidth: 2).frame(
-                    width: 16, height: 16)
+                Circle().strokeBorder(.primary, lineWidth: 2).frame(width: 16, height: 16)
                 Text("\(goalDays) or more practice days")
             }
             .accessibilityElement(children: .ignore)
@@ -262,8 +261,10 @@ private struct WeekCell: View {
                 .font(.caption.weight(isCurrent ? .bold : .regular))
                 .monospacedDigit()
                 .frame(width: 24, height: 24)
+                // Ringed in the label color, never the accent alone, which
+                // the person picks: a yellow ring all but vanished.
                 .overlay {
-                    Circle().strokeBorder(Color.accentColor, lineWidth: 2)
+                    Circle().strokeBorder(.primary, lineWidth: 2)
                         .opacity(week.metGoal ? 1 : 0)
                 }
             DaysBar(full: week.fullDays, short: week.shortDays, toCome: daysToCome)
@@ -276,7 +277,7 @@ private struct WeekCell: View {
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
         .background(
-            isCurrent ? Color.accentColor.opacity(0.12) : .clear,
+            isCurrent ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.clear),
             in: RoundedRectangle(cornerRadius: 6)
         )
         .help(spoken)
@@ -399,9 +400,12 @@ private struct BarKey: View {
 /// A segment a day, standing on one baseline: full days full height,
 /// short days half, days without practice a low gray mark, and days to
 /// come left empty, as nothing has happened on them; an outline there
-/// drew nine weeks ahead louder than the weeks practiced. The gray is
-/// the system's secondary, at least 3:1 against the window as a mark
-/// that means something must be; a fainter one disappeared.
+/// drew nine weeks ahead louder than the weeks practiced. A practice
+/// day is the app's green, as Today's week and the Journal calendar
+/// mark one, never the accent, which the person picks: a yellow bar all
+/// but vanished. The gray is the system's secondary, at least 3:1
+/// against the window as a mark that means something must be; a
+/// fainter one disappeared.
 private struct DaysBar: View {
     let full: Int
     let short: Int
@@ -421,7 +425,7 @@ private struct DaysBar: View {
     private func segment(_ index: Int) -> some View {
         let shape = RoundedRectangle(cornerRadius: 1)
         if index < full + short {
-            shape.fill(Color.accentColor).frame(width: 5, height: index < full ? 16 : 8)
+            shape.fill(.success).frame(width: 5, height: index < full ? 16 : 8)
         } else if index >= days - toCome {
             Color.clear.frame(width: 5, height: 16)
         } else {
@@ -439,6 +443,18 @@ private struct DaysBar: View {
     )
     .frame(width: 632)
     .padding()
+}
+
+#Preview("Week 3 of 12, a yellow accent") {
+    BlockView(
+        weeks: previewWeeks(practiced: 3), daysToCome: previewDaysToCome(current: 3),
+        scales: previewScales(practiced: 3), current: 3,
+        goalDays: previewGoalDays, inARow: 5,
+        names: PreviewLibrary.names
+    )
+    .frame(width: 632)
+    .padding()
+    .tint(.yellow)
 }
 
 #Preview("A whole block") {
