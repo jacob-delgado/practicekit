@@ -60,9 +60,11 @@ struct PartLoopTests {
         #expect(loop.comesInSaid == "from the song's start")
     }
 
-    @Test func aPartAtTheSongsStartComesInFromTheStart() {
-        // Act
-        let loop = PartLoop(over: Self.part(0...12), barSeconds: 2, songSeconds: 180)
+    @Test(arguments: [0.0, 0.005])
+    func aPartAtTheSongsStartComesInFromTheStart(start: Double) {
+        // Act: at 0:00, or a few milliseconds in, as a start found or read
+        // back from a file can be
+        let loop = PartLoop(over: Self.part(start...12), barSeconds: 2, songSeconds: 180)
 
         // Assert
         #expect(loop.seconds == 0...14)
