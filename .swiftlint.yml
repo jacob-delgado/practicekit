@@ -225,13 +225,10 @@ custom_rules:
   # is the accent only where nothing names it as a property (`mark.tint`)
   # or calls it (`.tint(.yellow)`). What sits behind a view elsewhere,
   # in a trailing closure, a ZStack or a ternary, no lint can see.
-  # JournalView's calendar draws today so until the Journal's batch
-  # moves it to the selection styles and drops the exclusion.
   no_white_on_accent:
     name: White on the accent color
     regex: '\.foreground(?:Style|Color)\(\s*(?:Color)?\.white(?:\.opacity\([^)]*\))?\s*\)(?=(?:"(?:[^"\\\n]|\\.)*"|[^\n"]|\n[ \t]*(?://[^\n]*\n[ \t]*)*(?=\.)){0,600}?(?:\.accentColor\b|(?<![\w)\]])\.tint\b(?!\s*\()))|(?:\.accentColor\b|(?<![\w)\]])\.tint\b(?!\s*\())(?=(?:"(?:[^"\\\n]|\\.)*"|[^\n"]|\n[ \t]*(?://[^\n]*\n[ \t]*)*(?=\.)){0,600}?\.foreground(?:Style|Color)\(\s*(?:Color)?\.white(?:\.opacity\([^)]*\))?\s*\))'
     included: '/App/Sources/'
-    excluded: '/App/Sources/Journal/JournalView\.swift$'
     excluded_match_kinds: *not_code
     message: "Don't draw white over the accent: the person picks it, and white on yellow reads at 1.5:1. Use the system's selection styles for text on a highlight, and give a mark a second cue in the label color (App/CLAUDE.md, Never draw text or a lone mark in the accent color yourself)."
     severity: error
