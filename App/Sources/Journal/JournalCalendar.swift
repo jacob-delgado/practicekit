@@ -301,6 +301,16 @@ private struct DayCell: View {
         // the button's focus, never had, and is drawn gray as in a
         // window not in front; here it takes the days'.
         .background(selection, in: .rect(cornerRadius: 6))
+        // A second cue, outside the label so the selection doesn't turn
+        // it white: the fill alone falls under 3:1 against the calendar
+        // in Dark with the blue or graphite accent (2.6:1), in Light
+        // with yellow (1.9:1), and in a window not in front; the outline
+        // holds in all.
+        .overlay {
+            if isKeyboardDay {
+                RoundedRectangle(cornerRadius: 6).strokeBorder(.primary, lineWidth: 1.5)
+            }
+        }
         .accessibilityAddTraits(isKeyboardDay ? .isSelected : [])
         .accessibilityLabel(
             "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(quizTaken ? ", daily quiz" : "")"
