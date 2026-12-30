@@ -56,6 +56,25 @@ extension SongFocus.Part {
 }
 
 extension SongSections {
+    /// The sections, the person's that share a name numbered in song
+    /// order ("Chorus 1", "Chorus 2") as a session's steps name them
+    /// (``SongFocus/Part/numbered(_:)``), so a part is named alike
+    /// wherever it is said; a suggestion keeps its name.
+    public func numberedAsParts() -> SongSections {
+        let parts = SongFocus.Part.numbered(
+            all.filter(\.isConfirmed).map {
+                SongFocus.Part(id: $0.id, name: $0.name, seconds: $0.range)
+            })
+        let names = Dictionary(
+            parts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return SongSections(
+            all.map { section in
+                var named = section
+                named.name = names[section.id] ?? section.name
+                return named
+            })
+    }
+
     /// The way back out from the section `id` to the whole song, said:
     /// through each section it lies inside, the innermost first ("all of
     /// Solo end, then all of Solo"), or from one it lies across into the

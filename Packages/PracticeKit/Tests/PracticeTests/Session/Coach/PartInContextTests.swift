@@ -77,6 +77,24 @@ struct PartInContextTests {
         #expect(fromTheWayIn == "from Verse into Chorus")
     }
 
+    @Test func aRepeatedPartIsNamedAsTheStepsNameIt() {
+        // Arrange: two choruses of the person's, a riff in the second, and
+        // a chorus found
+        let sections = SongSections([
+            SongSection(id: .chorusA, name: "Chorus", start: 45, end: 75),
+            SongSection(id: .chorusB, name: "Chorus", start: 105, end: 135),
+            SongSection(id: .riff, name: "Riff", start: 110, end: 114),
+            SongSection(id: .chorus, name: "Chorus", start: 165, end: 195, isConfirmed: false),
+        ])
+
+        // Act
+        let named = sections.numberedAsParts()
+
+        // Assert: "Chorus 2" as the coach and Progress both say it
+        #expect(named.all.map(\.name) == ["Chorus 1", "Chorus 2", "Riff", "Chorus"])
+        #expect(named.wayOut(from: .riff) == "all of Chorus 2")
+    }
+
     @Test func fiveCleanOverTheSectionAroundAPartPassItsStep() {
         // Arrange: the bend's step
         let bendPart = SongFocus.part(
