@@ -62,9 +62,7 @@ struct Lessons: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: Self.symbol(for: status))
-                    .foregroundStyle(
-                        status == .notStarted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint)
-                    )
+                    .foregroundStyle(Self.color(for: status))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(number). \(lesson.title)")
@@ -104,6 +102,17 @@ struct Lessons: View {
         case .done: "checkmark.circle.fill"
         case .next: "arrow.right.circle.fill"
         case .notStarted: "circle.dashed"
+        }
+    }
+
+    /// A lesson done in the app's green, as a scale passed is; the next
+    /// in the label color; one not started gray. Never the accent, which
+    /// the person picks: a yellow arrow all but vanished.
+    private static func color(for status: TheoryLesson.Status) -> Color {
+        switch status {
+        case .done: .success
+        case .next: .primary
+        case .notStarted: .secondary
         }
     }
 
