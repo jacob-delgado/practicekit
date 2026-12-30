@@ -1,10 +1,10 @@
 import XCTest
 
-/// Help › Acknowledgements (`AcknowledgementsWindow`). How the NOTICE and
-/// its license texts are read is `AcknowledgementsTests`'; this checks the
+/// Help › Acknowledgments (`AcknowledgmentsWindow`). How the NOTICE and
+/// its license texts are read is `AcknowledgmentsTests`'; this checks the
 /// app's glue: the Help menu's item, the window reading the app's own
 /// Licenses folder, its keys and the audit.
-final class AcknowledgementsUITests: UITestCase {
+final class AcknowledgmentsUITests: UITestCase {
     /// Help opens a window of its own listing each component the
     /// repository's NOTICE lists, the first chosen with its license in
     /// full; the window passes the audit, LAME chosen shows both its
@@ -16,14 +16,14 @@ final class AcknowledgementsUITests: UITestCase {
         let app = FixtureLibrary(songs: []).launch()
         XCTAssertTrue(app.staticTexts["Today"].appears(within: 10), "the main window opens")
 
-        // Act: Help › Acknowledgements
+        // Act: Help › Acknowledgments
         let help = app.menuBars.menuBarItems["Help"]
         help.click()
-        help.menuItems["Acknowledgements"].click()
+        help.menuItems["Acknowledgments"].click()
 
         // Assert: every component, the first chosen, its license in full
-        let window = app.windows["Acknowledgements"]
-        XCTAssertTrue(window.appears(within: 5), "Help opens Acknowledgements")
+        let window = app.windows["Acknowledgments"]
+        XCTAssertTrue(window.appears(within: 5), "Help opens Acknowledgments")
         let sidebar = window.outlines.firstMatch
         XCTAssertTrue(sidebar.appears(within: 5), "the components are listed in a sidebar")
         XCTAssertEqual(
@@ -50,7 +50,7 @@ final class AcknowledgementsUITests: UITestCase {
         app.typeKey("w", modifierFlags: .command)
 
         // Assert
-        XCTAssertTrue(window.disappears(within: 5), "⌘W closes Acknowledgements")
+        XCTAssertTrue(window.disappears(within: 5), "⌘W closes Acknowledgments")
     }
 
     /// The title of each component the repository's NOTICE lists, as the

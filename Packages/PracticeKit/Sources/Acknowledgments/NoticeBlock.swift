@@ -45,8 +45,8 @@ struct NoticeBlock {
     }
 
     /// The component, with `licenseTexts` read from ``licensePaths``.
-    func acknowledgement(licenseTexts: [String]) -> Acknowledgement {
-        Acknowledgement(
+    func acknowledgment(licenseTexts: [String]) -> Acknowledgment {
+        Acknowledgment(
             name: name, version: version, license: field(Self.license),
             supplier: field(Self.supplier), source: URL(string: field(Self.source)),
             about: about, licenseTexts: licenseTexts)

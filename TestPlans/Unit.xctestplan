@@ -22,8 +22,8 @@
       "parallelizable" : true,
       "target" : {
         "containerPath" : "container:Packages/PracticeKit",
-        "identifier" : "AcknowledgementsTests",
-        "name" : "AcknowledgementsTests"
+        "identifier" : "AcknowledgmentsTests",
+        "name" : "AcknowledgmentsTests"
       }
     },
     {
