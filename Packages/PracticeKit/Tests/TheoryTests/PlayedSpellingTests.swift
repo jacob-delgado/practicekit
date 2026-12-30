@@ -41,7 +41,7 @@ struct PlayedSpellingTests {
     }
 
     @Test(arguments: Key.all)
-    func everyKeysPageSaysWhereItsOddNotesArePlayed(key: Key) {
+    func everyKeysPageSaysWhereEachOddNoteIsPlayedAtItsFirstMention(key: Key) {
         // Arrange
         let rings: [Key.Ring] = [.major, .relativeMinor]
 
@@ -56,7 +56,7 @@ struct PlayedSpellingTests {
     }
 
     @Test(arguments: 0..<12)
-    func everyModeOnEveryHomeSaysWhereItsOddNotesArePlayed(home: Int) {
+    func everyModeOnEveryHomeSaysWhereEachOddNoteIsPlayedAtItsFirstMention(home: Int) {
         // Arrange
         let pitch = PitchClass(home)
         let keySpelled = Key.all.flatMap(\.modes).filter { $0.home == pitch }
@@ -72,7 +72,7 @@ struct PlayedSpellingTests {
         #expect(unglossed.isEmpty, "\(unglossed)")
     }
 
-    @Test func everyKeysLessonSaysWhereItsOddNotesArePlayed() {
+    @Test func everyKeysLessonSaysWhereEachOddNoteIsPlayedAtItsFirstMention() {
         // Act
         let unglossed = TheoryLesson.keys.map(\.text).flatMap(Self.unglossed)
 
@@ -80,7 +80,7 @@ struct PlayedSpellingTests {
         #expect(unglossed.isEmpty, "\(unglossed)")
     }
 
-    @Test func everyCardsAnswerSaysWhereItsOddNotesArePlayed() {
+    @Test func everyCardsAnswerSaysWhereEachOddNoteIsPlayedAtItsFirstMention() {
         // Act
         let unglossed = Cards.all.flatMap { card in
             ([card.answer] + [card.explanation].compactMap(\.self)).flatMap(Self.unglossed)
@@ -172,38 +172,48 @@ struct PlayedSpellingTests {
         ([chart.markedAre] + chart.views.map { chart.legend($0) }).compactMap(\.self)
     }
 
-    /// The notes in `text` written on a letter with no fret of its own and
-    /// said nowhere in it to be played on another, a key's or mode's name
-    /// ("C♭ major", "E♯ Locrian", but not "a C♭ major chord") aside.
+    /// The notes in `text` written on a letter with no fret of its own
+    /// whose first mention doesn't say where it is played. A note in a
+    /// chord symbol ("C♯/B♯") or a run of notes ("B♭ C♭ D♭") is no
+    /// mention, as the words after it gloss it ("a C♯ chord over B♯
+    /// (played as C)", "(C♭ played as B)"), nor is a key's or mode's name
+    /// ("C♭ major", "E♯ Locrian", but not "a C♭ major chord"). A later
+    /// mention may go bare, as a sentence glosses a word once.
     private static func unglossed(_ text: String) -> [String] {
         let names =
             ["major", "minor", "natural", "Ionian", "Dorian", "Phrygian", "Lydian"]
             + ["Mixolydian", "Aeolian", "Locrian"]
-        return text.matches(of: /[A-G][♯♭𝄪𝄫]/).compactMap { match -> String? in
+        var mentioned: Set<String> = []
+        return text.matches(of: /[A-G][♯♭𝄪𝄫]?/).compactMap { match -> String? in
             let note = String(text[match.range])
             guard ["E♯", "B♯", "C♭", "F♭"].contains(note) || note.contains(/[𝄪𝄫]/) else {
                 return nil
             }
+            let before = text[..<match.range.lowerBound]
             let after = text[match.range.upperBound...]
+            let inSymbolOrRun =
+                before.hasSuffix("/") || after.hasPrefix("/")
+                || before.contains(/[A-G][♯♭𝄪𝄫]? $/) || after.contains(/^ [A-G][♯♭𝄪𝄫]?[ )]/)
+            guard !inSymbolOrRun else { return nil }
             let named = names.first { after.hasPrefix(" \($0)") }
             if let named, !after.dropFirst(named.count + 1).hasPrefix(" chord") { return nil }
-            return isGlossed(note, in: text) ? nil : "\(note) in “\(text)”"
+            guard mentioned.insert(note).inserted else { return nil }
+            return isGlossed(after) ? nil : "\(note) in “\(text)”"
         }
     }
 
-    /// Whether `text` says where `note` is played: "E♯ (played as F)",
-    /// "C♭m chord (played as Bm)", "a C♭ major chord, played as B", "C♭ (♭7, played as B)", "C♭ played as
-    /// B", "E♯m (the same as Fm)", "E♯, played at F’s fret".
-    private static func isGlossed(_ note: String, in text: String) -> Bool {
-        text.ranges(of: note).contains { range in
-            var gloss = text[range.upperBound...].drop { !" ,.;:()".contains($0) }
-            for word in [" major", " minor", " chord"] where gloss.hasPrefix(word) {
-                gloss = gloss.dropFirst(word.count)
-            }
-            if [", played a", " played a", " (the same as"].contains(where: gloss.hasPrefix) {
-                return true
-            }
-            return gloss.hasPrefix(" (") && gloss.prefix { $0 != ")" }.contains("played as")
+    /// Whether `after`, what follows a note, says where it is played: "E♯
+    /// (played as F)", "C♭m chord (played as Bm)", "a C♭ major chord,
+    /// played as B", "C♭ (♭7, played as B)", "C♭ played as B", "E♯m (the
+    /// same as Fm)", "E♯, played at F’s fret".
+    private static func isGlossed(_ after: Substring) -> Bool {
+        var gloss = after.drop { !" ,.;:()".contains($0) }
+        for word in [" major", " minor", " chord"] where gloss.hasPrefix(word) {
+            gloss = gloss.dropFirst(word.count)
         }
+        if [", played a", " played a", " (the same as"].contains(where: gloss.hasPrefix) {
+            return true
+        }
+        return gloss.hasPrefix(" (") && gloss.prefix { $0 != ")" }.contains("played as")
     }
 }
