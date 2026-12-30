@@ -491,8 +491,11 @@ The root's binding references apply; these are the decisions already made:
   Answer menu's (`AnswerCommands`: the Daily Quiz's 1 to 4, T and F, the
   ear check's 1 and 2), each named for the answer it gives and dimmed
   while no question in front asks; a view publishes its answers
-  (`\.answers`) and gives its buttons no shortcut of their own, as the
-  flash card leaves its keys to the Cards menu.
+  (`\.answers`) and gives its buttons no shortcut of their own. The
+  flash card's keys are the Cards menu's (Return, Delete and P), and the
+  card names each beside its button as a key cap (`KeyCap`) and in the
+  button's help tag, "Show Answer (Return)", as a person looks at the
+  card, not the menu bar, to learn them.
 - **The File menu keeps the HIG's order** (*The menu bar*, File menu:
   New, Open, Close, Save, Duplicate, Rename…, Move To…, Export As…,
   Print…): what makes something new and Open beside New Window, then
@@ -580,8 +583,7 @@ The root's binding references apply; these are the decisions already made:
   audit's contrast check at body size on some displays (CI's did), so body
   text uses the primary color; secondary is for titles and larger, for
   decorative symbols hidden from accessibility, for a drawn chart's axis
-  labels (bar and fret numbers, string names), as Swift Charts draws its
-  own, and for a sidebar count drawn as a row's `.badge` draws one, in its
+  labels (bar and fret numbers), as Swift Charts draws its own, and for a sidebar count drawn as a row's `.badge` draws one, in its
   place (`TrashHeader`: 4.46:1 light, the system badge's own gray, a hair
   under WCAG's 4.5:1; 5.9:1 dark; where the header's own gray was
   1.9:1). The system draws some body text gray on its own: a switch's
