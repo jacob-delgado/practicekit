@@ -4123,6 +4123,11 @@ suggestion the user takes is recorded.
   without practice opened from the calendar moves the focus to *Mark as
   Lesson Day*, a lesson day never to *Unmark Lesson Day*, which stays a
   click away.
+- **Today**, beside Previous Month and Next Month after the month's
+  name, as Calendar has them, and Go › *Today in the Calendar* (⌘T, as
+  Calendar's Go to Today; named for the calendar, as *Go to Today*
+  opens the Today page) show today's month with the keyboard's day on
+  today, the keyboard left where it was, a note being typed too.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or the Session menu: *Mark Today as a Lesson Day*
   (*Unmark Today as a Lesson Day*) on Today or the Journal, or, while

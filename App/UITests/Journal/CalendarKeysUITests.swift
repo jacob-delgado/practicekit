@@ -112,6 +112,29 @@ final class CalendarKeysUITests: UITestCase {
             "the day after the one clicked is chosen")
     }
 
+    /// Go › Today in the Calendar, Calendar's ⌘T, shows today's month
+    /// with the keyboard on today, from a month away; the calendar's
+    /// Today button is beside the month's arrows.
+    @MainActor
+    func testTodayInTheCalendarShowsTodaysMonth() throws {
+        // Arrange: the keyboard on the days, a month back
+        let app = openJournal()
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.pageUp, modifierFlags: [])
+        let monthBack = Self.title(
+            of: Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now)
+        XCTAssertTrue(app.groups[monthBack].appears(within: 10), "a month back")
+
+        // Act
+        app.typeKey("t", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(app.groups[Self.title(of: .now)].appears(within: 10), "today's month")
+        let today = Self.today(in: app)
+        XCTAssertTrue(today.satisfies(within: 5) { $0.isSelected }, "today is chosen")
+        XCTAssertTrue(app.buttons["Today"].exists, "the calendar's Today button")
+    }
+
     /// The app launched, on the Journal, its calendar shown.
     @MainActor
     private func openJournal() -> XCUIApplication {

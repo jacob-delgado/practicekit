@@ -34,6 +34,7 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.reportSharing) private var reportSharing
     @FocusedValue(\.setlists) private var setlists
     @FocusedValue(\.sendReply) private var sendReply
+    @FocusedValue(\.calendarToday) private var calendarToday
     #if DEBUG
         @FocusedValue(\.songArtwork) private var songArtwork
     #endif
@@ -62,6 +63,12 @@ struct LibraryCommands: Commands {
             Button("Forward") { library?.goForward() }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(library?.history.canGoForward != true)
+            Divider()
+            // Calendar's Go to Today, named for the calendar: here Go to
+            // Today opens the Today page.
+            Button("Today in the Calendar") { calendarToday?.show() }
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(calendarToday == nil || windowShowsASheet)
         }
     }
 
