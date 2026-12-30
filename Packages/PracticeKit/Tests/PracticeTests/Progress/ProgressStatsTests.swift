@@ -241,6 +241,23 @@ struct BestTimesTests {
 }
 
 extension BestTimesTests {
+    /// The grid's columns run from the first day of the week the Mac is
+    /// set to, as its calendar's weeks do, never from Sunday alone.
+    @Test(arguments: [
+        (1, [1, 2, 3, 4, 5, 6, 7]), (2, [2, 3, 4, 5, 6, 7, 1]), (7, [7, 1, 2, 3, 4, 5, 6]),
+    ])
+    func theWeekdaysRunFromTheFirstDayOfTheWeek(firstWeekday: Int, weekdays: [Int]) {
+        // Arrange
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = firstWeekday
+
+        // Act
+        let ordered = BestTimes.weekdays(in: calendar)
+
+        // Assert
+        #expect(ordered == weekdays)
+    }
+
     /// A hard scale only ever played at night and an easy song only in
     /// the morning say what was played, not when practice goes better.
     @Test func eachRepIsReadAgainstItsOwnItemsUsualShare() throws {
