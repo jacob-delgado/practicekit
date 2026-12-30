@@ -183,8 +183,7 @@ extension PlayerModel {
 
     /// A bar of the song over `range`: ``barSeconds``, measured by the
     /// beats found there against the whole song's (``BarLengths``), so
-    /// "within a bar" holds where a part is played in half time or the
-    /// band speeds up.
+    /// "within a bar" holds where the band slows down or speeds up.
     func barSeconds(over range: ClosedRange<Double>) -> Double {
         barLengths.seconds(over: range)
     }
@@ -202,7 +201,7 @@ extension PlayerModel {
         guard preferences.loopLeadInBar, let loop,
             loop.contains(seconds)
         else { return nil }
-        return max(0, loop.lowerBound - barSeconds(over: loop))
+        return max(0, loop.lowerBound - barLengths.seconds(before: loop.lowerBound))
     }
 
     /// Hands the rest between passes to the audio thread: seconds of real
