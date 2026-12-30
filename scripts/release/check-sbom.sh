@@ -12,7 +12,8 @@
 #   licenses, none empty, and each license is an SPDX expression:
 #   identifiers joined by AND, OR or WITH, its parentheses balanced;
 # - every purl is pkg:<type>/<name>@<version>, its version not empty;
-# - every SHA-256 is 64 hexadecimal digits, and every SHA-1 40;
+# - every SHA-256 is 64 hexadecimal digits, and every SHA-1 40; and every
+#   file has its path in the app (./...) and a SHA-1, as SPDX asks;
 # - no two elements share an SPDXID, and every relationship names
 #   elements the SBOM holds;
 # - given the disk image, PracticeKit's checksum is its SHA-256.
@@ -79,6 +80,10 @@ readonly program='
       | select((.algorithm == "SHA256" and (.checksumValue | test("^[0-9a-f]{64}$") | not))
         or (.algorithm == "SHA1" and (.checksumValue | test("^[0-9a-f]{40}$") | not)))
       | "\($name)'"'"'s \(.algorithm) checksum, \(.checksumValue), isn'"'"'t one"),
+    ($files[] | select((.fileName | type == "string" and startswith("./")) | not)
+      | "\(.SPDXID) has no fileName, its path in the app (./...)"),
+    ($files[] | select(any(.checksums[]?; .algorithm == "SHA1") | not)
+      | "\(.fileName // .SPDXID) has no SHA1 checksum, which SPDX asks of every file"),
     ($ids | group_by(.)[] | select(length > 1) | "\(.[0]) is the SPDXID of \(length) elements"),
     ((.relationships[]? | .spdxElementId, .relatedSpdxElement), .documentDescribes[]?
       | select(IN($ids[]) | not) | "a relationship names \(.), which no element of the SBOM is"),

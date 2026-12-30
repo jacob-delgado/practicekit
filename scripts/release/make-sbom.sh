@@ -19,9 +19,14 @@
 # package the repository pins (Packages/*/Package.resolved) by
 # pkg:swift, a model the app downloads (a ModelAsset's source) by
 # pkg:huggingface at its revision, other GitHub code by pkg:github, and
-# anything else by pkg:generic with its download address. A component
-# whose NOTICE lines name a framework in the app's Contents/Frameworks
-# carries that binary's SHA-256. PracticeKit CONTAINS each component but
+# anything else by pkg:generic with its download address. A checksum is
+# always of what its element names: vendored code's package downloads
+# from the tarball its ThirdParty README pins, with that SHA-256; a
+# framework the app ships (one a component's lines name in
+# Contents/Frameworks) is a file of its own, with its SHA-1 and SHA-256,
+# which its package GENERATES. A Swift package's source information gives
+# the revision Package.resolved pins; a component the NOTICE says is
+# modified says so. PracticeKit CONTAINS each component and file but
 # a model, which it DEPENDS_ON, downloaded at run time. The repository
 # read for pins and models is this one, or SBOM_ROOT's, the test's seam.
 # The SBOM goes through check-sbom.sh, which fails one that doesn't hold
@@ -98,55 +103,113 @@ purl() {
   esac
 }
 
-# framework_binary prints the binary of the first framework in the app a
-# component's lines name, through the link at the framework's top to its
-# current version's (Sparkle's is B, LAME's A), or nothing.
+# framework_binary prints the path in the app of the binary of the first
+# framework a component's lines name, its links resolved (Sparkle's
+# version is B, LAME's A), or nothing.
 #   framework_binary <text>
 framework_binary() {
-  local framework bundle
+  local framework binary
   while IFS= read -r framework; do
-    bundle="${app}/Contents/Frameworks/${framework}.framework/${framework}"
-    if [[ -f "${bundle}" ]]; then
-      echo "${bundle}"
+    binary="${app}/Contents/Frameworks/${framework}.framework/${framework}"
+    if [[ -f "${binary}" ]]; then
+      binary="$(realpath "${binary}")"
+      echo "${binary#"${app_path}"/}"
       return 0
     fi
   done < <(grep -o -E '[A-Za-z0-9_-]+[.]framework' <<<"$1" | sed 's/[.]framework$//')
 }
 
-# component prints one component's package as JSON, and its relationship.
+# tarball prints the address and SHA-256 of the tarball a ThirdParty
+# README of the app's packages pins for a component at its version, from
+# its table's row "| <name> | <version> | ... | [...](<address>) |
+# `<SHA-256>` |", or nothing.
+#   tarball <name> <version>
+tarball() {
+  local readme
+  while IFS= read -r readme; do
+    [[ -n "${readme}" ]] || continue
+    awk -F'|' -v name="$1" -v version="$2" -v US="${notice_separator}" '
+      function trim(text) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", text); return text }
+      NF >= 6 && trim($2) == name && trim($3) == version {
+        address = sum = ""
+        if (match($5, /[(]https?:[^)]+[)]/)) address = substr($5, RSTART + 1, RLENGTH - 2)
+        if (match($6, /[0-9a-f]+/) && RLENGTH == 64) sum = substr($6, RSTART, RLENGTH)
+        if (address != "" && sum != "") { print address US sum; exit }
+      }' "${root}/${readme}"
+  done <<<"${readmes}"
+}
+
+# component prints one component as JSON: its package, the file of its
+# binary in the app if it has one, and their relationships. A package's
+# checksum is of what its download location gives: the tarball a
+# ThirdParty README pins for vendored code. A binary the app ships is a
+# file of its own, with its SHA-1 and SHA-256, which the package
+# GENERATES and PracticeKit CONTAINS. Its source information says the
+# revision a Swift package is pinned at, and that a component the NOTICE
+# says is modified was built with PracticeKit's changes.
 #   component <name> <version> <license> <supplier> <source> <text>
 component() {
-  local name="$1" version="$2" license="$3" supplier="$4" source="$5" text="$6" kind=vendored binary=""
-  if grep -q -x -F -- "${source}" <<<"${pinned}"; then
+  local name="$1" version="$2" license="$3" supplier="$4" source="$5" text="$6"
+  local kind=vendored download="$5" sum="" source_info="" binary pin found
+  pin="$(awk -F"${notice_separator}" -v address="${source}" '$2 == address { print $1 " at revision " $3; exit }' \
+    <<<"${pinned}")"
+  if [[ -n "${pin}" ]]; then
     kind=swift
+    source_info="Pinned by ${pin}."
   elif grep -q -x -F -- "${source}" <<<"${models}"; then
     kind=model
     version="$(grep -o -E '[0-9a-f]{40}' <<<"${text}" | head -n 1 || true)"
+  else
+    found="$(tarball "${name}" "${version}")"
+    if [[ -n "${found}" ]]; then
+      download="${found%"${notice_separator}"*}"
+      sum="${found#*"${notice_separator}"}"
+    fi
+  fi
+  if grep -q -i -E '(^| )is modified' <<<"${text}"; then
+    source_info="Modified: built from this source with PracticeKit's changes, which the NOTICE lists and PracticeKit's repository publishes at each release's tag."
   fi
   binary="$(framework_binary "${text}")"
-  jq -n -c --arg id "$(spdx_id "${name}")" --arg name "${name}" --arg version "${version}" \
-    --arg license "${license}" --arg supplier "Organization: ${supplier}" --arg source "${source}" \
+  jq -n -c --arg id "$(spdx_id "${name}")" --arg file_id "SPDXRef-File-$(tr -c 'A-Za-z0-9.\n-' '-' <<<"${name}")" \
+    --arg name "${name}" --arg version "${version}" --arg license "${license}" \
+    --arg supplier "Organization: ${supplier}" --arg download "${download}" --arg sum "${sum}" \
     --arg purl "$(purl "${name}" "${version}" "${source}" "${kind}")" --arg kind "${kind}" \
-    --arg checksum "${binary:+$(sha256 "${binary}")}" '
+    --arg source_info "${source_info}" --arg binary "${binary}" \
+    --arg binary_sha1 "${binary:+$(shasum -a 1 "${app}/${binary}" | cut -d' ' -f1)}" \
+    --arg binary_sha256 "${binary:+$(sha256 "${app}/${binary}")}" '
     {
-      SPDXID: $id, name: $name, versionInfo: $version, supplier: $supplier,
-      downloadLocation: $source, filesAnalyzed: false,
-      licenseConcluded: $license, licenseDeclared: $license, copyrightText: "NOASSERTION",
-      externalRefs: [{referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: $purl}]
-    }
-    + (if $checksum == "" then {} else {checksums: [{algorithm: "SHA256", checksumValue: $checksum}]} end)
-    + (if $kind == "model" then {comment: "Not in the app: downloaded at run time, with the person'"'"'s consent, at this revision, each file checked by SHA-256."} else {} end)
-    | {package: ., relationship: {
+      package: ({
+        SPDXID: $id, name: $name, versionInfo: $version, supplier: $supplier,
+        downloadLocation: $download, filesAnalyzed: false,
+        licenseConcluded: $license, licenseDeclared: $license, copyrightText: "NOASSERTION",
+        externalRefs: [{referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: $purl}]
+      }
+      + (if $sum == "" then {} else {checksums: [{algorithm: "SHA256", checksumValue: $sum}]} end)
+      + (if $source_info == "" then {} else {sourceInfo: $source_info} end)
+      + (if $kind == "model" then {comment: "Not in the app: downloaded at run time, with the person'"'"'s consent, at this revision, each file checked by SHA-256."} else {} end)),
+      files: (if $binary == "" then [] else [{
+        SPDXID: $file_id, fileName: "./\($binary)",
+        checksums: [{algorithm: "SHA1", checksumValue: $binary_sha1}, {algorithm: "SHA256", checksumValue: $binary_sha256}],
+        licenseConcluded: $license, copyrightText: "NOASSERTION"
+      }] end),
+      relationships: ([{
         spdxElementId: "SPDXRef-PracticeKit",
         relationshipType: (if $kind == "model" then "DEPENDS_ON" else "CONTAINS" end),
-        relatedSpdxElement: $id}}'
+        relatedSpdxElement: $id}]
+        + (if $binary == "" then [] else [
+          {spdxElementId: $id, relationshipType: "GENERATES", relatedSpdxElement: $file_id},
+          {spdxElementId: "SPDXRef-PracticeKit", relationshipType: "CONTAINS", relatedSpdxElement: $file_id}
+        ] end))
+    }'
 }
 
-pinned="$(resolved_pins "${root}" | cut -d "${notice_separator}" -f 2)"
+pinned="$(resolved_pins "${root}" | cut -d "${notice_separator}" -f 1,2,4)"
+readmes="$(repository_files "${root}" 'Packages/*/ThirdParty/README.md')"
+app_path="$(realpath "${app}")"
 models="$(model_sources "${root}" | while IFS="${notice_separator}" read -r _ url; do
   [[ -z "${url}" ]] || model_repository "${url}"
 done)"
-readonly pinned models
+readonly pinned models readmes app_path
 holder="$(sed -n -E 's/^Copyright \([cC]\) [0-9-]+ (.+)$/\1/p' "${notice}" | head -n 1)"
 readonly holder
 if [[ -z "${holder}" ]]; then
@@ -188,6 +251,7 @@ printf '%s\n' "${parts[@]}" | jq -s \
       }
       + (if $dmg == "" then {} else {checksums: [{algorithm: "SHA256", checksumValue: $dmg}]} end)
     ] + map(.package)),
+    files: map(.files[]),
     relationships: ([{spdxElementId: "SPDXRef-DOCUMENT", relationshipType: "DESCRIBES",
-      relatedSpdxElement: "SPDXRef-PracticeKit"}] + map(.relationship))
+      relatedSpdxElement: "SPDXRef-PracticeKit"}] + map(.relationships[]))
   }' | "${here}/check-sbom.sh" ${dmg:+"${dmg}"}
