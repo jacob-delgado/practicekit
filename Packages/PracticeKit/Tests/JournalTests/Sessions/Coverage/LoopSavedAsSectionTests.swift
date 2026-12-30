@@ -273,4 +273,28 @@ struct LoopSavedAsSectionTests {
         // Assert: by the time leaving goes on, both days' runs are Riff's
         #expect(try await #require(leaving).value == [70, 100])
     }
+
+    /// A section removed as its runs are marked, none marked yet so it is
+    /// deleted, not retired, ends the marking quietly, and Try Again marks
+    /// nothing: no run is left to make its line.
+    @Test func aSectionRemovedPartWayEndsItsMarkingQuietly() async throws {
+        // Arrange: the riff played nine days back; today, the whole song
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.play(
+            Array(repeating: 70, count: 5), over: Array(repeating: Self.riff, count: 5),
+            daysOn: -9, by: sam, in: journal)
+        try Self.play([100], over: [nil], by: sam, in: journal)
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+
+        // Act: removed after the first write, which found nothing to mark
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+            between: { try journal.setSections(SongSections(), of: songA) })
+        try await journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
+
+        // Assert: nine days back, still the loop's
+        let line = try Self.lines(for: sam, in: journal, days: 10).sections[songA]?.first
+        #expect(line == nil)
+    }
 }
