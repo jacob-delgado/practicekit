@@ -107,7 +107,11 @@ extension Journal {
     /// same part of the song, within `leeway` seconds of each edge, a bar
     /// as the player looks for them, as ``setSections(_:of:leeway:at:)``
     /// matches (``SongSection/isSamePart(as:leeway:)``). The rest are
-    /// added as found. Throws
+    /// added as found, but for an edge one of the person's sections
+    /// reaches under a bar across, and more than a bar past: that edge
+    /// meets theirs, as it would had they saved it after
+    /// (``SongSection/meeting(_:leeway:)``). One around a part of theirs
+    /// is kept whole. Throws
     /// ``Failure/songUnknown`` for a song not ready.
     @discardableResult
     public func keepFoundSections(
@@ -129,8 +133,11 @@ extension Journal {
                     current.add(match)
                     continue
                 }
-                context.insert(SectionRecord(section, of: record))
-                current.add(section)
+                let met = current.all.filter(\.isConfirmed).reduce(section) {
+                    $0.meeting($1, leeway: leeway)
+                }
+                context.insert(SectionRecord(met, of: record))
+                current.add(met)
             }
             record.sectionsFoundAt = date
             return true

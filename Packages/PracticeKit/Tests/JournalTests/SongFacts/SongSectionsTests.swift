@@ -285,6 +285,45 @@ struct SongSectionsTests {
         // Assert: no second chorus over it
         #expect(try journal.sections(of: harborRoad).all == [Self.verse, chorus])
     }
+
+    /// Found after the person saved the chorus a second wider than the
+    /// guesses: each verse found reaching under a bar into it meets its
+    /// edge, kept so, and the chorus found is the person's.
+    @Test func aSectionFoundBesideASavedOneMeetsItsEdge() throws {
+        // Arrange: the person's chorus, a bar 2.6 seconds
+        let (journal, _) = try Self.journal()
+        let chorus = SongSection(name: "Chorus", start: 44, end: 76)
+        try journal.setSections(SongSections([chorus]), of: harborRoad)
+        let found = [
+            SongSection(name: "Verse", start: 15, end: 45, isConfirmed: false),
+            SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false),
+            SongSection(name: "Verse", start: 75, end: 105, isConfirmed: false),
+        ]
+
+        // Act
+        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+
+        // Assert
+        let kept = try journal.sections(of: harborRoad).all
+        #expect(kept.map(\.range) == [15...44, 44...76, 76...105])
+        #expect(kept.map(\.id) == [found[0].id, chorus.id, found[2].id])
+    }
+
+    /// Found after the person saved a hard bar inside the chorus: the
+    /// chorus found is kept whole around it, removing nothing of theirs.
+    @Test func aSectionFoundAroundAPartSavedInsideItIsKeptWhole() throws {
+        // Arrange
+        let (journal, _) = try Self.journal()
+        let hardBar = SongSection(name: "Hard bar", start: 52, end: 56)
+        try journal.setSections(SongSections([hardBar]), of: harborRoad)
+        let found = [SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false)]
+
+        // Act
+        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+
+        // Assert
+        #expect(try journal.sections(of: harborRoad).all == [found[0], hardBar])
+    }
 }
 
 extension SongSectionsTests {
