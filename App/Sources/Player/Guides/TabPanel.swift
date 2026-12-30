@@ -374,7 +374,17 @@ private struct TabStaff: View {
                 let sounding =
                     note.start <= model.positionSeconds && model.positionSeconds < note.end
                 let point = CGPoint(x: x(note.start), y: y(note.string))
-                let knockout = CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)
+                let text = context.resolve(
+                    Text(label).font(.caption.monospacedDigit().weight(sounding ? .bold : .regular))
+                        .foregroundStyle(
+                            sounding
+                                ? Color(nsColor: .alternateSelectedControlTextColor) : .primary))
+                // Two points of room either side of the fret, so a tied
+                // "(12)" sits inside its chip rather than spilling white
+                // past it onto the staff.
+                let width = max(14, text.measure(in: CGSize(width: 80, height: 14)).width + 4)
+                let knockout = CGRect(
+                    x: point.x - width / 2, y: point.y - 7, width: width, height: 14)
                 // The note sounding is drawn as the Mac draws a selection,
                 // never in the accent alone: the person picks it, and a
                 // yellow one on the knockout's white reads at 1.5:1.
@@ -384,12 +394,7 @@ private struct TabStaff: View {
                         Color(
                             nsColor: sounding
                                 ? .selectedContentBackgroundColor : .textBackgroundColor)))
-                context.draw(
-                    Text(label).font(.caption.monospacedDigit().weight(sounding ? .bold : .regular))
-                        .foregroundStyle(
-                            sounding
-                                ? Color(nsColor: .alternateSelectedControlTextColor) : .primary),
-                    at: point)
+                context.draw(text, at: point)
             }
         }
     }
