@@ -58,8 +58,9 @@ public struct DroppedSongFile: Sendable {
     }
 
     /// Where this launch copies the files lent only for a drop, a folder
-    /// of its own, so a quit removes no other copy of the app's.
-    private static let copies = FileManager.default.temporaryDirectory.appending(
+    /// of its own, so a quit removes no other copy of the app's; a test
+    /// checks a copy is the app's own by it.
+    package static let copies = FileManager.default.temporaryDirectory.appending(
         path: "Dropped Songs/\(UUID().uuidString)", directoryHint: .isDirectory)
 
     /// The song's `file`, kept where it is when it is the original, or
