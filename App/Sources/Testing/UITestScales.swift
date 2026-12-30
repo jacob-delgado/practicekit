@@ -6,7 +6,7 @@
     /// The scale path under UI test: a test can ask for a person who has
     /// passed every scale on it, which takes weeks of practice to reach,
     /// or the first only, the day before, so today it is played from
-    /// memory first.
+    /// memory first; or for the first Undo of I Know This One refused.
     @MainActor
     enum UITestScales {
         static let variable = "PRACTICEKIT_UI_TEST_SCALES"
@@ -24,6 +24,21 @@
 
         static var asked: Asked? {
             ProcessInfo.processInfo.environment[variable].flatMap(Asked.init)
+        }
+
+        /// Whether the test asks for the first Undo of I Know This One to
+        /// be refused (`PRACTICEKIT_UI_TEST_SCALE_UNDO=refused-once`).
+        private static let undoRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SCALE_UNDO"] == "refused-once"
+        private static var hasRefusedUndo = false
+
+        /// Throws before the first Undo of I Know This One is saved, when
+        /// the test asks, as the store refuses a save as invalid: the step
+        /// says so, and the next Undo goes through.
+        static func refuseUndoIfAsked() throws {
+            guard undoRefused, !hasRefusedUndo else { return }
+            hasRefusedUndo = true
+            throw Journal.Failure.notSaved
         }
 
         /// Passes what the test asks for, before `date`, for the person
