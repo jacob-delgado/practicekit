@@ -91,6 +91,13 @@ public final class Journal {
     public var onSongStatusChange: (@MainActor () -> Void)?
     /// Whether the write under way changed a song's status.
     var changesAStatus = false
+    /// Called after each saved write that listed songs again: put back
+    /// from the Trash, or found in the library by a read, as a folder
+    /// dragged back in Finder is. Set by whoever holds the journal; whoever
+    /// hears it may write, as ``onSongStatusChange``'s hearer may.
+    public var onSongsBack: (@MainActor (Set<SongID>) -> Void)?
+    /// The songs the write under way listed again.
+    var songsBack: Set<SongID> = []
     /// The songs a read found in the Trash on a disk that keeps no date
     /// of the move, noted there as found (``TrashedSong/Arrival/found``):
     /// kept only while the journal is open, as the store keeps no more of
@@ -180,13 +187,19 @@ public final class Journal {
     func write<Result>(_ work: () throws -> Result) throws -> Result {
         guard !isClosed else { throw Failure.closed }
         assert(!isWriting, "A journal write called another")
-        defer { changesAStatus = false }
+        defer {
+            changesAStatus = false
+            songsBack = []
+        }
         let result = try saving(work)
-        // Once the write is over, its flag cleared first: a write whoever
+        // Once the write is over, its flags cleared first: a write whoever
         // hears it makes is then a write of its own, after this one.
         let changedAStatus = changesAStatus
+        let back = songsBack
         changesAStatus = false
+        songsBack = []
         if changedAStatus { onSongStatusChange?() }
+        if !back.isEmpty { onSongsBack?(back) }
         return result
     }
 

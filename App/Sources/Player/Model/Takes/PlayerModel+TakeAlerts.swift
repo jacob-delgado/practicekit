@@ -31,10 +31,11 @@ extension PlayerModel {
     }
 
     /// Says in an alert that the take recorded along with the song `name`
-    /// went to the Trash with it, unlisted: its sound was saved into the
-    /// song's folder as the folder went, so it is there, but its row
-    /// couldn't be kept for a song no longer in the library. Recording it
-    /// again isn't asked for, as nothing was lost.
+    /// went to the Trash with it, unlisted for now: its sound was saved
+    /// into the song's folder as the folder went, so it is there, and its
+    /// row waits for the song to come back while the app runs
+    /// (``TakeRows/Outcome/songGone``). Recording it again isn't asked
+    /// for, as nothing was lost.
     private static func sayTakeGoneWithItsSong(recordedWith name: String) {
         let alert = NSAlert()
         alert.messageText = takeGoneTitle
@@ -69,11 +70,11 @@ extension PlayerModel {
     }
 
     /// A take recorded along with the song `name`, saved as the song
-    /// went to the Trash.
+    /// went to the Trash, listed if the song comes back before Quit.
     static func takeGone(recordedWith name: String) -> String {
         "The take recorded along with “\(name)” was saved in its song's folder as the song "
-            + "went to the Trash, so it isn't listed. Its recording is in that folder's takes "
-            + "folder, in the Trash."
+            + "went to the Trash. Put the song back before you quit, and the take is listed "
+            + "with the rest. Its recording is in that folder's takes folder, in the Trash."
     }
 }
 

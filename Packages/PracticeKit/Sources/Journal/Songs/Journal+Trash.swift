@@ -119,6 +119,7 @@ extension Journal {
         try write {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
             record.change(to: try record.state.putBack(), at: date)
+            songsBack = [song]
         }
         songsFoundInTrash.remove(song)
     }

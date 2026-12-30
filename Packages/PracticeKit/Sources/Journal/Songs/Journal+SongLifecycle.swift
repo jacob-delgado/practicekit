@@ -75,6 +75,7 @@ extension Journal {
         if !found.isEmpty {
             try write {
                 for record in found { record.change(to: record.state.found(), at: .now) }
+                songsBack = Set(found.map(\.songID))
             }
         }
         return LibrarySongs(records, folders: folders, foundInTrash: songsFoundInTrash)
