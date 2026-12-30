@@ -233,6 +233,23 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertTrue(isLabel, "white on the highlight is the system's label")
     }
 
+    /// The system's label on the selection where the sidebar's frame
+    /// runs past the window, as its outline's does, under the bar or
+    /// past the last row: the sidebar's ground is read from what the
+    /// window draws of it, and the label is still the system's.
+    func testTheSystemsLabelIsLeftOutWhereTheSidebarRunsPastTheWindow() throws {
+        // Arrange
+        let row = try selectedRow(0xFFFFFF)
+        let pastTheWindow = CGRect(x: 100, y: 96, width: 20, height: 30)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: pastTheWindow)
+
+        // Assert
+        XCTAssertTrue(isLabel, "the system's label, though the sidebar runs past the window")
+    }
+
     /// A text the app colors on the selected row, in the label color as
     /// forcing it draws it, #262626 on the highlight, 4.4:1, as a song's
     /// name did (`SongRow`): not the system's label, and kept.

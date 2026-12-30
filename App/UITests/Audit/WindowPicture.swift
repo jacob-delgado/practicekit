@@ -163,12 +163,13 @@ struct WindowPicture {
     }
 
     /// Whether `frame` draws marks, all of them in `color`, on a ground
-    /// other than the one most of `place` shows: as the system draws its
-    /// selected row's label in the sidebar, white on the selection's
-    /// highlight.
+    /// other than the one most of `place` shows in the window: as the
+    /// system draws its selected row's label in the sidebar, white on
+    /// the selection's highlight. The sidebar's outline runs past the
+    /// window, so its ground is read from the part the window draws.
     func drawsOnly(_ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect) -> Bool {
         guard let drawing = drawing(in: frame), !drawing.marks.isEmpty,
-            let pixels = pixels(in: place),
+            let pixels = pixels(in: place.intersection(window)),
             let placeGround = Self.commonest(in: Self.counts(of: pixels.colors))
         else { return false }
         return Self.contrast(drawing.ground, placeGround) >= Self.groundLike
