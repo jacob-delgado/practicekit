@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 /// JPEG, or PNG where it is partly clear, the pictures an MP3's tag takes,
 /// whatever it was saved as.
 @MainActor
+@Suite(.timeLimit(.minutes(5)))
 struct ExportCoverTests {
     private typealias Fixture = CoverFixture
 
