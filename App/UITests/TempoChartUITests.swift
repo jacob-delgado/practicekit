@@ -50,6 +50,38 @@ final class TempoChartUITests: UITestCase {
         XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
     }
 
+    /// Once the song is learned, Progress offers to mark it Able to Play,
+    /// which moves it in the sidebar, and is offered no more: the only
+    /// check of the line's button (`FullSpeedLine`), whose stage
+    /// `FullSpeedStageTests` pins.
+    @MainActor
+    func testALearnedSongIsMarkedAbleToPlayFromProgress() throws {
+        // Arrange: Song 120's last cold run needed played, the summary
+        // closed with the song unmarked, then Progress
+        let app = FixtureLibrary(
+            songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120), playedAloneYesterday: true
+        ).launch()
+        app.startSession("5 min", song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 5), "set up")
+        app.buttons["Clean"].click()
+        app.stopSession()
+        app.sheets.radioButtons["About Right"].click()
+        app.sheets.buttons["Done"].click()
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        let mark = app.buttons["Mark as Able to Play"]
+        XCTAssertTrue(mark.appears(within: 10), "offered once the song is learned")
+        let sidebar = app.outlines["Songs"]
+        XCTAssertFalse(sidebar.staticTexts["Able to Play"].exists, "no song is Able to Play yet")
+
+        // Act
+        mark.click()
+
+        // Assert: moved, and offered no more
+        XCTAssertTrue(sidebar.staticTexts["Able to Play"].appears(within: 5), "the song moved")
+        XCTAssertTrue(mark.disappears(within: 5), "offered no more")
+    }
+
     @MainActor
     func testALoopedSectionHasALineOfItsOwnChosenWithItsSong() throws {
         // Arrange: five clean in a row of Song Parts 120, then five with
