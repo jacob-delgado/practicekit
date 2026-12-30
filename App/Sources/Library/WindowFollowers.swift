@@ -119,7 +119,7 @@ extension NavigationSplitViewVisibility: @retroactive SidebarColumns {
 /// Moving songs to the Trash from the window, asked as everywhere, for its
 /// sidebar and the Song menu; a song going to the Trash from anywhere
 /// closes here first, so nothing of it is written after its folder has
-/// gone.
+/// gone; one asked back from no window is put back here.
 struct FollowsRemoval: ViewModifier {
     let library: LibraryModel
     let removal: SongRemoval
@@ -129,6 +129,11 @@ struct FollowsRemoval: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
                 if let id = note.object as? Song.ID, library.selection == .song(id) {
                     library.selection = nil
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .songAskedBack)) { note in
+                if let id = note.object as? Song.ID {
+                    removal.putBack(asked: id, among: library.trashed)
                 }
             }
             .modifier(ConfirmsSongRemoval(removal: removal))

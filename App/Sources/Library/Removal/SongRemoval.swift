@@ -287,6 +287,18 @@ final class SongRemoval {
         return true
     }
 
+    /// Puts the song `id` back, asked from no window (a take's alert),
+    /// where `trashed`, a window's list of the Trash, has it and its
+    /// folder is in the Trash still: every window hears the ask, and the
+    /// first puts it back, its folder gone from the Trash leaving the
+    /// rest nothing to do.
+    func putBack(asked id: SongID, among trashed: [TrashedSong]) {
+        guard let song = trashed.first(where: { $0.id == id }),
+            FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
+        else { return }
+        putBack(song)
+    }
+
     /// Does again what failed, as `attempt` says.
     func tryAgain(_ attempt: Attempt) {
         switch attempt {
@@ -386,6 +398,10 @@ extension Notification.Name {
     /// A song is about to be moved to the Trash (its id is the object):
     /// a window showing it closes it first.
     static let songWillBeRemoved = Notification.Name("PracticeKitSongWillBeRemoved")
+    /// A song in the Trash is asked back from no window (its id is the
+    /// object), as a take's alert asks: a window that lists it puts it
+    /// back (``SongRemoval/putBack(asked:among:)``).
+    static let songAskedBack = Notification.Name("PracticeKitSongAskedBack")
 }
 
 /// Asks before moving a song to the Trash, as `removal` asks, and says why

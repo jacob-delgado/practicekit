@@ -946,11 +946,12 @@ Two strips stay visible on every screen, and the bar holds the click:
   as its song went to the Trash is said in an alert, as its screen
   went with the song ("The take went to the Trash with its song.",
   "The take recorded along with “Harbor Road” was saved in its song's
-  folder as the song went to the Trash. Put the song back before you
-  quit, and the take is listed with the rest. Its recording is in that
-  folder's takes folder, in the Trash."), and listed once the song is
-  back while PracticeKit runs: put back, or dragged back in Finder and
-  found by the library's next read. Removing
+  folder as the song went to the Trash. Click Put Back to bring the song
+  back, and the take is listed with the rest. Or put it back later from
+  the sidebar's Trash, before you quit.", *Put Back*, the default, which
+  puts the song back, and *Cancel*), and listed once the song is back
+  while PracticeKit runs: put back, or dragged back in Finder and found
+  by the library's next read. Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
   setup of each song, settings, rigs, pedals and 12 recorded takes are

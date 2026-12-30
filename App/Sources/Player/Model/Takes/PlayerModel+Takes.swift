@@ -381,7 +381,7 @@ extension PlayerModel {
         do {
             try settle(outcome)
         } catch {
-            sayTakeNotSaved(error, recordedWith: song.name)
+            sayTakeNotSaved(error, recordedWith: song)
         }
     }
 
@@ -397,7 +397,7 @@ extension PlayerModel {
         do {
             try keepRecordingAtOnce()
         } catch {
-            Self.sayTakeNotSaved(error, recordedWith: song.name)
+            Self.sayTakeNotSaved(error, recordedWith: song)
         }
         pause()
         saveNow()
