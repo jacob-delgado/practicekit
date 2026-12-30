@@ -358,7 +358,8 @@
             guard song.contains("Parts") else { return }
             let chorusStart: Double = song.hasSuffix("Chorded") ? 6 : 2
             let chorusEnd: Double = song.hasSuffix("Chorded") ? 24 : 4
-            try journal.keepFoundSections([], of: id, leeway: 0)
+            // None found, so no bar is measured.
+            try journal.keepFoundSections([], of: id, barSeconds: { _ in 0 })
             try journal.setSections(
                 SongSections([
                     SongSection(name: "Verse", start: 0, end: chorusStart),

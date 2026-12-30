@@ -181,16 +181,16 @@ final class SectionLane {
     /// `barStarts`, the bars the click counts
     /// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``).
     /// One the person has, or had and removed, keeps its identity and
-    /// their name, a bar of `leeway` either way
-    /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
+    /// their name, within a bar either way, as long as `bars` says a bar
+    /// lasts there (``Journal/keepFoundSections(_:of:barSeconds:at:)``).
     func keep(
-        found: [SongSection], onBars barStarts: [Double], songSeconds: Double, leeway: Double
+        found: [SongSection], onBars barStarts: [Double], songSeconds: Double, bars: BarLengths
     ) {
         var snapped = SongSections(found)
         snapped.snapSuggestions(
             to: barStarts, songSeconds: songSeconds, edgesLateBy: SectionFinder.edgeLateSeconds)
         keep { journal, song in
-            try journal.keepFoundSections(snapped.all, of: song, leeway: leeway)
+            try journal.keepFoundSections(snapped.all, of: song, barSeconds: bars.seconds(over:))
         }
     }
 
