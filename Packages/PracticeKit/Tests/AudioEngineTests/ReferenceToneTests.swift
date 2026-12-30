@@ -152,6 +152,25 @@ struct ReferenceToneTests {
         #expect(after[2_400...].allSatisfy { $0 == 0 }, "silent 50 ms after the stop")
     }
 
+    /// A tone let go while it plays stops its engine first, so the
+    /// render thread never reads on past the sounds kept for it.
+    @MainActor
+    @Test func aToneLetGoStopsItsEngine() throws {
+        // Arrange: the low E playing on an engine the test keeps
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        var tone: ReferenceTone? = ReferenceTone(engine: engine)
+        tone?.play(Self.lowE)
+        try #require(engine.isRunning)
+
+        // Act
+        tone = nil
+
+        // Assert
+        #expect(!engine.isRunning, "stopped as the tone went")
+    }
+
     @MainActor
     @Test func aStoppedOrSilentToneSoundsNothing() throws {
         // Arrange
