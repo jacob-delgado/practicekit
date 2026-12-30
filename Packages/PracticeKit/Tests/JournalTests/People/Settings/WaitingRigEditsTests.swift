@@ -13,7 +13,6 @@ struct WaitingRigEditsTests {
     private final class Attempts {
         private(set) var tried: [Tried] = []
         private(set) var failed: [Tried] = []
-        private let (saves, saved) = AsyncStream.makeStream(of: Tried.self)
 
         struct Tried: Equatable {
             let slot: RigSlot
@@ -29,13 +28,6 @@ struct WaitingRigEditsTests {
             } catch {
                 failed.append(tried)
             }
-            saved.yield(tried)
-        }
-
-        /// Waits for the first save tried.
-        func firstSave() async -> Tried? {
-            for await tried in saves { return tried }
-            return nil
         }
     }
 
@@ -50,12 +42,12 @@ struct WaitingRigEditsTests {
         alex = try journal.addPerson(named: "Alex", role: .student)
     }
 
-    /// Changes kept `restingTime` after the last, an hour by default, so
-    /// the knob never rests within a test and only
+    /// Changes kept once `rest` ends, which only the test ends, so the
+    /// knob rests only when a test says, and otherwise only
     /// ``WaitingRigEdits/saveNow()`` keeps them.
-    private func waitingEdits(restingTime: Duration = .seconds(3600)) -> WaitingRigEdits {
+    private func waitingEdits(rest: HeldRest = HeldRest()) -> WaitingRigEdits {
         let attempts = attempts
-        return WaitingRigEdits(journal: journal, restingTime: restingTime) { slot, person, write in
+        return WaitingRigEdits(journal: journal, rest: rest) { slot, person, write in
             attempts.attempt(slot, person, write)
         }
     }
@@ -67,19 +59,19 @@ struct WaitingRigEditsTests {
         return rig
     }
 
-    // A limit counts from the target's start, so it allows for the whole
-    // run (Packages/PracticeKit/CLAUDE.md, *Tests*).
-    @Test(.timeLimit(.minutes(10)))
-    func aChangeIsKeptOnceTheKnobRests() async throws {
+    @Test func aChangeIsKeptOnceTheKnobRests() throws {
         // Arrange
-        let waiting = waitingEdits(restingTime: .milliseconds(1))
+        let rest = HeldRest()
+        let waiting = waitingEdits(rest: rest)
+        waiting.record(Self.cleanDriven, changedFrom: Rig.starters[0], in: .rigA, of: sam)
+        let triedWhileTurning = attempts.tried
 
         // Act
-        waiting.record(Self.cleanDriven, changedFrom: Rig.starters[0], in: .rigA, of: sam)
+        rest.end()
 
         // Assert
-        let saved = await attempts.firstSave()
-        #expect(saved == .init(slot: .rigA, person: sam.id))
+        #expect(triedWhileTurning.isEmpty)
+        #expect(attempts.tried == [.init(slot: .rigA, person: sam.id)])
         #expect(try journal.rigs(of: sam)[0] == Self.cleanDriven)
     }
 
