@@ -1,3 +1,4 @@
+import CoreAudio
 import CoreMIDI
 import Foundation
 import PracticeVocabulary
@@ -101,10 +102,8 @@ public final class MIDIListener {
     /// When a packet was sent, in seconds of the host's clock: now for one
     /// stamped 0, as a source sending as it plays leaves it.
     nonisolated private static func seconds(of stamp: MIDITimeStamp) -> TimeInterval {
-        var timebase = mach_timebase_info_data_t()
-        mach_timebase_info(&timebase)
-        let ticks = stamp == 0 ? mach_absolute_time() : stamp
-        return Double(ticks) * Double(timebase.numer) / Double(timebase.denom) / 1e9
+        let hostTime = stamp == 0 ? AudioGetCurrentHostTime() : stamp
+        return Double(AudioConvertHostTimeToNanos(hostTime)) / 1e9
     }
 
     /// The MIDI 1.0 bytes of a universal packet's channel voice message
