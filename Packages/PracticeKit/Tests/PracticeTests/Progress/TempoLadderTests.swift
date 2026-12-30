@@ -259,4 +259,15 @@ struct TempoLadderTests {
         #expect(
             ladder.restOfStep == "Loop the hardest bars, then end with one clean at full speed.")
     }
+
+    @Test func aPassedPartLyingInAnotherEndsItsStepPlayingTheOneAround() {
+        // Act
+        let ladder = Self.ladder(passed: 80, fullSpeed: 92)
+
+        // Assert
+        #expect(
+            ladder.restOfStep(steppingOut: "all of Chorus")
+                == "Try a few at 85 (misses are fine), loop the hardest bars, then play all of Chorus once at 80."
+        )
+    }
 }

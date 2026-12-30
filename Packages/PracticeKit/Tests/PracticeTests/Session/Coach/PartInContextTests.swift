@@ -6,8 +6,57 @@ import Testing
 private let harborRoad = SongID()
 
 /// A part marked inside another, played in context: clean runs over the
-/// section around it count for it.
+/// section around it count for it, and once it holds on its own, the
+/// coach steps the person back out through each section around it to the
+/// whole song.
 struct PartInContextTests {
+    private static let wholeHarborRoad = SongFocus.whole(harborRoad)
+
+    /// A solo, its last bars, and a bend in them.
+    private static let solo = SongSections([
+        SongSection(id: .chorus, name: "Solo", start: 60, end: 90),
+        SongSection(id: .chorus2, name: "Solo end", start: 80, end: 90),
+        SongSection(id: .riff, name: "Bend", start: 85, end: 86.5),
+    ])
+    private static let bend = PlayedStretch.section(id: .riff, name: "Bend", loop: 83...89)
+
+    @Test func aPartNestedTwoDeepStepsOutThroughEachSectionAroundIt() {
+        // Arrange
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: Self.bend) }
+
+        // Assert
+        #expect(
+            coach.heldPassageLine(atBPM: 72, among: Self.solo)
+                == "5 clean in a row on Bend alone at 72 BPM. Now play it from the bar before it into the bar after, then all of Solo end, then all of Solo, then the whole song at 72."
+        )
+    }
+
+    @Test func aSpotAcrossWhereTwoMeetStepsOutFromOneIntoTheOther() {
+        // Arrange: the way into the chorus, across where the verse meets it
+        let sections = SongSections([
+            SongSection(id: .verse, name: "Verse", start: 15, end: 45, isConfirmed: false),
+            SongSection(id: .chorus, name: "Chorus", start: 45, end: 75, isConfirmed: false),
+            SongSection(id: .riff, name: "Into Chorus", start: 43, end: 47),
+        ])
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 {
+            coach.record(.clean, over: .section(id: .riff, name: "Into Chorus", loop: 41...49))
+        }
+
+        // Assert
+        #expect(
+            coach.heldPassageLine(atBPM: 72, among: sections)
+                == "5 clean in a row on Into Chorus alone at 72 BPM. Now play it from the bar before it into the bar after, then from Verse into Chorus, then the whole song at 72."
+        )
+    }
+
     @Test func fiveCleanOverTheSectionAroundAPartPassItsStep() {
         // Arrange: the bend's step
         let bendPart = SongFocus.part(

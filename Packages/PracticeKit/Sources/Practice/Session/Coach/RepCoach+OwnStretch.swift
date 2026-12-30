@@ -31,13 +31,9 @@ enum OwnStretch: Equatable, Sendable {
         }
     }
 
-    /// The section `around` a passage held, to play on the way out to
-    /// it, said before it: "Chorus, then "; nothing where there's none,
-    /// or where it is this part, which the sentence names next.
-    func steppedOut(through around: SongSection?) -> String {
-        guard let around else { return "" }
-        if case .part(let part) = self, part.id == around.id { return "" }
-        return "\(around.name), then "
+    /// The part's identity, for a part.
+    var partID: SectionID? {
+        if case .part(let part) = self { part.id } else { nil }
     }
 
     /// What to play next, said in a sentence: "the whole song", "Chorus".
@@ -59,17 +55,47 @@ extension SongFocus.Part {
     }
 }
 
+extension SongSections {
+    /// The way back out from the section `id` to the whole song, said:
+    /// through each section it lies inside, the innermost first ("all of
+    /// Solo end, then all of Solo"), or from one it lies across into the
+    /// next ("from Verse into Chorus"), as a teacher steps a student back
+    /// out of a spot (``setting(of:)``). It stops before `next`, the part
+    /// played after, which the sentence names. Nil for a section of the
+    /// form, and for one not among them.
+    public func wayOut(from id: SectionID, before next: SectionID? = nil) -> String? {
+        guard let section = all.first(where: { $0.id == id }) else { return nil }
+        let ways: [String]
+        switch setting(of: section) {
+        case nil:
+            return nil
+        case .inside(let around):
+            ways = around.prefix { $0.id != next }.map { "all of \($0.name)" }
+        case .across(let across):
+            guard !across.contains(where: { $0.id == next }), let first = across.first,
+                let last = across.last
+            else { return nil }
+            ways = [
+                first.id == last.id
+                    ? "all of \(first.name)" : "from \(first.name) into \(last.name)"
+            ]
+        }
+        return ways.isEmpty ? nil : ways.joined(separator: ", then ")
+    }
+}
+
 extension RepCoach {
     /// What clean runs in a row over a passage that doesn't pass the item
     /// are worth, and what comes next, at `bpm`, the slowest of them:
     /// "5 clean in a row on the loop at 72 BPM. Widen it a bar each side,
-    /// then play the whole song at 72." A section marked inside another
-    /// of `sections` steps out through that one, as a teacher steps a
-    /// student back out: "…with the bar before it, then Chorus, then the
-    /// whole song" (``SongSections/around(_:)``). Nil unless the runs
-    /// have reached the number to pass over one.
+    /// then play the whole song at 72." A section marked in others of
+    /// `sections` steps back out through them, as a teacher steps a
+    /// student back out: "…from the bar before it into the bar after,
+    /// then all of Chorus, then the whole song"
+    /// (``SongSections/wayOut(from:before:)``). Nil unless the runs have
+    /// reached the number to pass over one.
     public func heldPassageLine(
-        atBPM bpm: Int?, among sections: SongSections = SongSections()
+        atBPM bpm: Int?, among sections: SongSections
     )
         -> String?
     {
@@ -81,9 +107,8 @@ extension RepCoach {
         case .loop:
             "\(held) on the loop\(tempo). Widen it a bar each side, then play \(next)\(nextTempo)."
         case .section(let id, let name, _):
-            "\(held) on \(name) alone\(tempo). Now play it with the bar before it, then "
-                + own.steppedOut(
-                    through: sections.all.first { $0.id == id }.flatMap(sections.around))
+            "\(held) on \(name) alone\(tempo). Now play it from the bar before it into the bar after, then "
+                + (sections.wayOut(from: id, before: own.partID).map { "\($0), then " } ?? "")
                 + "\(next)\(nextTempo)."
         case .wholeSong: nil
         }

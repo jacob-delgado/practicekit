@@ -254,7 +254,7 @@ public struct RepCoach: Equatable, Sendable {
     /// after a review's run once more, which says how it went, once a
     /// review's slip holds, which asks for its run once more, or once they
     /// reach the number over a loop or another section, which doesn't
-    /// pass the item (``heldPassageLine(atBPM:)``); the pass standing,
+    /// pass the item (``heldPassageLine(atBPM:among:)``); the pass standing,
     /// where the item passed before and the count is short of the number
     /// again; else the count it left.
     public func count(after recorded: Recorded) -> CoachStage.CountSaid {

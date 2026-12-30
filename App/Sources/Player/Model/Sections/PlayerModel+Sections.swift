@@ -156,6 +156,17 @@ extension PlayerModel: StepPlayer {
                 SongFocus.Part(id: $0.id, name: $0.name, seconds: $0.range)
             })
     }
+
+    var songSections: SongSections {
+        let names = Dictionary(
+            songParts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return SongSections(
+            sections.all.map { section in
+                var named = section
+                named.name = names[section.id] ?? section.name
+                return named
+            })
+    }
 }
 
 extension HowPlayed {

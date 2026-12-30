@@ -76,12 +76,9 @@ struct BestTempoChart: View {
                 choose: show)
         }
         // A song's sections sharing a name are told apart by where they
-        // start, and a section's note steps out through the one it lies
+        // start, and a section's note steps out through those it lies
         // in: their song's sections say both.
-        .task(id: model.tempo.lines) {
-            model.readSectionStarts()
-            model.readSectionsAround()
-        }
+        .task(id: model.tempo.lines) { model.readSongSections() }
     }
 
     private var chart: some View {
@@ -120,7 +117,7 @@ struct BestTempoChart: View {
         {
             SectionLineNote(
                 section: section.name, song: songName(line.song),
-                around: model.sectionsAround[line],
+                wayOut: model.waysOut[line],
                 songHasALine: model.tempo.lines.contains(
                     TempoLine(song: line.song, sectionID: nil)),
                 holdsFullSpeed: fullSpeed.map { model.holdsFullSpeed(line, fullSpeedBPM: $0) }

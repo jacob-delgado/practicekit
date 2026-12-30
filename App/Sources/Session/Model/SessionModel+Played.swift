@@ -113,6 +113,10 @@ protocol StepPlayer: AnyObject {
     /// The song's parts the person confirmed: where a review's run
     /// through can have slipped.
     var songParts: [SongFocus.Part] { get }
+    /// The song's sections, suggestions too, a part of the person's
+    /// named as the steps call it ("Chorus 2"), a suggestion by its guess
+    /// ("Chorus"): what a part steps back out through.
+    var songSections: SongSections { get }
     /// Loops `part` from a bar before it to a bar after, or with none
     /// clears the loop.
     func loop(_ part: SongFocus.Part?)
