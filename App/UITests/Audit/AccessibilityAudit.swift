@@ -34,9 +34,9 @@ extension XCUIApplication {
     ///   and which the audit failed on Today's row at 3.4:1 as drawn in
     ///   Dark Mode, the blue accent tinted by the sidebar's glass
     ///   (2026-12-30): the HIG asks an app to use the system's selection,
-    ///   not to change it. Only the texts of the row's cell, the label
-    ///   the system draws: anything else in the row is judged as the
-    ///   rest of the sidebar is. And
+    ///   not to change it. Only the row, its cell and the cell's texts,
+    ///   which hold the label the system draws: anything else in the row
+    ///   is judged as the rest of the sidebar is. And
     ///   on the materials where the app draws, the sidebar, a popover's
     ///   own window and the inspector column (its content identified
     ///   "Inspector"), what the window's picture draws at 4.5:1 or more:
@@ -44,13 +44,18 @@ extension XCUIApplication {
     ///   heading at 7.2:1 and the mixer's footer at 12.5:1 (2026-12-24),
     ///   which passed over an opaque background tried for the check. A
     ///   text there the picture measures under 4.5:1, or can't tell from
-    ///   what's beside it (an icon, a cover), stays a failure
-    ///   (`isLeftOutOnMaterial(framed:in:)`), so a faint caption added to
-    ///   the mixer or the sidebar fails (`UITestFaintText`). A sidebar
-    ///   row's text holds its icon or cover in its frame, so the picture
-    ///   measures its words past it, where a gap parts them
-    ///   (`isLeftOutInSidebar(framed:in:)`): the audit failed the
-    ///   sidebar's own rows, white at 14.9:1 (2026-12-30). A control
+    ///   what's beside it (an icon, a cover, a fainter run), stays a
+    ///   failure (`isLeftOutOnMaterial(framed:in:)`), so a faint caption
+    ///   added to the mixer fails (`UITestFaintText`). A sidebar row's
+    ///   text holds its icon in its frame, and its cell gives no frame of
+    ///   the icon's own, so the picture tells the icon by its mark, the
+    ///   first, drawn wholly before the others and no wider than the row
+    ///   is tall, holds it to a graphic's 3:1 and every other mark to the
+    ///   text's 4.5:1, and keeps a frame of more than three marks, a
+    ///   cover's (`isLeftOutInSidebar(framed:in:)`): the audit failed the
+    ///   sidebar's own rows, white at 14.9:1 beside their icons at 4.6:1
+    ///   (2026-12-30). So do its rows and cells, which hold the same, and
+    ///   which AppKit calls disabled. A control
     ///   there the picture measures under 4.5:1 stays one too, its label
     ///   being text; a
     ///   graphic, an image or a symbol, under 3:1, the contrast WCAG asks
@@ -61,8 +66,9 @@ extension XCUIApplication {
     ///   picture can't measure, a bezel or a track and its knob around the
     ///   label, is left to its preview's renders
     ///   (`isControlLeftOutOnMaterial(framed:in:)`,
-    ///   `isGraphicLeftOutOnMaterial(framed:in:)`), and so is a disabled
-    ///   one, which WCAG exempts and AppKit dims.
+    ///   `isGraphicLeftOutOnMaterial(framed:in:)`), but not in the
+    ///   sidebar, where nothing is drawn around a label; and so is a
+    ///   disabled one, which WCAG exempts and AppKit dims.
     ///   A text running past the window, as a popover's can, is left out
     ///   as any such text is: the picture holds only the window. And the
     ///   bottom bar's display (identified "BarDisplay"), on the bar's
@@ -261,7 +267,7 @@ extension XCUIApplication {
                 on: Read(
                     snapshot, isOnSheet: sheet?.contains(Identity(snapshot)) ?? false,
                     isInChart: charts.contains(Identity(snapshot))))
-            if !ignored { Self.name(issue, on: snapshot) }
+            if !ignored { name(issue, on: snapshot) }
             return ignored
         }
 
@@ -323,9 +329,10 @@ extension XCUIApplication {
         }
 
         /// The label the system draws on the highlight of `outline`'s
-        /// selected row, white on the accent: the texts of the row's cell
-        /// itself, and nothing else in the row, no image or control, and
-        /// no text in a group of its own.
+        /// selected row, white on the accent: the row, its cell and the
+        /// texts of the cell itself, which hold the label, and nothing else
+        /// in the row, no image or control, and no text in a group of its
+        /// own.
         @MainActor
         private static func labelOnSelection(
             in outline: (any XCUIElementSnapshot)?
@@ -335,7 +342,7 @@ extension XCUIApplication {
             }
             let cells = selected.flatMap(\.children).filter { $0.elementType == .cell }
             let texts = cells.flatMap(\.children).filter { $0.elementType == .staticText }
-            return Set(texts.map(Identity.init))
+            return Set((selected + cells + texts).map(Identity.init))
         }
 
         /// The elements of `windows` the system draws on a material: an
@@ -380,107 +387,19 @@ extension XCUIApplication {
             }
         }
 
-        /// Names the element of an issue that fails the test, as text in the
-        /// results: the audit's own report shows it only in a screenshot.
+        /// Names the element of an issue that fails the test, and what the
+        /// window's picture draws in its frame, as text in the results: the
+        /// audit's own report shows it only in a screenshot.
         @MainActor
-        private static func name(
+        private func name(
             _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot
         ) {
             XCTContext.runActivity(
                 named: "Audit issue \"\(issue.compactDescription)\" on element type "
                     + "\(element.elementType.rawValue), label \"\(element.label)\", identifier "
-                    + "\"\(element.identifier)\", value \"\(element.value ?? "")\", at \(element.frame)"
+                    + "\"\(element.identifier)\", value \"\(element.value ?? "")\", at \(element.frame), "
+                    + "drawn \(picture.reading(of: element.frame))"
             ) { _ in }
-        }
-
-        /// The contrast WCAG asks of body text, asked of every text the
-        /// audit misjudges, and of the app's own on a material.
-        static let readable = 4.5
-
-        /// The contrast WCAG asks of a graphic that conveys something, an
-        /// icon or a symbol (1.4.11), asked of the app's own on a material.
-        static let visible = 3.0
-
-        /// Whether the audit misjudges a text framed `frame`: its top off a
-        /// whole point down the screen.
-        ///
-        /// The audit fails such a text, and passes it on a whole point,
-        /// though its pixels are the same: the Journal calendar's caption
-        /// in some forty placings (2026-12-26), and a step's countdown, at
-        /// body size, in eighteen audits (2026-12-27): at 332.5 and 333.5
-        /// it failed every time, at 333.0 it passed every time, its glyphs
-        /// #DFDFDF on #2B2C2E, 10.5:1, a pixel lower each time. Where its
-        /// frame stood across the screen made no difference.
-        static func misjudges(_ frame: CGRect) -> Bool {
-            frame.minY != frame.minY.rounded()
-        }
-
-        /// Whether a text framed `frame` is one the audit misjudges that
-        /// `picture`, the window's, draws at 4.5:1 or more. No for a text
-        /// on a whole point, or one the picture can't measure: the audit's
-        /// verdict stands. The picture is measured only for a misjudged
-        /// text.
-        static func isMisjudgedText(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-            misjudges(frame) && drawsReadably(framed: frame, in: picture)
-        }
-
-        /// Whether a text of the app's own framed `frame`, on a material of
-        /// the system's (a popover's window, the inspector), is left out of
-        /// the audit: when `picture`, the window's, draws it at 4.5:1 or
-        /// more. No when the picture can't tell it from what's beside it
-        /// (an icon, a cover): nothing shows it reads well. One past the
-        /// window's frame never comes here: it is left out as any such
-        /// text is.
-        static func isLeftOutOnMaterial(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-            drawsReadably(framed: frame, in: picture)
-        }
-
-        /// Whether a text framed `frame`, in the sidebar, is left out of
-        /// the audit: as one on any material where the app draws
-        /// (``isLeftOutOnMaterial(framed:in:)``), or when `picture` draws
-        /// its words at 4.5:1 or more past the icon or cover before them,
-        /// which a row's text holds in its frame. The audit failed the
-        /// sidebar's own rows there as they read well, white at 14.9:1
-        /// beside their icons in Dark Mode, "Play", "Setlists" and "Theory
-        /// and Cards" in turn (2026-12-30). Kept where no gap parts what
-        /// leads from the words, or the words hold more than one text's
-        /// colors: nothing shows they read well.
-        static func isLeftOutInSidebar(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-            if isLeftOutOnMaterial(framed: frame, in: picture) { return true }
-            guard let contrast = picture.contrast(ofWordsAfterIconIn: frame) else { return false }
-            return contrast >= readable
-        }
-
-        /// Whether a control of the app's own framed `frame`, on a
-        /// material of the system's, is left out of the audit: unless
-        /// `picture` measures it under 4.5:1, as a borderless button's
-        /// faint label measures, its label being text. One it can't
-        /// measure, a bezel or a track and its knob around the label, is
-        /// left to its preview's renders.
-        static func isControlLeftOutOnMaterial(
-            framed frame: CGRect, in picture: WindowPicture
-        ) -> Bool {
-            guard let contrast = picture.contrast(of: frame) else { return true }
-            return contrast >= readable
-        }
-
-        /// Whether a graphic of the app's own framed `frame`, an image or
-        /// a symbol, on a material of the system's, is left out of the
-        /// audit: unless `picture` measures it under 3:1, the contrast WCAG
-        /// asks of a graphic (``visible``). One it can't measure is left
-        /// to its preview's renders.
-        static func isGraphicLeftOutOnMaterial(
-            framed frame: CGRect, in picture: WindowPicture
-        ) -> Bool {
-            guard let contrast = picture.contrast(of: frame) else { return true }
-            return contrast >= visible
-        }
-
-        /// Whether `picture` draws the text framed `frame` at 4.5:1 or
-        /// more; no when it can't measure it.
-        private static func drawsReadably(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-            guard let contrast = picture.contrast(of: frame) else { return false }
-            return contrast >= readable
         }
 
         /// Whether `element`, on a material where the app draws, is left
@@ -506,13 +425,23 @@ extension XCUIApplication {
             }
         }
 
-        /// Whether `element`, in the sidebar, is left out: a text as
-        /// ``isLeftOutInSidebar(framed:in:)`` says, anything else as on
-        /// any material where the app draws.
+        /// Whether `element`, in the sidebar, is left out: a graphic as
+        /// ``isGraphicLeftOutInSidebar(framed:in:)`` says; a control that
+        /// is disabled, as on any material; anything else as a text, by
+        /// ``isLeftOutInSidebar(framed:in:)``: a row and its cell hold its
+        /// text and icon, and AppKit calls both disabled.
         @MainActor
         private func isLeftOutInSidebar(_ element: any XCUIElementSnapshot) -> Bool {
-            guard element.elementType == .staticText else { return isLeftOutOnMaterial(element) }
-            return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+            switch element.elementType {
+            case .image:
+                return Self.isGraphicLeftOutInSidebar(framed: element.frame, in: picture)
+            case .staticText, .outlineRow, .cell, .group:
+                return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+            case _ where !element.isEnabled:
+                return true
+            default:
+                return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+            }
         }
 
         /// Whether `element` is a text the audit misjudges that the window's
