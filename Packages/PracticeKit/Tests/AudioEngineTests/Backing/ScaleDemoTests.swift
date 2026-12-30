@@ -20,6 +20,17 @@ struct ScaleDemoTests {
         return previous * previous + beforeThat * beforeThat - coefficient * previous * beforeThat
     }
 
+    /// The strength of `hertz` in `samples` faded in and out (a Hann
+    /// window), so a strong note a few hertz away leaks next to nothing
+    /// into it.
+    private static func strengthFaded(of hertz: Double, in samples: ArraySlice<Float>) -> Double {
+        let count = Double(samples.count)
+        let faded = samples.enumerated().map { offset, sample in
+            sample * Float(0.5 - 0.5 * cos(2 * Double.pi * Double(offset) / count))
+        }
+        return strength(of: hertz, in: faded[...])
+    }
+
     private static func hertz(_ midi: Double) -> Double { 440 * pow(2, (midi - 69) / 12) }
 
     @Test func upAndDownFillsWholeBarsOfFour() {
@@ -50,6 +61,29 @@ struct ScaleDemoTests {
             let beside = Self.strength(of: Self.hertz(Double(note) + 0.5), in: ringing)
             #expect(pitch > beside * 4, "beat \(index + 1), MIDI \(note)")
         }
+    }
+
+    /// A run's last note rings on through its bar's rest until the next
+    /// run starts, as a note played would, rather than stopping half a
+    /// beat in.
+    @Test func aRunsLastNoteRingsUntilTheNextStarts() {
+        // Arrange: G major, then A major, over G's drone, which sounds no A
+        let aMajor = [57, 59, 61, 62, 64, 66, 68, 69]
+
+        // Act
+        let samples = ScaleDemo.samples(
+            scales: [Self.major, aMajor], tempoBPM: 80, sampleRate: Self.rate,
+            pitchOfA: .standard)
+
+        // Assert: in beat 32's rest, just before the loop starts again, A
+        // major's last note, A3, played on beat 31, still rings, far
+        // louder than any A in the rest after G major
+        let beat = 36_000
+        let afterG = samples[(15 * beat + 20_000)..<(16 * beat - 3_000)]
+        let afterA = samples[(31 * beat + 20_000)..<(32 * beat - 3_000)]
+        #expect(
+            Self.strengthFaded(of: Self.hertz(57), in: afterA) > Self.strengthFaded(
+                of: Self.hertz(57), in: afterG) * 10)
     }
 
     @Test func itStaysWithinFullScale() {
