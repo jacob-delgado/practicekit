@@ -368,7 +368,7 @@ private enum StoredAudio {
     }
 
     /// `mix`'s property `id`, of the type `initial` is.
-    private static func property<Value>(
+    private static func property<Value: BitwiseCopyable>(
         _ id: AudioFilePropertyID, of mix: AudioFileID, as initial: Value
     ) throws -> Value {
         var value = initial
