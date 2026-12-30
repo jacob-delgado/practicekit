@@ -118,6 +118,13 @@ established Swift practice, change the rule. Departures worth naming:
   SwiftLint's `no_blocking_wait_in_tests` refuses them; a wait on a
   thread of its own, never the pool's (`LibraryDriveTests`), says so
   after its `disable:next`.
+- **Apple's async API can block a pool thread too.** AVAssetReader's
+  `outputProvider(for:)` answers `next()` by calling the synchronous
+  `copyNextSampleBuffer`, which waits for Core Media's reads on the
+  cooperative thread; three readers at once filled CI's pool and never
+  finished (macOS 27.0.1, 2026-12-30). A test reads a file's packets
+  with AudioToolbox (`StoredAudio`, in `ExportRetagTests.swift`); SwiftLint's
+  `no_asset_reader_output_provider` refuses the provider everywhere.
 - **A time limit on a wait that might never end allows for the whole
   target's run**: Swift Testing by default starts every test of a
   target at once, and a limit counts from then, so it spans the run on
