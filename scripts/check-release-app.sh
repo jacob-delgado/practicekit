@@ -27,9 +27,11 @@
 #   component the NOTICE lists, one to a bulleted line, "- <name> <version>",
 #   "- <name> (<note>)" or both, and the NOTICE has no bulleted line of another
 #   shape; and they give LAME's copyright notice;
-# - every framework in Contents/Frameworks is named in the NOTICE
-#   (<name>.framework), so none ships without its component; and every
-#   component under the LGPL ships as a framework named for it;
+# - whatever the app embeds in Contents/Frameworks, Contents/PlugIns,
+#   Contents/XPCServices and Contents/Library/LoginItems (Foo.framework,
+#   libfoo.dylib) is named, a whole word, in a NOTICE component's lines,
+#   so none ships without its component; and every component under the
+#   LGPL ships as a framework named for it;
 # - the app holds no Markdown (*.md) file.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
@@ -228,17 +230,23 @@ check_licenses() {
   fi
 }
 
-# check_frameworks refuses a framework in Contents/Frameworks that the
-# NOTICE doesn't name.
+# check_frameworks refuses code the app embeds beside its own that no
+# NOTICE component names, a whole word in its lines: whatever sits in
+# Contents/Frameworks (a framework or a library), Contents/PlugIns,
+# Contents/XPCServices or Contents/Library/LoginItems.
 check_frameworks() {
-  local notice="${resources}/Licenses/NOTICE" framework bundle
-  [[ -s "${notice}" && -d "${app}/Contents/Frameworks" ]] || return 0
-  while IFS= read -r -d '' framework; do
-    bundle="${framework##*/}"
-    if ! grep -q -F -- "${bundle}" "${notice}"; then
-      refuse "Contents/Frameworks/${bundle} ships in the app, but the NOTICE names no ${bundle}: list its component, with its license"
-    fi
-  done < <(find "${app}/Contents/Frameworks" -mindepth 1 -maxdepth 1 -name '*.framework' -print0)
+  local place embedded bundle
+  [[ -n "${components}" ]] || return 0
+  for place in Frameworks PlugIns XPCServices Library/LoginItems; do
+    [[ -d "${app}/Contents/${place}" ]] || continue
+    while IFS= read -r -d '' embedded; do
+      bundle="${embedded##*/}"
+      # shellcheck disable=SC2310 # named only returns a status
+      if ! named "${bundle}"; then
+        refuse "Contents/${place}/${bundle} ships in the app, but no NOTICE component names ${bundle}: list its component, with its license"
+      fi
+    done < <(find "${app}/Contents/${place}" -mindepth 1 -maxdepth 1 -print0)
+  done
 }
 
 # named passes when a NOTICE component's lines name the word given whole,
@@ -285,15 +293,16 @@ check_lgpl() {
 }
 
 # check_checkouts refuses a package the build checked out whose license
-# the NOTICE doesn't name, in a Licenses/ folder named as SwiftPM names
+# no NOTICE component names, in a Licenses/ folder named as SwiftPM names
 # its checkout: its license would be compared with nothing, and missing
 # from the app, unseen.
 check_checkouts() {
-  local notice="${resources}/Licenses/NOTICE" checkout folder
-  [[ -n "${packages}" && -s "${notice}" ]] || return 0
+  local checkout folder
+  [[ -n "${packages}" && -n "${components}" ]] || return 0
   while IFS= read -r -d '' checkout; do
     folder="${checkout##*/}"
-    if ! grep -q -F -- "Licenses/${folder}/" "${notice}"; then
+    if ! awk -F"${notice_separator}" -v path="Licenses/${folder}/" 'index($7, path) { found = 1 } END { exit !found }' \
+      <<<"${components}"; then
       refuse "the build checked out ${folder}, but the NOTICE names no license of it in Licenses/${folder}/: every package the build checks out ships in the app, so its license ships too, in a folder named as its checkout (${checkout})"
     fi
   done < <(find "${packages}/checkouts" -mindepth 1 -maxdepth 1 -type d -print0)
