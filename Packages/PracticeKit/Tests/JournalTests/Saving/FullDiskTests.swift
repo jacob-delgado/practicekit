@@ -96,6 +96,8 @@ private struct DiskImage {
     /// Where the disk is attached.
     let folder: URL
     private let work: URL
+    /// The image's own disk (`/dev/diskN`), which a detach names.
+    private let device: String
 
     /// A new disk of `megabytes`, attached.
     init(megabytes: Int) throws {
@@ -107,9 +109,10 @@ private struct DiskImage {
         try Self.hdiutil(
             "create", "-quiet", "-size", "\(megabytes)m", "-fs", "APFS", "-volname",
             "JournalFull", image)
-        try Self.hdiutil(
-            "attach", "-quiet", "-nobrowse", "-mountpoint", folder.path(percentEncoded: false),
-            image)
+        device = try Self.disk(
+            attachedBy: Self.hdiutil(
+                "attach", "-plist", "-nobrowse", "-mountpoint",
+                folder.path(percentEncoded: false), image))
     }
 
     /// Writes into a file until the disk refuses, in smaller and smaller
@@ -133,21 +136,23 @@ private struct DiskImage {
     /// Detaches the disk and removes it.
     func detach() async {
         do {
-            try await Self.detaching(folder)
+            try await Self.detaching(device)
             try FileManager.default.removeItem(at: work)
         } catch {
             Issue.record(error, "The disk image stayed at \(work.path(percentEncoded: false))")
         }
     }
 
-    /// Detaches the disk at `folder`, again while hdiutil finds it busy
-    /// (status 16): a moment after a test, something can still hold the
-    /// volume, even for a forced detach, as it once did on CI.
-    private static func detaching(_ folder: URL) async throws {
+    /// Detaches `device`, again while hdiutil finds it busy (status 16):
+    /// a moment after a test, something can still hold the disk, even
+    /// for a forced detach, as it has on CI. That detach unmounts the
+    /// volume before it finds the disk busy, so where the volume was
+    /// mounted names nothing to detach again (status 1); the disk does.
+    private static func detaching(_ device: String) async throws {
         var attemptsLeft = 5
         while true {
             do {
-                try hdiutil("detach", "-quiet", "-force", folder.path(percentEncoded: false))
+                try hdiutil("detach", "-quiet", "-force", device)
                 return
             } catch let failure as Failure where failure.status == busy && attemptsLeft > 1 {
                 attemptsLeft -= 1
@@ -187,14 +192,55 @@ private struct DiskImage {
         }
     }
 
-    private static func hdiutil(_ arguments: String...) throws {
+    /// The image's own disk, of those an attach's `plist` names: the one
+    /// its partition map is on.
+    private static func disk(attachedBy plist: Data) throws -> String {
+        let attached = try PropertyListDecoder().decode(Attached.self, from: plist)
+        guard
+            let disk = attached.entities.first(where: {
+                $0.contentHint == "GUID_partition_scheme"
+            })
+        else { throw NoDisk() }
+        return disk.device
+    }
+
+    /// Runs hdiutil with `arguments`, and returns what it printed.
+    @discardableResult
+    private static func hdiutil(_ arguments: String...) throws -> Data {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/hdiutil")
         process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
         try process.run()
+        let printed = try output.fileHandleForReading.readToEnd() ?? Data()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             throw Failure(arguments: arguments, status: process.terminationStatus)
         }
+        return printed
+    }
+
+    /// An attach that named no disk with a partition map.
+    struct NoDisk: Error {}
+}
+
+/// What `hdiutil attach -plist` says it attached.
+private struct Attached: Decodable {
+    /// A disk, a partition or a volume.
+    struct Entity: Decodable {
+        let device: String
+        let contentHint: String?
+
+        enum CodingKeys: String, CodingKey {
+            case device = "dev-entry"
+            case contentHint = "content-hint"
+        }
+    }
+
+    let entities: [Entity]
+
+    enum CodingKeys: String, CodingKey {
+        case entities = "system-entities"
     }
 }
