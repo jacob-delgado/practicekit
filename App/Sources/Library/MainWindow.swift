@@ -731,8 +731,10 @@ extension MainWindow {
     /// The window's session, if one is on.
     fileprivate var session: SessionModel? { sessions.session }
 
-    /// Goes to Today to plan a session, remembering where from.
+    /// Goes to Today to plan a session, remembering where from; on Today,
+    /// starts the plan it shows, as its Start Session does.
     fileprivate func planSession() {
+        guard library.selection != .today else { return startSession() }
         sessions.plan(from: library.selection)
         show(.today)
     }
