@@ -13,13 +13,16 @@
 # package checkouts. Its root is PracticeKit at the app's version, under
 # the MIT License its own LICENSE gives, supplied by the NOTICE's
 # copyright holder, at its release's download address, with the disk
-# image's SHA-256 when one is given. Each component the NOTICE lists is a
-# package with its version, its license and supplier as the NOTICE gives
-# them, its source as where it downloads from, and a purl: a Swift
-# package the repository pins (Packages/*/Package.resolved) by
-# pkg:swift, a model the app downloads (a ModelAsset's source) by
-# pkg:huggingface at its revision, other GitHub code by pkg:github, and
-# anything else by pkg:generic with its download address. A checksum is
+# image's SHA-256 when one is given, and its copyright as the NOTICE gives
+# it. The SBOM's creators are this script, named for the commit it ran
+# from (SBOM_ROOT's), and the copyright holder, its author. Each
+# component the NOTICE lists is a package with its version, its license
+# and supplier as the NOTICE gives them, its source as where it downloads
+# from, and a purl: a Swift package the repository pins
+# (Packages/*/Package.resolved) by pkg:swift, a model the app downloads
+# (a ModelAsset's source) by pkg:huggingface at its revision, other
+# GitHub code by pkg:github, and anything else by pkg:generic with its
+# download address. A checksum is
 # always of what its element names: vendored code's package downloads
 # from the tarball its ThirdParty README pins, with that SHA-256; a
 # framework the app ships (one a component's lines name in
@@ -210,8 +213,14 @@ models="$(model_sources "${root}" | while IFS="${notice_separator}" read -r _ ur
   [[ -z "${url}" ]] || model_repository "${url}"
 done)"
 readonly pinned models readmes app_path
-holder="$(sed -n -E 's/^Copyright \([cC]\) [0-9-]+ (.+)$/\1/p' "${notice}" | head -n 1)"
-readonly holder
+copyright="$(grep -m 1 -E '^Copyright \([cC]\) [0-9-]+ .+$' "${notice}" || true)"
+holder="$(sed -E 's/^Copyright \([cC]\) [0-9-]+ //' <<<"${copyright}")"
+readonly copyright holder
+if ! commit="$(git -C "${root}" rev-parse --short=12 --verify --quiet HEAD)"; then
+  echo "make-sbom: ${root} has no commit to name this script's version by" >&2
+  exit 1
+fi
+readonly commit
 if [[ -z "${holder}" ]]; then
   echo "make-sbom: the NOTICE gives PracticeKit no 'Copyright (c) <year> <holder>' line" >&2
   exit 1
@@ -233,19 +242,20 @@ readonly release="https://github.com/${repository}/releases/download/v${app_vers
 dmg_sum="${dmg:+$(sha256 "${dmg}")}"
 printf '%s\n' "${parts[@]}" | jq -s \
   --arg version "${app_version}" --arg repository "${repository}" --arg holder "Person: ${holder}" \
+  --arg copyright "${copyright}" --arg tool "Tool: practicekit-make-sbom-${commit}" \
   --arg download "${release}/PracticeKit-${app_version}.dmg" --arg dmg "${dmg_sum}" \
   --arg namespace "https://github.com/${repository}/sbom/PracticeKit-${app_version}-${dmg_sum:-$(sha256 "${notice}")}" \
   --arg created "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
   {
     spdxVersion: "SPDX-2.3", dataLicense: "CC0-1.0", SPDXID: "SPDXRef-DOCUMENT",
     name: "PracticeKit-\($version)", documentNamespace: $namespace,
-    creationInfo: {created: $created, creators: ["Tool: practicekit-make-sbom"]},
+    creationInfo: {created: $created, creators: [$tool, $holder]},
     documentDescribes: ["SPDXRef-PracticeKit"],
     packages: ([
       {
         SPDXID: "SPDXRef-PracticeKit", name: "PracticeKit", versionInfo: $version,
         supplier: $holder, downloadLocation: $download, filesAnalyzed: false,
-        licenseConcluded: "MIT", licenseDeclared: "MIT", copyrightText: "NOASSERTION",
+        licenseConcluded: "MIT", licenseDeclared: "MIT", copyrightText: $copyright,
         externalRefs: [{referenceCategory: "PACKAGE-MANAGER", referenceType: "purl",
           referenceLocator: "pkg:github/\($repository | ascii_downcase)@v\($version)"}]
       }
