@@ -3,6 +3,13 @@ import Pipeline
 import Separation
 import Testing
 
+/// The separation model as it downloads, and as it is looked for on
+/// disk.
+///
+/// Its tests wait on doubles held open and on observed states (`until`),
+/// a wait that never ends if what it waits for never comes: the limit
+/// ends it, allowing for the whole target's run, as every test of the
+/// target starts at once (`Packages/PracticeKit/CLAUDE.md`, *Tests*).
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct SeparationModelTests {

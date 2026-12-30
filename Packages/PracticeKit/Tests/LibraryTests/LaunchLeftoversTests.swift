@@ -196,7 +196,9 @@ struct LaunchLeftoversTests {
         try #require(flock(look, LOCK_EX) == 0)
 
         // Act: the launch holds its lock on a thread of its own, as it
-        // waits for the look, which ends a fifth of a second later
+        // waits for the look, which ends a fifth of a second later: the
+        // wait is the kernel's, in flock, which nothing outside the
+        // thread can see, so the test gives it the time to begin
         async let held: LaunchLeftovers.Hold = withCheckedThrowingContinuation { holding in
             Thread {
                 holding.resume(
@@ -270,7 +272,9 @@ struct LaunchLeftoversTests {
     }
 
     /// When `lock` was touched after `since`, waiting at most ten seconds
-    /// for it; nil if it wasn't.
+    /// for it; nil if it wasn't. The touches are the clock's, as a hold's
+    /// are, and the file's date is all a test sees of them, so it looks
+    /// every 20 ms.
     private static func touch(of lock: URL, after since: Date) async -> Date? {
         for _ in 0..<500 {
             do {
