@@ -1,4 +1,5 @@
 import AppKit
+import XCTest
 
 /// How wide a text's label is drawn, whole and its first word, in
 /// points: what tells a text that starts with a short word from one that
@@ -25,6 +26,19 @@ struct LabelWidths {
         }
         let first = label.split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
         self.init(whole: width(label), firstWord: width(first))
+    }
+
+    /// The widths of the words a text shows: its `label`, or its `value`
+    /// where its label is empty, as macOS gives a text's words as either,
+    /// a sidebar row's name as its value.
+    init(label: String, value: Any?) {
+        self.init(of: label.isEmpty ? (value as? String ?? "") : label)
+    }
+
+    /// The widths of the words `element` shows (``init(label:value:)``).
+    @MainActor
+    init(ofTextIn element: any XCUIElementSnapshot) {
+        self.init(label: element.label, value: element.value)
     }
 
     /// Whether a mark `leading` points wide, drawn before the rest of a
