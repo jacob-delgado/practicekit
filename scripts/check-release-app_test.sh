@@ -315,6 +315,9 @@ expect_output fail "no LGPL 2.1 text, for LAME's part under it" \
   "no Licenses/LAME/LGPL-2.1.txt in Contents/Resources" "${script}" "${no_lgpl_2_1}"
 expect_output fail "a NOTICE naming no license" "the NOTICE names no license text" \
   "${script}" "${nothing_named}"
+expect_output fail "a NOTICE whose components can't be read, so nothing is held to it" \
+  "the NOTICE in Contents/Resources/Licenses holds text but no component notice_components can read" \
+  "${script}" "${nothing_named}"
 expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${script}" "${no_credits}"
 expect_output fail "credits that leave out a component NOTICE lists" \
   "the About window's credits (Credits.html) don't name Other Kit, which the NOTICE lists" \
