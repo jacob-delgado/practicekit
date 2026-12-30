@@ -239,4 +239,38 @@ struct LoopSavedAsSectionTests {
         let line = try Self.lines(for: sam, in: journal, days: 10).sections[songA]?.first
         #expect(line?.days.map(\.bpm) == [100])
     }
+
+    /// Quit, or choosing another library, waits for a marking under way
+    /// (`longWritesEnded`), so it never leaves one part-way: some days'
+    /// runs the section's, the rest the loop's.
+    @Test func leavingWaitsForAMarkingUnderWayToEnd() async throws {
+        // Arrange: five clean over the riff today and nine days back
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (days, bpm) in [(-9, 70), (0, 100)] {
+            try Self.play(
+                Array(repeating: bpm, count: 5), over: Array(repeating: Self.riff, count: 5),
+                daysOn: days, by: sam, in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        var leaving: Task<[Int]?, any Error>?
+
+        // Act: leaving begins after the first write, between two
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+            between: {
+                if leaving == nil {
+                    leaving = Task {
+                        await journal.longWritesEnded()
+                        let line = try Self.lines(for: sam, in: journal, days: 10)
+                        return line.sections[songA]?.first?.days.map(\.bpm)
+                    }
+                }
+                // As the app's main actor turns between writes.
+                for _ in 0..<3 { await Task.yield() }
+            })
+
+        // Assert: by the time leaving goes on, both days' runs are Riff's
+        #expect(try await #require(leaving).value == [70, 100])
+    }
 }

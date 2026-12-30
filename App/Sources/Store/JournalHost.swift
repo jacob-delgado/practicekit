@@ -62,6 +62,9 @@ final class JournalHost {
         self.appWideParts = appWideParts
         QuitSaves.shared.join(takeRows) { [weak self] in self?.tryAgain() }
         QuitSaves.shared.join(preferences)
+        QuitSaves.shared.join(longWritesEnded: { [weak self] in
+            await self?.opened?.journal.longWritesEnded()
+        })
         shownNotices = notices.shownNotices
         state = .launch(in: folder) { open(lockingIn: $0) }
     }

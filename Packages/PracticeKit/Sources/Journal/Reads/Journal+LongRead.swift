@@ -37,6 +37,31 @@ extension Journal {
         return try await read(longRead)
     }
 
+    /// Runs `write`, writes too long for one turn, as a long read in
+    /// flight (``readAtLength(of:_:)``), which `person`'s removal cancels
+    /// and waits out, and as a long write, which leaving waits for
+    /// (``longWritesEnded()``).
+    func writeAtLength<Value>(
+        of person: Person, _ write: (LongRead) async throws -> Value
+    ) async throws -> Value {
+        try await readAtLength(of: person) { read in
+            longWrites.append(read)
+            defer { longWrites.removeAll { $0 === read } }
+            return try await write(read)
+        }
+    }
+
+    /// Returns once no long write is under way: a loop's runs being
+    /// marked as a section's (``markLoopRuns(over:ofSong:for:asSection:daysASlice:between:)``),
+    /// a span of days a write. Quit and choosing another library wait for
+    /// them, so none is left part-way, some days' runs the section's and
+    /// the rest the loop's. Each is a few hundred milliseconds of writes
+    /// on the main actor on a decade of a song, which a drive that hangs
+    /// holds up anyway, so nothing limits the wait.
+    public func longWritesEnded() async {
+        while let write = longWrites.first { await write.ended() }
+    }
+
     /// As a long read, hands `each` `person`'s finished sessions on the
     /// days that begin within `span` in `calendar`, the days they count
     /// for, a few at a time, oldest first, and `sessionsRead` how far it

@@ -14,7 +14,10 @@ extension Journal {
     /// ended sessions' days afresh, so each stands on its own; years of a
     /// song's runs marked in one write held the main actor for seconds.
     /// Between writes `between` runs. A span is `daysASlice` days, or
-    /// about ``SliceSize/aim``'s worth. A section not of `song` is refused
+    /// about ``SliceSize/aim``'s worth. A long write, which leaving waits
+    /// for (``longWritesEnded()``), so only a crash leaves one part-way;
+    /// one write again would keep the days' folding in its turn, 250 ms
+    /// for a loop played on 120 days. A section not of `song` is refused
     /// (``Failure/sectionUnknown``) before any run is marked. Throws
     /// `CancellationError` once its task is cancelled or `person`'s
     /// removal begins: the runs of the days it hadn't reached stay the
@@ -27,7 +30,7 @@ extension Journal {
         guard try sectionRecord(sectionID, of: try record(of: song)) != nil else {
             throw Failure.sectionUnknown
         }
-        try await readAtLength(of: person) { read in
+        try await writeAtLength(of: person) { read in
             var spans = try LoopRunSpans(of: person, daysASlice: daysASlice, in: readingContext())
             while let days = spans.next() {
                 try read.checkCancellation()
