@@ -583,7 +583,8 @@ The root's binding references apply; these are the decisions already made:
   audit's contrast check at body size on some displays (CI's did), so body
   text uses the primary color; secondary is for titles and larger, for
   decorative symbols hidden from accessibility, for a drawn chart's axis
-  labels (bar and fret numbers), as Swift Charts draws its own, and for a sidebar count drawn as a row's `.badge` draws one, in its
+  labels (bar and fret numbers), as Swift Charts draws its own, and for
+  a sidebar count drawn as a row's `.badge` draws one, in its
   place (`TrashHeader`: 4.46:1 light, the system badge's own gray, a hair
   under WCAG's 4.5:1; 5.9:1 dark; where the header's own gray was
   1.9:1). The system draws some body text gray on its own: a switch's
@@ -629,9 +630,10 @@ The root's binding references apply; these are the decisions already made:
   tags and comment lines between them or not; white over the accent in
   a trailing closure, a `ZStack` or a ternary it can't see, nor a
   mark's contrast, which depends on what is behind it: a preview with
-  `.tint(.yellow)` is the check. It changes `.tint` and the system's controls, not
-  `Color.accentColor`, which follows only System Settings, so draw an
-  accent mark with `.tint` where a preview should show it.
+  `.tint(.yellow)` is the check. It changes `.tint` and the system's
+  controls, not `Color.accentColor`, which follows only System
+  Settings, so draw an accent mark with `.tint` where a preview should
+  show it.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
