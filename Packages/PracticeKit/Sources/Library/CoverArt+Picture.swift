@@ -25,13 +25,27 @@ extension CoverArt {
     /// ``largestSide``.
     static let longestRead = 8 * largestSide
 
-    /// `picture`, a picture a person chose, as a song's cover
-    /// (``cover(of:)``). Throws ``Unreadable`` when it isn't a picture
+    /// The kinds of picture a cover is read as from a song file's
+    /// artwork, a picture found online, or a cover a library keeps: those
+    /// song files and Apple carry, and a library saves. ImageIO reads
+    /// dozens more (camera raw, OpenEXR, icons), each a decoder more that
+    /// bytes no one chose could reach.
+    static let songFilePictures = [UTType.jpeg, .png, .heic, .tiff, .gif, .bmp].map(\.identifier)
+
+    /// The picture `data` holds, read only as one of
+    /// ``songFilePictures``; nil when ImageIO can't begin to.
+    static func songFilePicture(_ data: Data) -> CGImageSource? {
+        CGImageSourceCreateWithData(
+            data as CFData,
+            [kCGImageSourceAllowableTypes: songFilePictures] as CFDictionary)
+    }
+
+    /// `artwork`, a song file's or one found online, as a song's cover
+    /// (``cover(of:)``), read only as a kind of picture those carry
+    /// (``songFilePictures``). Throws ``Unreadable`` when it isn't one
     /// ImageIO reads whole.
-    public static func cover(from picture: Data) throws(Unreadable) -> Data {
-        guard let source = CGImageSourceCreateWithData(picture as CFData, nil) else {
-            throw Unreadable()
-        }
+    public static func cover(from artwork: Data) throws(Unreadable) -> Data {
+        guard let source = songFilePicture(artwork) else { throw Unreadable() }
         return try cover(of: source)
     }
 
@@ -113,9 +127,7 @@ extension CoverArt {
     /// isn't a picture ImageIO reads whole, or has more than
     /// ``mostPixels``, as a cover a library kept as it came may.
     public static func converted(_ cover: Data) throws(Unreadable) -> Data {
-        guard let source = CGImageSourceCreateWithData(cover as CFData, nil) else {
-            throw Unreadable()
-        }
+        guard let source = songFilePicture(cover) else { throw Unreadable() }
         _ = try readable(source)
         let upright: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,

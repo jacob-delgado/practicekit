@@ -279,7 +279,11 @@ The rules at the top are import's; export writes into each song's
   only at a cover's first bytes, so a picture read whole never meets
   its refusal. A cover of more pixels than any is read from
   (`CoverArt.mostPixels`) is refused before it is read, as one made to
-  exhaust memory is a few kilobytes on the disk. A cover that isn't a picture ImageIO reads (only a
+  exhaust memory is a few kilobytes on the disk. A song file's artwork,
+  one found online and a cover kept are read only as the kinds of
+  picture those carry (`CoverArt.songFilePictures`), never through
+  ImageIO's other decoders; a picture a person chooses from a file is
+  read as any kind. A cover that isn't a picture ImageIO reads (only a
   JPEG's or a PNG's first bytes among them), or whose file the disk
   won't give, is left out of the song's mixes, which play the same,
   and the end says which (`SongExporter.Made.coverLeftOut`,
