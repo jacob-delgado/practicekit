@@ -190,9 +190,12 @@ struct SoundDeviceChoiceTests {
         try journal.beginRemoving(sam)
 
         // Act: cut short as the statement on preferences yields
-        let removal = Task { try await journal.continueRemoval() }
-        while try journal.rowCounts()["PersonPreferences"] == 2 { await Task.yield() }
-        removal.cancel()
+        let removal = Task {
+            try await journal.continueRemoval {
+                guard try journal.rowCounts()["PersonPreferences"] == 1 else { return }
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
         try await removal.value
 
         // Assert

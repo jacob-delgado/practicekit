@@ -27,6 +27,14 @@ extension Journal {
     /// carry on; called again while it runs, returns at once, as the run
     /// under way takes in anyone whose removal began since.
     public func continueRemoval() async throws {
+        try await continueRemoval(between: { await Task.yield() })
+    }
+
+    /// Carries on removing as ``continueRemoval()`` does, running
+    /// `between` after each statement where that yields: a test's step,
+    /// to see the journal or cut the removal short at a statement of its
+    /// choosing.
+    package func continueRemoval(between: () async throws -> Void) async throws {
         guard !isContinuingRemoval else { return }
         isContinuingRemoval = true
         defer { isContinuingRemoval = false }
@@ -36,7 +44,7 @@ extension Journal {
             // seeks through its own person's link and never reaches
             // these rows.
             await cancelLongReads(of: [person.id])
-            guard try await removeEverything(of: person) else { return }
+            guard try await removeEverything(of: person, between: between) else { return }
         }
     }
 
@@ -84,10 +92,13 @@ extension Journal {
     /// cancelled. A row left can only be one written since its link's last
     /// statement, which ``refuseRowsOfPeopleRemoved()`` refuses: the count
     /// is a guard, and the links go round again only if it finds one.
-    private func removeEverything(of person: Removal) async throws -> Bool {
+    /// Runs `between` after each statement.
+    private func removeEverything(
+        of person: Removal, between: OneWayLink.Removal.Step
+    ) async throws -> Bool {
         while true {
             for removal in Self.removals {
-                guard try await removal.removeRows(self, person.row) else { return false }
+                guard try await removal.removeRows(self, person.row, between) else { return false }
             }
             let isGone = try write {
                 guard try !Self.removals.contains(where: { try $0.hasRows(self, person.row) })
@@ -108,27 +119,33 @@ extension Journal {
     private static var removals: [OneWayLink.Removal] { oneWayLinks.compactMap(\.removal) }
 
     /// Deletes the rows `link` ties to the person `person`, `split` says
-    /// how, and then any left in one statement; false if it stopped as its
-    /// task was cancelled.
+    /// how, and then any left in one statement, running `between` after
+    /// each; false if it stopped as its task was cancelled.
     func removeRows<Row: PersistentModel>(
         linkedBy link: KeyPath<Row, Person> & Sendable, to person: PersistentIdentifier,
-        split: OneWayLink.Split<Row>
+        split: OneWayLink.Split<Row>, between: OneWayLink.Removal.Step
     ) async throws -> Bool {
         let rows = RowsOfPerson(link: link, person: person)
         let isDone =
             switch split {
             case .whole: true
             case .quarters(let time):
-                try await removeRanges(of: rows, by: time) { Self.quarter(containing: $0) }
+                try await removeRanges(of: rows, by: time, between: between) {
+                    Self.quarter(containing: $0)
+                }
             case .years(let time):
-                try await removeRanges(of: rows, by: time) { Self.year(containing: $0) }
+                try await removeRanges(of: rows, by: time, between: between) {
+                    Self.year(containing: $0)
+                }
             case .yearsOfDays(let day):
-                try await removeRanges(of: rows, by: day) { DayNumber.rawValues(ofYearOf: $0) }
+                try await removeRanges(of: rows, by: day, between: between) {
+                    DayNumber.rawValues(ofYearOf: $0)
+                }
             case .fifties:
-                try await removeFifties(of: rows)
+                try await removeFifties(of: rows, between: between)
             }
         guard isDone else { return false }
-        return try await delete(LinkPredicate.rows(linkedBy: link, to: person))
+        return try await delete(LinkPredicate.rows(linkedBy: link, to: person), between: between)
     }
 
     /// Whether any row `link` ties to the person `person` is left.
@@ -160,34 +177,38 @@ extension Journal {
     /// statement, so rows dated decades apart by a clock set wrong cost
     /// one each, not one for every range between. Ends once none is left,
     /// or one the last range should have taken is still there, for the
-    /// statement on the person alone; false if it stopped as its task was
-    /// cancelled.
+    /// statement on the person alone, running `between` after each; false
+    /// if it stopped as its task was cancelled.
     private func removeRanges<Row: PersistentModel, Value: Comparable & Codable & Sendable>(
         of rows: RowsOfPerson<Row>, by key: KeyPath<Row, Value> & Sendable,
-        each range: (Value) -> Range<Value>
+        between: OneWayLink.Removal.Step, each range: (Value) -> Range<Value>
     ) async throws -> Bool {
         var deletedBefore: Value?
         while let oldest = try oldest(of: rows, by: key) {
             if let deletedBefore, oldest < deletedBefore { break }
             let next = range(oldest)
             guard next.contains(oldest) else { break }
-            guard try await delete(rows.whose(key, isIn: next)) else { return false }
+            guard try await delete(rows.whose(key, isIn: next), between: between) else {
+                return false
+            }
             deletedBefore = next.upperBound
         }
         return true
     }
 
-    /// Deletes `rows` fifty at a time, by their identifiers, fetched first;
-    /// false if it stopped as its task was cancelled.
+    /// Deletes `rows` fifty at a time, by their identifiers, fetched first,
+    /// running `between` after each fifty; false if it stopped as its task
+    /// was cancelled.
     private func removeFifties<Row: PersistentModel>(
-        of rows: RowsOfPerson<Row>
+        of rows: RowsOfPerson<Row>, between: OneWayLink.Removal.Step
     ) async throws
         -> Bool
     {
         let identifiers = try context.fetchIdentifiers(FetchDescriptor<Row>(predicate: rows.all))
         for start in stride(from: 0, to: identifiers.count, by: 50) {
             let fifty = Array(identifiers[start..<min(start + 50, identifiers.count)])
-            guard try await delete(LinkPredicate.rows(among: fifty) as Predicate<Row>) else {
+            let among: Predicate<Row> = LinkPredicate.rows(among: fifty)
+            guard try await delete(among, between: between) else {
                 return false
             }
         }
@@ -223,18 +244,22 @@ extension Journal {
     }
 
     /// Deletes the rows `predicate` finds, in one statement saved on its
-    /// own, and yields; false if its task is cancelled.
-    private func delete<Row: PersistentModel>(_ predicate: Predicate<Row>) async throws -> Bool {
+    /// own, and runs `between`; false if its task is cancelled.
+    private func delete<Row: PersistentModel>(
+        _ predicate: Predicate<Row>, between: OneWayLink.Removal.Step
+    ) async throws -> Bool {
         try write { try context.delete(model: Row.self, where: predicate) }
-        await Task.yield()
+        try await between()
         return !Task.isCancelled
     }
 
     /// Deletes `person`'s preferences, and each sound device only they
-    /// chose, in one write, and yields; false if its task is cancelled.
-    /// Each device's choices are counted before the deletes, as
-    /// ``chooseSoundDevice(_:as:of:at:)`` counts them.
-    func removePreferences(of person: PersistentIdentifier) async throws -> Bool {
+    /// chose, in one write, and runs `between`; false if its task is
+    /// cancelled. Each device's choices are counted before the deletes,
+    /// as ``chooseSoundDevice(_:as:of:at:)`` counts them.
+    func removePreferences(
+        of person: PersistentIdentifier, between: OneWayLink.Removal.Step
+    ) async throws -> Bool {
         try write {
             let rows = try context.fetch(
                 FetchDescriptor(
@@ -243,7 +268,7 @@ extension Journal {
             rows.forEach(context.delete)
             onlyTheirs.forEach(context.delete)
         }
-        await Task.yield()
+        try await between()
         return !Task.isCancelled
     }
 
