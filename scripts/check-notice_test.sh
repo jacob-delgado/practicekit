@@ -123,6 +123,8 @@ printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "repositoryURL" : "https://github.com/evil/evil.git",' \
   '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
   >"${old_resolved}/Packages/Kit/Package.resolved"
+moving_model="$(repo moving-model)"
+model "${moving_model}" acme/big-model main
 registry_pin="$(repo registry-pin)"
 printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
   '.package(id: "acme.gadget", exact: "1.0.0"),' >"${registry_pin}/Packages/Kit/Package.swift"
@@ -177,6 +179,9 @@ expect_output fail "a model at a revision the NOTICE doesn't name" \
   gate "${new_revision}"
 expect_output fail "a model from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/bigger-model at ${revision}" gate "${new_model}"
+expect_output fail "a model at no pinned revision" \
+  "the app downloads https://huggingface.co/acme/big-model at no pinned revision: pin it" \
+  gate "${moving_model}"
 expect_output fail "a registry package's pin, which has no location" \
   "acme.gadget is pinned with no location" gate "${registry_pin}"
 expect_output fail "a pin without its location" "widget is pinned with no location" \

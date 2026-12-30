@@ -16,8 +16,8 @@
 #   licenses/ (license texts), named by its path in the component's lines;
 # - every model the app downloads (a ModelAsset's source, its address
 #   string literals joined by +), its Source line the model's repository
-#   and its lines naming the revision pinned; and at least one model, as
-#   the app downloads its separation model.
+#   and its lines naming the revision its address pins, which it must;
+#   and at least one model, as the app downloads its separation model.
 # It also fails unless every component gives its license as an SPDX
 # expression ("SPDX-License-Identifier: ..."), who supplies it ("Supplier:
 # ...") and where its source is ("Source: <URL>"), and unless each license
@@ -162,9 +162,13 @@ check_models() {
     fi
     repository="$(model_repository "${url}")"
     revision="$(model_revision "${url}")"
+    if [[ -z "${revision}" ]]; then
+      refuse "the app downloads ${repository} at no pinned revision: pin it, a commit of 40 hexadecimal digits in its address (${url})"
+      continue
+    fi
     if ! awk -F"${notice_separator}" -v repository="${repository}" -v revision="${revision}" \
       '$6 == repository && index($7, revision) { found = 1 } END { exit !found }' <<<"${components}"; then
-      refuse "the app downloads ${repository} at ${revision:-no pinned revision}, which no NOTICE component's Source and revision name (${url})"
+      refuse "the app downloads ${repository} at ${revision}, which no NOTICE component's Source and revision name (${url})"
     fi
   done <<<"${places}"
 }
