@@ -69,28 +69,52 @@ struct SearchField: NSViewRepresentable {
 
 extension FocusedValues {
     /// Puts the keys in the search field of the sheet or window in front,
-    /// for Edit → Find….
+    /// for Edit → Find → Find….
     @Entry var findInFront: FindInFront?
+    /// Steps through the matches of what's in front, for Edit → Find →
+    /// Find Next and Find Previous: a text with a find bar. A search
+    /// field that filters a list has none.
+    @Entry var matchesInFront: MatchesInFront?
 }
 
-/// What Edit → Find… does in the sheet or window in front.
+/// What Edit → Find → Find… does in the sheet or window in front.
 struct FindInFront {
     let find: () -> Void
 }
 
-/// Edit → Find… (⌘F), beside the other editing commands, for the search
-/// field in front: every shortcut is in the menu bar. SwiftUI's own Edit
-/// menu has no Find item unless the app adds `TextEditingCommands`, which
-/// would bring a second Find… on ⌘F, so this is the only one.
+/// What Edit → Find → Find Next and Find Previous do in the window in
+/// front.
+struct MatchesInFront {
+    let next: () -> Void
+    let previous: () -> Void
+}
+
+/// Edit → Find, beside the other editing commands, as a Mac app's Edit
+/// menu has it: Find… (⌘F) for the search field or find bar in front,
+/// and Find Next (⌘G) and Find Previous (⇧⌘G) for a text whose matches
+/// can be stepped through, each dimmed where nothing in front takes it.
+/// Every shortcut is in the menu bar. SwiftUI's own Edit menu has no Find
+/// menu unless the app adds `TextEditingCommands`, which would bring a
+/// second Find… on ⌘F, so this is the only one.
 struct FindCommand: Commands {
     @FocusedValue(\.findInFront) private var findInFront
+    @FocusedValue(\.matchesInFront) private var matchesInFront
 
     var body: some Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button("Find…") { findInFront?.find() }
-                .keyboardShortcut("f", modifiers: .command)
-                .disabled(findInFront == nil)
+            Menu("Find") {
+                Button("Find…") { findInFront?.find() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .disabled(findInFront == nil)
+                Divider()
+                Button("Find Next") { matchesInFront?.next() }
+                    .keyboardShortcut("g", modifiers: .command)
+                    .disabled(matchesInFront == nil)
+                Button("Find Previous") { matchesInFront?.previous() }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .disabled(matchesInFront == nil)
+            }
         }
     }
 }

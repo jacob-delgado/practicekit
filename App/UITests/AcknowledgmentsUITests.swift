@@ -86,6 +86,50 @@ final class AcknowledgmentsUITests: UITestCase {
         XCTAssertTrue(window.disappears(within: 5), "⌘W closes Acknowledgments")
     }
 
+    /// Edit › Find… opens the find bar from the list, where the keys are
+    /// as the window opens; and Edit › Find holds Find Next and Find
+    /// Previous, which step through the texts' matches there and are
+    /// dimmed in the main window, where nothing in front has matches.
+    @MainActor
+    func testFindWorksFromTheListAndStepsThroughMatches() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: []).launch()
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10), "the main window opens")
+        let steps = ["Find › Find Next", "Find › Find Previous"]
+        let inTheMainWindow = app.enabledItems(in: "Edit", of: steps)
+        let window = Self.openAcknowledgments(in: app)
+        XCTAssertTrue(
+            window.outlines.firstMatch.satisfies(within: 5) { $0.hasKeyboardFocus },
+            "the keys in the list as the window opens")
+
+        // Act: Edit › Find… from the list
+        app.typeKey("f", modifierFlags: .command)
+
+        // Assert: the find bar, its field taking the keys
+        let find = window.searchFields.firstMatch
+        XCTAssertTrue(find.appears(within: 5), "⌘F from the list shows the find bar")
+        XCTAssertTrue(find.satisfies(within: 5) { $0.hasKeyboardFocus }, "with the keys in it")
+
+        // Act: Edit › Find, the texts in front
+        let inTheTexts = app.enabledItems(in: "Edit", of: steps)
+
+        // Assert
+        XCTAssertEqual(
+            inTheMainWindow, [], "Find Next and Find Previous dimmed in the main window")
+        XCTAssertEqual(inTheTexts, steps, "Find Next and Find Previous step through the texts")
+    }
+
+    /// Help › Acknowledgments, opened, and its window.
+    @MainActor
+    private static func openAcknowledgments(in app: XCUIApplication) -> XCUIElement {
+        let help = app.menuBars.menuBarItems["Help"]
+        help.click()
+        help.menuItems["Acknowledgments"].click()
+        let window = app.windows["Acknowledgments"]
+        XCTAssertTrue(window.appears(within: 5), "Help opens Acknowledgments")
+        return window
+    }
+
     /// The title of each component the repository's NOTICE lists, as the
     /// window names it: its first line, without the bullet or the note in
     /// parentheses.
