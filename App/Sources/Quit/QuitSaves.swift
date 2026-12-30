@@ -9,7 +9,8 @@ import Reports
 /// window's work that waits and asks before it loses anything, then ends
 /// what quitting ends and asks again if that lost anything. A save that
 /// fails is asked about rather than lost without a word, a take still
-/// being saved is waited for or given up only when the person says, and
+/// being saved is waited for or given up only when the person says, a
+/// loop's runs being marked as a section's are waited for, and
 /// Cancel at the first question leaves a session running and a take
 /// recording. Choosing another library takes the same steps, asking the
 /// same question, as the other library's notice starts afresh
@@ -37,6 +38,10 @@ final class QuitSaves {
     /// The preferences of whoever practices, whose slider still moving is
     /// saved first: the journal host's.
     @ObservationIgnored private weak var preferences: PreferencesModel?
+    /// Waits for the open journal's long writes to end, as a loop's runs
+    /// marked as a section's are, a span of days a write: the journal
+    /// host's.
+    @ObservationIgnored private var longWritesEnded: (@MainActor () async -> Void)?
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
@@ -56,6 +61,14 @@ final class QuitSaves {
     /// person who made it.
     func join(_ preferences: PreferencesModel) {
         self.preferences = preferences
+    }
+
+    /// Leaving waits for `ended`, the open journal's long writes ending
+    /// (``Journal/longWritesEnded()``), so it never leaves a loop's runs
+    /// marked as a section's part-way, some days' the section's and the
+    /// rest the loop's.
+    func join(longWritesEnded ended: @escaping @MainActor () async -> Void) {
+        longWritesEnded = ended
     }
 
     /// `window` takes part in Quit while it is open.
@@ -180,11 +193,11 @@ final class QuitSaves {
         }
     }
 
-    /// Waits a while for takes being saved, then tries every failed save
-    /// again, every reply sent but not kept, and the rows of takes
-    /// waiting, once the library's drive answers: a save tried on a drive
-    /// that hangs would hang the app, and a row let go looks there for
-    /// its take's sound.
+    /// Waits for the journal's long writes, and a while for takes being
+    /// saved, then tries every failed save again, every reply sent but
+    /// not kept, and the rows of takes waiting, once the library's drive
+    /// answers: a save tried on a drive that hangs would hang the app,
+    /// and a row let go looks there for its take's sound.
     /// The saves run here, on the main actor, where the models they save
     /// live; only the drive's answer is waited for off it. Returns what
     /// `leaving` in `phase` would still lose, the work going on among it,
@@ -193,6 +206,7 @@ final class QuitSaves {
         _ leaving: LibraryProblems.Leaving, in phase: LeavingQuestion.Phase,
         _ library: OpenLibrary
     ) async -> LeavingQuestion {
+        await longWritesEnded?()
         let takesSaving = await takesStillSaving()
         let problems = library.problems
         let open = reviews.all

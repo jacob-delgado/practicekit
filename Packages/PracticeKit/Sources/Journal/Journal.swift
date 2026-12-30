@@ -76,6 +76,9 @@ public final class Journal {
     /// The long reads in flight, each of one person's rows, which their
     /// removal cancels and waits out.
     var longReads: [LongRead] = []
+    /// Those of them that write, which leaving waits for
+    /// (``longWritesEnded()``).
+    var longWrites: [LongRead] = []
 
     /// Called once the journal has closed, on the main actor's next turn,
     /// after the write that failed is over. Set by whoever holds the

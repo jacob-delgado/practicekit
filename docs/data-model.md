@@ -901,7 +901,10 @@ keeps those answers in rows, or columns, of their own.
 - **Every write that touches an ended session or quiz recomputes what
   it touched, in the same save.** That is ending one, saving a loop as
   a section (a span of days a save, newest first, each marking that
-  span's runs and recomputing its days), a rep, a step's item, a run
+  span's runs and recomputing its days; Quit and choosing another
+  library wait for one under way, so only a crash leaves it part-way,
+  the days it hadn't reached keeping their runs as the loop's, each
+  day's summaries still its runs'), a rep, a step's item, a run
   through or an answer written after the end, as Try Again writes one,
   and a song coming into Can play. No observer or hook does it. A Debug
   build fails a write that changed a day's sessions, a song's reviews
