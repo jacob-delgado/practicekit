@@ -7,15 +7,21 @@
 #   scripts/release/check-sbom.sh [dmg] < sbom.spdx.json
 #
 # Reads an SPDX 2.3 JSON SBOM on standard input and fails unless:
-# - it is SPDX 2.3, under CC0-1.0, with a namespace and a creator;
+# - it isn't empty;
+# - it is SPDX 2.3, under CC0-1.0, with a namespace, the UTC time it was
+#   made (YYYY-MM-DDThh:mm:ssZ) and a creator, each Tool:, Person: or
+#   Organization: and a name;
 # - every package has its version, supplier, download location and
-#   licenses, none empty, and each license is an SPDX expression:
+#   licenses, none empty, its supplier Person: or Organization: and a
+#   name, or NOASSERTION, and each license is an SPDX expression:
 #   identifiers joined by AND, OR or WITH, its parentheses balanced;
 # - every purl is pkg:<type>/<name>@<version>, its version not empty;
 # - every SHA-256 is 64 hexadecimal digits, and every SHA-1 40; and every
 #   file has its path in the app (./...) and a SHA-1, as SPDX asks;
-# - no two elements share an SPDXID, and every relationship names
-#   elements the SBOM holds;
+# - every SPDXID is SPDXRef- and letters, digits, dots or hyphens, no
+#   two elements share one, and every relationship names elements the
+#   SBOM holds;
+# - PracticeKit CONTAINS or DEPENDS_ON every other package;
 # - given the disk image, PracticeKit's checksum is its SHA-256.
 # What a validator such as spdx-tools would check of this SBOM beyond the
 # shape of its JSON, without adding one: make-sbom.sh fills one fixed
@@ -73,10 +79,16 @@ readonly program='
     (if .dataLicense != "CC0-1.0" then "its data isn'"'"'t under CC0-1.0 (dataLicense)" else empty end),
     (if .documentNamespace | present | not then "it has no documentNamespace" else empty end),
     (if [.creationInfo.creators[]? | select(present)] == [] then "it names no creator" else empty end),
+    (.creationInfo.created | select(type != "string" or (test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$") | not))
+      | "its creationInfo.created, '"'"'\(.)'"'"', isn'"'"'t a UTC time (YYYY-MM-DDThh:mm:ssZ)"),
+    (.creationInfo.creators[]? | select(present and (test("^(Tool|Person|Organization): \\S") | not))
+      | "a creator, '"'"'\(.)'"'"', isn'"'"'t Tool:, Person: or Organization: and a name"),
     (if $packages == [] then "it lists no package" else empty end),
     ($packages[] | . as $package
       | ("versionInfo", "supplier", "downloadLocation", "licenseDeclared", "licenseConcluded")
       | select($package[.] | present | not) | "\($package.name // $package.SPDXID) has no \(.)"),
+    ($packages[] | select((.supplier | present) and (.supplier | test("^((Person|Organization): \\S|NOASSERTION$)") | not))
+      | "\(.name)'"'"'s supplier, '"'"'\(.supplier)'"'"', isn'"'"'t Person: or Organization: and a name, or NOASSERTION"),
     ($packages[] | . as $package | ("licenseDeclared", "licenseConcluded")
       | select(($package[.] | present) and ($package[.] | expression | not))
       | "\($package.name)'"'"'s \(.), '"'"'\($package[.])'"'"', isn'"'"'t an SPDX expression: identifiers joined by AND or OR, its parentheses balanced"),
@@ -91,7 +103,13 @@ readonly program='
       | "\(.SPDXID) has no fileName, its path in the app (./...)"),
     ($files[] | select(any(.checksums[]?; .algorithm == "SHA1") | not)
       | "\(.fileName // .SPDXID) has no SHA1 checksum, which SPDX asks of every file"),
+    ($ids[] | select(type != "string" or (test("^SPDXRef-[A-Za-z0-9.-]+$") | not))
+      | "\(tojson) isn'"'"'t an SPDXID: SPDXRef- and letters, digits, dots or hyphens"),
     ($ids | group_by(.)[] | select(length > 1) | "\(.[0]) is the SPDXID of \(length) elements"),
+    ([.relationships[]? | select(.spdxElementId == "SPDXRef-PracticeKit"
+        and (.relationshipType | IN("CONTAINS", "DEPENDS_ON"))) | .relatedSpdxElement] as $related
+      | $packages[] | select(.SPDXID != "SPDXRef-PracticeKit" and (.SPDXID | IN($related[]) | not))
+      | "\(.name // .SPDXID) isn'"'"'t a package PracticeKit CONTAINS or DEPENDS_ON"),
     ((.relationships[]? | .spdxElementId, .relatedSpdxElement), .documentDescribes[]?
       | select(IN($ids[]) | not) | "a relationship names \(.), which no element of the SBOM is"),
     (if $dmg == "" then empty
@@ -102,6 +120,10 @@ readonly program='
 
 sbom="$(cat)"
 readonly sbom
+if [[ -z "${sbom//[[:space:]]/}" ]]; then
+  echo "check-sbom: the SBOM is empty" >&2
+  exit 1
+fi
 # shellcheck disable=SC2310 # jq passes on jq's own status
 if ! problems="$(jq -r --arg dmg "${dmg_sum}" "${program}" <<<"${sbom}")"; then
   echo "check-sbom: the SBOM isn't JSON jq can read" >&2
