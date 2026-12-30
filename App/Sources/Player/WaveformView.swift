@@ -228,7 +228,8 @@ struct WaveformPlayhead {
 
 /// The playhead alone: a two-point line moved over the shape, not drawn
 /// again, so a song playing moves one layer and the window draws nothing
-/// new. Rounded to the display's pixels, a line that moves less than a
+/// new. In the label color, not the accent, which the person picks: a
+/// yellow line all but vanished on the window. Rounded to the display's pixels, a line that moves less than a
 /// pixel at a time steps a pixel at a time, its edges steady.
 private struct PlayheadLine: View {
     let playhead: WaveformPlayhead
@@ -239,7 +240,7 @@ private struct PlayheadLine: View {
         let seconds = playhead.seconds()
         GeometryReader { geometry in
             let position = WaveformView.x(seconds, in: shown, width: geometry.size.width)
-            Color.accentColor
+            Color.primary
                 .frame(width: 2, height: geometry.size.height)
                 .offset(x: (position * displayScale).rounded() / displayScale - 1)
         }
