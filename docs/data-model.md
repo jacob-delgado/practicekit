@@ -900,11 +900,12 @@ keeps those answers in rows, or columns, of their own.
   else writes it.
 - **Every write that touches an ended session or quiz recomputes what
   it touched, in the same save.** That is ending one, saving a loop as
-  a section, a rep, a step's item, a run through or an answer written
-  after the end, as Try Again writes one, and a song coming into Can
-  play. No observer or hook does it. A Debug build fails a write that
-  changed a day's sessions, a song's reviews or a quiz day's answers,
-  and left what is derived of them as it was
+  a section (a span of days a save, newest first, each marking that
+  span's runs and recomputing its days), a rep, a step's item, a run
+  through or an answer written after the end, as Try Again writes one,
+  and a song coming into Can play. No observer or hook does it. A Debug
+  build fails a write that changed a day's sessions, a song's reviews
+  or a quiz day's answers, and left what is derived of them as it was
   (`Journal.Failure.derivedFactsNotKept`).
 - **A quiz day's standings are the day before's, with its answers
   taken in the order asked,** so an answer kept after its day ended

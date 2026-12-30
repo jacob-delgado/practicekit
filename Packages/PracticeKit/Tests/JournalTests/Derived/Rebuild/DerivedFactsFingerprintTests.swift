@@ -77,13 +77,13 @@ struct DerivedFactsFingerprintTests {
     }
 
     @Test @MainActor
-    func theGoldenHistoryWrittenThroughTheJournalFoldsAsItsValues() throws {
+    func theGoldenHistoryWrittenThroughTheJournalFoldsAsItsValues() async throws {
         // Arrange
         let journal = try Journal.uncheckedInMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
-        try GoldenWriter.writeAll(for: sam, in: journal)
+        try await GoldenWriter.writeAll(for: sam, in: journal)
 
         // Assert
         let days = GoldenWriter.everyDay

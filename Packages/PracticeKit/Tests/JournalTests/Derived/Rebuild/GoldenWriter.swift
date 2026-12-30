@@ -63,10 +63,10 @@ enum GoldenWriter {
     /// Writes the whole golden history for `person`: its songs and where
     /// they placed them, its sessions, its loops saved as sections and
     /// every section renamed, then its quiz days.
-    static func writeAll(for person: Person, in journal: Journal) throws {
+    static func writeAll(for person: Person, in journal: Journal) async throws {
         try know(GoldenHistory.songs, for: person, in: journal)
         for session in GoldenHistory.sessions { try write(session, for: person, in: journal) }
-        try saveLoopsAndRename(GoldenHistory.songs, for: person, in: journal)
+        try await saveLoopsAndRename(GoldenHistory.songs, for: person, in: journal)
         for quizDay in GoldenHistory.quizDays { try write(quizDay, for: person, in: journal) }
     }
 
@@ -104,11 +104,11 @@ enum GoldenWriter {
     /// it, then renames every section.
     static func saveLoopsAndRename(
         _ songs: [GoldenSong], for person: Person, in journal: Journal
-    ) throws {
+    ) async throws {
         for song in songs {
             for section in song.sectionsSavedFromLoops {
                 try journal.section(section, of: song.id)
-                try journal.markLoopRuns(
+                try await journal.markLoopRuns(
                     over: section.range, ofSong: song.id, for: person, asSection: section.id)
             }
             let renamed = try journal.sections(of: song.id).all.map {

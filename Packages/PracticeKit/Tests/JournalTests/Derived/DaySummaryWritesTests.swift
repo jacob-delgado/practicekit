@@ -26,7 +26,7 @@ struct DaySummaryWritesTests {
         return journal
     }
 
-    @Test func aLoopSavedAsASectionAfterItsSessionEndedSummarizesTheSection() throws {
+    @Test func aLoopSavedAsASectionAfterItsSessionEndedSummarizesTheSection() async throws {
         // Arrange: five clean at 90 over a plain loop, the session ended
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -39,7 +39,7 @@ struct DaySummaryWritesTests {
         // Act: the loop saved as Riff
         let riff = try journal.section(
             SongSection(name: "Riff", start: 62, end: 68), of: songA)
-        try journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
+        try await journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
 
         // Assert
         let summaries = try journal.daySummaries(of: sam, days: Self.day...Self.day)

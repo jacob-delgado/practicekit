@@ -78,7 +78,7 @@ struct DerivedFactsRebuildTests {
         // Arrange: two sessions on each of March 1 and 2 where they
         // began, in Tokyo and in Los Angeles, their summaries deleted
         var kept = DaySummaries()
-        let stale = try StaleJournal(knowing: [songA]) { journal, sam in
+        let stale = try await StaleJournal(knowing: [songA]) { journal, sam in
             for (zone, hoursIn) in [
                 ("Asia/Tokyo", 1.0), ("Asia/Tokyo", 15.5),
                 ("America/Los_Angeles", 30.0), ("America/Los_Angeles", 41.0),
@@ -106,7 +106,7 @@ struct DerivedFactsRebuildTests {
     func aStatusChangeMidRebuildLeavesReviewsAsTheirRunsFold() async throws {
         // Arrange: Song B and Song C reviewed on three days, B's stopping,
         // each song's review facts broken
-        let stale = try StaleJournal(knowing: [songA, songB, songC]) { journal, sam in
+        let stale = try await StaleJournal(knowing: [songA, songB, songC]) { journal, sam in
             for song in [songB, songC] {
                 try journal.setStatus(.ableToPlay, of: song, for: sam, at: Self.noon - Self.day)
             }
@@ -146,7 +146,7 @@ struct DerivedFactsRebuildTests {
     func reviewsCountedAfreshBetweenSlicesAreCountedOnce() async throws {
         // Arrange: Song B reviewed on three days, each review stopped,
         // its review facts broken
-        let stale = try StaleJournal(knowing: [songA, songB]) { journal, sam in
+        let stale = try await StaleJournal(knowing: [songA, songB]) { journal, sam in
             try journal.setStatus(.ableToPlay, of: songB, for: sam, at: Self.noon - Self.day)
             for day in 0..<3 {
                 try Self.reviews(
@@ -183,7 +183,7 @@ struct DerivedFactsRebuildTests {
     func aRebuildCutShortStartsAgainAndEnds() async throws {
         // Arrange: sessions on three days, their summaries deleted
         var kept = DaySummaries()
-        let stale = try StaleJournal(knowing: [songA]) { journal, sam in
+        let stale = try await StaleJournal(knowing: [songA]) { journal, sam in
             for day in 0..<3 {
                 try Self.session(
                     on: songA, for: sam, at: Self.noon + Double(day) * Self.day, in: journal)
@@ -242,8 +242,8 @@ struct DerivedFactsRebuildTests {
     /// unnamed one reads as.
     @Test func aStandingsUnnamedBestRankIsWrittenAfresh() async throws {
         // Arrange: every standing's best rank one this build doesn't name
-        let stale = try StaleJournal(knowing: []) { journal, sam in
-            try GoldenWriter.writeAll(for: sam, in: journal)
+        let stale = try await StaleJournal(knowing: []) { journal, sam in
+            try await GoldenWriter.writeAll(for: sam, in: journal)
         } breaking: { other in
             for row in try other.fetch(FetchDescriptor<QuizDayStanding>()) {
                 row.setValue(forKey: \.best, to: 99)
@@ -273,8 +273,8 @@ struct DerivedFactsRebuildTests {
     func theGoldenHistoryRebuiltFromNothingIsItsFold(sessionsASlice: Int?) async throws {
         // Arrange: every row derived of the golden history deleted, and
         // each song's review facts and each quiz day's counts broken
-        let stale = try StaleJournal(knowing: []) { journal, sam in
-            try GoldenWriter.writeAll(for: sam, in: journal)
+        let stale = try await StaleJournal(knowing: []) { journal, sam in
+            try await GoldenWriter.writeAll(for: sam, in: journal)
         } breaking: { other in
             for row in try other.fetch(FetchDescriptor<SongDaySummary>()) { other.delete(row) }
             for row in try other.fetch(FetchDescriptor<SectionDaySummary>()) { other.delete(row) }
@@ -369,15 +369,15 @@ struct StaleJournal {
     /// `history` written of Sam in a journal knowing `songs`, then
     /// `breaking` done in another context.
     init(
-        knowing songs: [SongID], writing history: (Journal, Person) throws -> Void,
+        knowing songs: [SongID], writing history: @MainActor (Journal, Person) async throws -> Void,
         breaking: (ModelContext) throws -> Void
-    ) throws {
+    ) async throws {
         folder = try TemporaryFolder()
         do {
             let writer = try Journal(storage: .folder(folder.journal))
             for song in songs { try writer.know(song) }
             let sam = try writer.addPerson(named: "Sam", role: .student)
-            try history(writer, sam)
+            try await history(writer, sam)
             try writer.forgetDerivedFactsFingerprint(of: sam)
         }
         let other = ModelContext(
