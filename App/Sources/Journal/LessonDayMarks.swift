@@ -100,7 +100,7 @@ final class LessonDayMarks {
     /// again since, which keeps what it has now: `name`'s Redo, or Undo,
     /// unmarks it again.
     private func putBack(
-        _ lesson: UnmarkedLesson, for person: Person, offeredAs name: String
+        _ lesson: LessonAsLeft, for person: Person, offeredAs name: String
     )
         throws
     {
@@ -120,7 +120,7 @@ final class LessonDayMarks {
     }
 
     /// Edit › Undo or Redo putting `lesson` back, offered as `name`.
-    private func step(puttingBack lesson: UnmarkedLesson, as name: String) {
+    private func step(puttingBack lesson: LessonAsLeft, as name: String) {
         let day = lesson.day.start(in: calendar)
         attempt(on: day) { [self] person in try putBack(lesson, for: person, offeredAs: name) }
     }
