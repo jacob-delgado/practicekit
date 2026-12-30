@@ -139,9 +139,6 @@ struct PlayedSpellingTests {
         let pitch = PitchClass(home)
         let keySpelled = Key.all.flatMap(\.modes).filter { $0.home == pitch }
         let scales = Mode.allCases.map { ModalScale(home: pitch, mode: $0) } + keySpelled
-        let shown = Set(
-            Key.all.map { "\($0.mode(.ionian).notes[0]) major" }
-                + Key.all.map { "\($0.mode(.aeolian).notes[0]) natural minor" })
 
         // Act
         let named = scales.map { ($0.name, ModeGuide.yardstickName(of: $0)) }
@@ -149,9 +146,25 @@ struct PlayedSpellingTests {
         // Assert
         let unshown = named.filter { _, yardstick in
             guard let yardstick else { return false }
-            return !shown.contains(yardstick)
+            return !Self.circleKeys.contains(yardstick.replacing("natural minor", with: "minor"))
         }
         #expect(unshown.isEmpty, "\(unshown)")
+    }
+
+    /// The keys the circle shows, by name: "C♭ major", "A♭ minor".
+    private static let circleKeys = Set(
+        Key.all.map { "\($0.mode(.ionian).notes[0]) major" }
+            + Key.all.map { "\($0.mode(.aeolian).notes[0]) minor" })
+
+    /// Whether `note` before `word` names a key the circle shows, or a
+    /// mode, which needs no gloss: "C♭ major", "E♯ Locrian", but not "E♯
+    /// minor", which the circle writes F minor.
+    private static func isAName(_ note: String, before word: String) -> Bool {
+        switch word {
+        case "major": circleKeys.contains("\(note) major")
+        case "minor", "natural": circleKeys.contains("\(note) minor")
+        default: true
+        }
     }
 
     /// What a mode's page, the neck and its lessons say of `scale`.
@@ -178,9 +191,10 @@ struct PlayedSpellingTests {
     /// chord symbol ("C♯/B♯") or a run of notes ("B♭ C♭ D♭") is no
     /// mention, as the words after it gloss it ("a C♯ chord over B♯
     /// (played as C)", "(C♭ played as B)"), though one the words never
-    /// mention goes unglossed; nor is a key's or mode's name ("C♭
-    /// major", "E♯ Locrian", but not "a C♭ major chord"). A later
-    /// mention may go bare, as a sentence glosses a word once.
+    /// mention goes unglossed; nor is the name of a key the circle shows
+    /// or of a mode ("C♭ major", "E♯ Locrian", but not "E♯ minor" or "a
+    /// C♭ major chord"). A later mention may go bare, as a sentence
+    /// glosses a word once.
     private static func unglossed(_ text: String) -> [String] {
         let names =
             ["major", "minor", "natural", "Ionian", "Dorian", "Phrygian", "Lydian"]
@@ -201,7 +215,11 @@ struct PlayedSpellingTests {
                 continue
             }
             let named = names.first { after.hasPrefix(" \($0)") }
-            if let named, !after.dropFirst(named.count + 1).hasPrefix(" chord") { continue }
+            if let named, !after.dropFirst(named.count + 1).hasPrefix(" chord"),
+                Self.isAName(note, before: named)
+            {
+                continue
+            }
             if firstMentionGlossed[note] == nil { firstMentionGlossed[note] = isGlossed(after) }
         }
         let bare =
