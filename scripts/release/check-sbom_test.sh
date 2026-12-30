@@ -114,6 +114,11 @@ expect_output fail "a disk image whose SHA-256 PracticeKit doesn't carry" \
 expect_output fail "not JSON" "isn't JSON jq can read" check "${dmg}"
 : >"${workdir}/empty.json"
 expect_output fail "nothing at all" "the SBOM is empty" check "${workdir}/empty.json"
+readonly lgpl="${widget}.licenseDeclared = \"LGPL-2.1-or-later\" | ${widget}.licenseConcluded = \"LGPL-2.1-or-later\""
+expect_exit pass "an LGPL package that generates the framework the app ships" check "$(broken lgpl "${lgpl}")"
+expect_output fail "an LGPL package with no file of its framework" \
+  "Widget is under the LGPL but GENERATES no file of the app's" \
+  check "$(broken lgpl-no-file "${lgpl} | del(.relationships[2])")"
 expect_output 2 "a disk image that isn't there" "no disk image at" check "${good}" "${workdir}/none.dmg"
 
 finish_tests
