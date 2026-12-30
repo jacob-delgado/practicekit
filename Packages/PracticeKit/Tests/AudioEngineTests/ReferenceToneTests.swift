@@ -178,6 +178,30 @@ struct ReferenceToneTests {
         #expect(Self.largestStep(heard) < 0.002, "no click as each starts")
     }
 
+    /// Learn plucks a melody's notes 380 ms apart: the next starts while
+    /// the last still rings, and the two together stay within full scale.
+    @MainActor
+    @Test func aMelodysNotesOverlappingStayWithinFullScale() throws {
+        // Arrange: three strings plucked, their samples known
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+        let notes = [110.0, 123.47, 130.81].enumerated().map { seed, hertz in
+            PluckedString.samples(hertz: hertz, sampleRate: 48_000, frames: 96_000, seed: seed)
+        }
+
+        // Act
+        var heard: [Float] = []
+        for note in notes {
+            tone.play(note)
+            heard += try Self.render(18_240, of: engine, format: format)
+        }
+
+        // Assert
+        #expect(heard.allSatisfy { abs($0) <= 1 }, "never past full scale")
+    }
+
     /// A tone let go while it plays stops its engine first, so the
     /// render thread never reads on past the sounds kept for it.
     @MainActor
