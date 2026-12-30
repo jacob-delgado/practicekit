@@ -81,11 +81,10 @@ struct SectionsOnTheClicksBarsTests {
         ClickGrid.asFound.barStarts(onBeatsAt: beatEachSecond, of: bar)
     }
 
-    /// The sections found, kept on `bar`'s bars as the song first opened,
-    /// and a bend the person saved inside the second verse.
-    private static func kept(onBarsOf bar: ClickBar) -> SongSections {
+    /// The sections as found, kept so, and a bend the person saved inside
+    /// the second verse.
+    private static func keptAsFound() -> SongSections {
         var sections = foundOnSeconds()
-        sections.snapSuggestions(to: barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
         sections.save(SongSection(name: "Bend", start: 37.5, end: 39), leeway: 4)
         return sections
     }
@@ -93,7 +92,7 @@ struct SectionsOnTheClicksBarsTests {
     /// `kept`, shown on `bar`'s bars.
     private static func shown(_ kept: SongSections, onBarsOf bar: ClickBar) -> ShownSections {
         var shown = ShownSections(kept)
-        shown.show(onBars: barStarts(of: bar), songSeconds: 64)
+        shown.show(onBars: barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
         return shown
     }
 
@@ -135,13 +134,13 @@ struct SectionsOnTheClicksBarsTests {
     func aBarChangedAndChangedBackShowsEverySectionWhereItWas(trip: RoundTrip) {
         // Arrange
         let first = trip.bars[0]
-        let kept = Self.kept(onBarsOf: first)
+        let kept = Self.keptAsFound()
         var sections = Self.shown(kept, onBarsOf: first)
         let before = sections.shown
 
         // Act
         for bar in trip.bars.dropFirst() {
-            sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64)
+            sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
         }
 
         // Assert: shown where they were, and nothing to keep
@@ -151,16 +150,16 @@ struct SectionsOnTheClicksBarsTests {
 
     @Test func movingTheAccentToTheSongsOneShowsEachSuggestionOnIt() {
         // Arrange: the beats found from beat 2 of a bar, so the ones fall
-        // on beats 3, 7, 11 and on, and the sections kept on the click's
+        // on beats 3, 7, 11 and on, and the sections shown on the click's
         // first bars, a beat after each one
         var bar = ClickBar(beats: 4)
-        var sections = Self.shown(Self.kept(onBarsOf: bar), onBarsOf: bar)
+        var sections = Self.shown(Self.keptAsFound(), onBarsOf: bar)
         let before = sections.shown
 
         // Act: Move Accent three times, onto the song's one
         for _ in 1...3 {
             bar.moveAccent()
-            sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64)
+            sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
         }
 
         // Assert: each suggestion's inner edges a beat earlier, on its one,
@@ -170,20 +169,20 @@ struct SectionsOnTheClicksBarsTests {
 
         // Act: a fourth time, round to where it began
         bar.moveAccent()
-        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64)
+        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
 
         // Assert: where they began
         #expect(sections.shown == before)
     }
 
     @Test func aChangeMadeWithTheAccentMovedKeepsOnlyWhatItChanged() throws {
-        // Arrange: the accent two beats on, every inner edge shown two
-        // beats later: 18, 34 and 50
+        // Arrange: the accent two beats on, every inner edge shown on the
+        // one nearest where it was heard: 14, 30 and 46
         var bar = ClickBar(beats: 4)
-        var sections = Self.shown(Self.kept(onBarsOf: bar), onBarsOf: bar)
+        var sections = Self.shown(Self.keptAsFound(), onBarsOf: bar)
         bar.moveAccent()
         bar.moveAccent()
-        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64)
+        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
         let chorus = try #require(sections.shown.all.first { $0.name == "Chorus" })
 
         // Act: the first chorus said to look right where it shows, and a
@@ -196,14 +195,33 @@ struct SectionsOnTheClicksBarsTests {
         }
         bar.moveAccent()
         bar.moveAccent()
-        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64)
+        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
 
         // Assert: the chorus, the riff and the bend where the person put
         // them, the verses meeting the chorus, and the rest back where
         // they were: Verse, Chorus, Verse, Bend, Chorus, Riff
-        #expect(chorus.range == 18...34)
+        #expect(chorus.range == 14...30)
         #expect(
             sections.shown.all.map(\.range)
-                == [0...18, 18...34, 34...48, 37.5...39, 48...64, 52.5...54])
+                == [0...14, 14...30, 30...48, 37.5...39, 48...64, 52.5...54])
+    }
+
+    @Test func aSuggestionShowsOnTheOneNearestWhereItWasHeardFrom() {
+        // Arrange: a chorus heard from 0:16, up to half a second after it
+        // began, and the accent two beats on: ones at 0:14 and 0:18
+        var bar = ClickBar(beats: 4)
+        bar.moveAccent()
+        bar.moveAccent()
+        var sections = ShownSections(
+            SongSections([
+                SongSection(name: "Verse", start: 0, end: 16, isConfirmed: false),
+                SongSection(name: "Chorus", start: 16, end: 64, isConfirmed: false),
+            ]))
+
+        // Act
+        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
+
+        // Assert: from 0:14, where it began, not the bar after
+        #expect(sections.shown.all.map(\.start) == [0, 14])
     }
 }

@@ -2,14 +2,14 @@ import PracticeVocabulary
 
 /// A song's sections as the player shows them: the person's as kept, and
 /// each suggestion with its edges on the click's bars as they are now,
-/// worked out afresh from its edges as kept
-/// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``).
+/// worked out afresh from its edges as found, never from a copy moved
+/// onto other bars (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``).
 /// Showing them on other bars keeps nothing, so a bar whose accent is
 /// moved, or whose beats are changed, and then set back as it was shows
 /// every suggestion where it was.
 public struct ShownSections: Equatable, Sendable {
     /// The sections as kept: the person's, and the suggestions with their
-    /// edges as found and first kept, or as the person last moved them.
+    /// edges as found, or as the person last moved them.
     public private(set) var kept: SongSections
     /// The sections as shown: the suggestions on the bars shown on.
     public private(set) var shown: SongSections
@@ -17,6 +17,9 @@ public struct ShownSections: Equatable, Sendable {
     private var barStarts: [Double] = []
     /// The song's length, in seconds; none known shows each as kept.
     private var songSeconds = 0.0
+    /// How late a suggestion's edge may be heard after the change it marks,
+    /// in seconds.
+    private var edgesLate = 0.0
 
     /// `kept`, shown as kept until shown on bars.
     public init(_ kept: SongSections = SongSections()) {
@@ -31,9 +34,13 @@ public struct ShownSections: Equatable, Sendable {
     }
 
     /// Shows the suggestions on `barStarts`, the bars the click counts in
-    /// a song `songSeconds` long: as kept where there are none.
-    public mutating func show(onBars barStarts: [Double], songSeconds: Double) {
-        (self.barStarts, self.songSeconds) = (barStarts, songSeconds)
+    /// a song `songSeconds` long, each edge on the bar start nearest where
+    /// it was heard, up to `late` seconds before: as kept where there are
+    /// none.
+    public mutating func show(
+        onBars barStarts: [Double], songSeconds: Double, edgesLateBy late: Double
+    ) {
+        (self.barStarts, self.songSeconds, edgesLate) = (barStarts, songSeconds, late)
         showAgain()
     }
 
@@ -75,6 +82,6 @@ public struct ShownSections: Equatable, Sendable {
     /// Shows the sections as kept on the bars shown on.
     private mutating func showAgain() {
         shown = kept
-        shown.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: 0)
+        shown.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: edgesLate)
     }
 }

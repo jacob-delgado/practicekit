@@ -494,13 +494,11 @@ extension PlayerModel {
             applyPitch()
             loadTakes()
             // The sections are sought beside the beats, and kept once both
-            // are found, so a suggested section starts on the click's bar.
+            // are found, as a bar is measured from the beats where each lies.
             async let found = sectionLane.find(in: decoded.stems)
             await analyze(decoded.stems, into: player)
             if let found = await found {
-                sectionLane.keep(
-                    found: found, onBars: barStarts, songSeconds: durationSeconds,
-                    bars: barLengths)
+                sectionLane.keep(found: found, bars: barLengths)
             }
         } catch PracticeRenderer.Failure.stemsDoNotMatch {
             // Each track read, but they differ in length or rate.
