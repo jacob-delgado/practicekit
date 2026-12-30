@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+#
+# Tests for make-sbom.sh, on a small app made here: its NOTICE lists a
+# Swift package the repository pins, vendored code from GitHub, a library
+# of its own embedded as a framework, and a model the app downloads.
+#
+# Usage:
+#   scripts/release/make-sbom_test.sh
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly script="${here}/make-sbom.sh"
+
+# shellcheck source=../lib/testing.sh
+source "${here}/../lib/testing.sh"
+
+readonly revision=0123456789abcdef0123456789abcdef01234567
+readonly root="${workdir}/repository"
+readonly app="${workdir}/Test.app"
+readonly dmg="${workdir}/Test-1.2.3.dmg"
+readonly sbom="${workdir}/sbom.json"
+
+mkdir -p "${root}/Packages/Kit/Sources/Models" "${app}/Contents/MacOS" \
+  "${app}/Contents/Frameworks/Thing.framework/Versions/A" "${app}/Contents/Resources/Licenses"
+git -C "${root}" init -q
+printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
+  '      "location" : "https://github.com/acme/widget.git",' \
+  '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    }' '  ],' '  "version" : 3' '}' \
+  >"${root}/Packages/Kit/Package.resolved"
+printf '%s\n' "public static let big = ModelAsset(" \
+  "    source: \"https://huggingface.co/acme/big-model/resolve/\"" \
+  "        + \"${revision}/big.aimodel\"," "    files: [])" \
+  >"${root}/Packages/Kit/Sources/Models/ModelAsset.swift"
+plutil -create xml1 "${app}/Contents/Info.plist"
+plutil -insert CFBundleExecutable -string Test "${app}/Contents/Info.plist"
+plutil -insert CFBundleShortVersionString -string 1.2.3 "${app}/Contents/Info.plist"
+echo "the app" >"${app}/Contents/MacOS/Test"
+echo "the thing library" >"${app}/Contents/Frameworks/Thing.framework/Versions/A/Thing"
+ln -s A "${app}/Contents/Frameworks/Thing.framework/Versions/Current"
+ln -s Versions/Current/Thing "${app}/Contents/Frameworks/Thing.framework/Thing"
+echo "MIT License" >"${app}/Contents/Resources/Licenses/LICENSE"
+printf '%s\n' "PracticeKit" "Copyright (c) 2026 Some One" "Licensed under the MIT License." "" \
+  "- Widget 2.0.0 (acme/widget)" "  SPDX-License-Identifier: MIT" "  Supplier: Acme" \
+  "  Source: https://github.com/acme/widget" "" \
+  "- Fast Math 1.0" "  SPDX-License-Identifier: BSD-3-Clause" "  Supplier: Fast People" \
+  "  Source: https://github.com/Fast-People/Fast-Math" "" \
+  "- Thing 3.1 (thing.example.org)" "  Built as Thing.framework." \
+  "  SPDX-License-Identifier: LGPL-2.0-or-later AND LGPL-2.1-or-later" "  Supplier: Thing Project" \
+  "  Source: https://downloads.example.org/thing/thing-3.1.tar.gz" "" \
+  "Models downloaded at run time:" "" "- Big Model (weights)" "  At revision ${revision}." \
+  "  SPDX-License-Identifier: Apache-2.0" "  Supplier: Acme" \
+  "  Source: https://huggingface.co/acme/big-model" \
+  >"${app}/Contents/Resources/Licenses/NOTICE"
+echo "a disk image" >"${dmg}"
+
+# sha256 prints a file's SHA-256.
+#   sha256 <file>
+sha256() {
+  shasum -a 256 "$1" | cut -d' ' -f1
+}
+
+# make runs the script on the app, with the disk image when asked, into
+# the SBOM file.
+#   make [dmg]
+make() {
+  SBOM_ROOT="${root}" "${script}" "${app}" acme/kit "$@" >"${sbom}"
+}
+
+# holds passes when jq finds the expression true of the SBOM made last.
+#   holds <jq-expression>
+holds() {
+  jq -e "$1" "${sbom}" >/dev/null
+}
+
+# package prints the jq path to the package named, for holds.
+#   package <name>
+package() {
+  printf '(.packages[] | select(.name == "%s"))' "$1"
+}
+
+# related passes when the SBOM relates PracticeKit to the package named so.
+#   related <relationship> <name>
+related() {
+  holds "$(package "$2").SPDXID as \$id | any(.relationships[]; .spdxElementId == \"SPDXRef-PracticeKit\" and .relationshipType == \"$1\" and .relatedSpdxElement == \$id)"
+}
+
+expect_exit pass "makes an SBOM of the app and its disk image" make "${dmg}"
+expect_exit pass "an SPDX 2.3 document under CC0 that describes PracticeKit" holds \
+  '.spdxVersion == "SPDX-2.3" and .dataLicense == "CC0-1.0" and .SPDXID == "SPDXRef-DOCUMENT"
+    and .name == "PracticeKit-1.2.3" and .documentDescribes == ["SPDXRef-PracticeKit"]
+    and (.creationInfo.created | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$"))
+    and (.creationInfo.creators | length > 0)
+    and (.documentNamespace | startswith("https://github.com/acme/kit/"))'
+expect_exit pass "PracticeKit at its version, MIT, its supplier and the disk image's SHA-256" holds \
+  "$(package PracticeKit) | .versionInfo == \"1.2.3\" and .licenseDeclared == \"MIT\"
+    and .supplier == \"Person: Some One\"
+    and .checksums == [{\"algorithm\": \"SHA256\", \"checksumValue\": \"$(sha256 "${dmg}")\"}]
+    and .downloadLocation == \"https://github.com/acme/kit/releases/download/v1.2.3/PracticeKit-1.2.3.dmg\""
+expect_exit pass "every component the NOTICE lists, and nothing else" holds \
+  '[.packages[].name] | sort == ["Big Model", "Fast Math", "PracticeKit", "Thing", "Widget"]'
+expect_exit pass "a Swift package pinned: its version, license, supplier and Swift purl" holds \
+  "$(package Widget) | .versionInfo == \"2.0.0\" and .licenseConcluded == \"MIT\"
+    and .supplier == \"Organization: Acme\" and .downloadLocation == \"https://github.com/acme/widget\"
+    and .externalRefs == [{\"referenceCategory\": \"PACKAGE-MANAGER\", \"referenceType\": \"purl\",
+      \"referenceLocator\": \"pkg:swift/github.com/acme/widget@2.0.0\"}]"
+expect_exit pass "a Swift package the app contains" related CONTAINS Widget
+expect_exit pass "vendored code from GitHub: a GitHub purl, lowercase" holds \
+  "$(package "Fast Math") | .externalRefs[0].referenceLocator == \"pkg:github/fast-people/fast-math@1.0\""
+expect_exit pass "a library of its own: its license and its framework's SHA-256" holds \
+  "$(package Thing) | .licenseDeclared == \"LGPL-2.0-or-later AND LGPL-2.1-or-later\"
+    and .checksums == [{\"algorithm\": \"SHA256\",
+      \"checksumValue\": \"$(sha256 "${app}/Contents/Frameworks/Thing.framework/Versions/A/Thing")\"}]"
+expect_exit pass "a source elsewhere: a generic purl with where it downloads from" holds \
+  "$(package Thing) | .externalRefs[0].referenceLocator
+    == \"pkg:generic/thing@3.1?download_url=https%3A%2F%2Fdownloads.example.org%2Fthing%2Fthing-3.1.tar.gz\""
+expect_exit pass "the model: at its revision, downloaded at run time" holds \
+  "$(package "Big Model") | .versionInfo == \"${revision}\"
+    and .externalRefs[0].referenceLocator == \"pkg:huggingface/acme/big-model@${revision}\"
+    and (.comment | test(\"downloaded at run time\"))"
+expect_exit pass "the model is a dependency, not contained" related DEPENDS_ON "Big Model"
+expect_exit fail "the model isn't contained" related CONTAINS "Big Model"
+# shellcheck disable=SC2016 # jq's $ids, not bash's
+expect_exit pass "every relationship names packages the SBOM holds" holds \
+  '[.packages[].SPDXID] as $ids | all(.relationships[];
+    (.spdxElementId | IN($ids[], "SPDXRef-DOCUMENT")) and (.relatedSpdxElement | IN($ids[])))'
+
+expect_exit pass "makes an SBOM of the app alone" make
+expect_exit pass "without the disk image, PracticeKit has no checksum" holds \
+  "$(package PracticeKit) | has(\"checksums\") | not"
+
+no_notice="${workdir}/no-notice"
+cp -R "${app}" "${no_notice}"
+rm "${no_notice}/Contents/Resources/Licenses/NOTICE"
+expect_output 2 "an app without its NOTICE" "no NOTICE in" \
+  env SBOM_ROOT="${root}" "${script}" "${no_notice}" acme/kit
+not_mit="${workdir}/not-mit"
+cp -R "${app}" "${not_mit}"
+echo "Apache License" >"${not_mit}/Contents/Resources/Licenses/LICENSE"
+expect_output fail "an app whose own license isn't MIT" \
+  "Contents/Resources/Licenses/LICENSE isn't the MIT License" \
+  env SBOM_ROOT="${root}" "${script}" "${not_mit}" acme/kit
+expect_output 2 "no repository given" "Usage:" "${script}" "${app}"
+
+finish_tests

@@ -4,6 +4,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 package := "Packages/PracticeKit"
+# The GitHub repository, as an SBOM names where the app is released.
+repository := "jacob-delgado/practicekit"
 # Build output. A clone in ~/Desktop, ~/Documents or ~/Downloads, which macOS
 # protects, makes the UI-test runner ask for folder access on every build;
 # point PRACTICEKIT_DERIVED_DATA outside them (CONTRIBUTING.md).
@@ -93,13 +95,14 @@ check-launch: build
 # Every build of the scheme is instrumented for coverage, since its tests
 # gather it, unless ENABLE_CODE_COVERAGE is off: on the command line, which
 # reaches the package's targets too, as release.yml's build does as well.
-# The app is then held to what NOTICE says of it, as release.yml holds the
-# app it ships.
+# The app is then held to what NOTICE says of it, and its SBOM made, as
+# release.yml does with the app it ships, the SBOM without a disk image.
 #
-# Build the app as a release builds it, without its version or update key, and check it ships as NOTICE says
+# Build the app as a release builds it, without its version or update key, check it ships as NOTICE says, and make its SBOM
 build-release: project
     xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO {{ strict }} build -quiet
     scripts/check-release-app.sh tmp/DerivedData.release.noindex/Build/Products/Release/PracticeKit.app tmp/DerivedData.release.noindex/SourcePackages
+    scripts/release/make-sbom.sh tmp/DerivedData.release.noindex/Build/Products/Release/PracticeKit.app {{ repository }} > tmp/sbom.spdx.json
 
 # Build and open the app
 run: build
