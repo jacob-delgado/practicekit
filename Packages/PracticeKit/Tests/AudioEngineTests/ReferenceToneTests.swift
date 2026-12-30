@@ -82,6 +82,66 @@ struct ReferenceToneTests {
         #expect(until <= after + .seconds(4.1), "\(until - after) from its end")
     }
 
+    /// Learn plucks a melody's notes 380 ms apart: the next starts while
+    /// the last still rings, and the last dies away under it, as a
+    /// guitarist's does, rather than stopping dead, which clicked.
+    @MainActor
+    @Test func aNoteStartedWhileTheLastRingsLetsTheLastDieAway() throws {
+        // Arrange: an engine rendering offline at 48 kHz, and a second
+        // note whose samples are known, to take away from what is heard
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+        let second = PluckedString.samples(
+            hertz: 440, sampleRate: 48_000, frames: 24_000, seed: 7)
+        let start = 18_240
+
+        // Act: the low E plucked, then the second note 380 ms later
+        tone.pluck(40, at: .standard)
+        var heard = try Self.render(start, of: engine, format: format)
+        tone.play(second)
+        heard += try Self.render(9_600, of: engine, format: format)
+
+        // Assert: what is left once the second note is taken away is the
+        // first, still sounding as the second starts, with no step
+        let first = heard.indices.map { $0 < start ? heard[$0] : heard[$0] - second[$0 - start] }
+        let before = first[(start - 240)..<start]
+        let after = first[start..<(start + 240)]
+        #expect(Self.loudness(after) > Self.loudness(before) * 0.8, "rings on as the next starts")
+        #expect(
+            Self.largestStep(first[(start - 1)..<(start + 240)])
+                <= Self.largestStep(before) * 2,
+            "no step where the next starts")
+    }
+
+    /// Stopped, a note dies away over 50 ms, as it does under the next,
+    /// rather than stopping dead, then is silent.
+    @MainActor
+    @Test func aStoppedNoteDiesAwayThenIsSilent() throws {
+        // Arrange: the low E ringing a tenth of a second
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+        tone.pluck(40, at: .standard)
+        let before = try Self.render(4_800, of: engine, format: format)
+
+        // Act
+        tone.stop()
+        let after = try Self.render(4_800, of: engine, format: format)
+
+        // Assert: sounding on as it stops, with no step, and silent from 50 ms
+        let heard = before + after
+        #expect(
+            Self.loudness(heard[4_800..<5_040]) > Self.loudness(heard[4_560..<4_800]) * 0.8,
+            "dies away rather than stopping dead")
+        #expect(
+            Self.largestStep(heard[4_799..<5_040]) <= Self.largestStep(heard[4_560..<4_800]) * 2,
+            "no step where it stops")
+        #expect(after[2_400...].allSatisfy { $0 == 0 }, "silent 50 ms after the stop")
+    }
+
     @MainActor
     @Test func aStoppedOrSilentToneSoundsNothing() throws {
         // Arrange
@@ -99,5 +159,31 @@ struct ReferenceToneTests {
         // Assert
         #expect(stopped.soundsUntil == nil, "stopped")
         #expect(silent.soundsUntil == nil, "silent")
+    }
+
+    /// `frames` of what `engine` plays, rendered offline a block at a time.
+    @MainActor
+    private static func render(
+        _ frames: Int, of engine: AVAudioEngine, format: AVAudioFormat
+    ) throws -> [Float] {
+        let block = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
+        var samples: [Float] = []
+        while samples.count < frames {
+            let count = min(4_800, frames - samples.count)
+            _ = try engine.renderOffline(AVAudioFrameCount(count), to: block)
+            let mono = try #require(block.floatChannelData?[0])
+            samples += UnsafeBufferPointer(start: mono, count: Int(block.frameLength))
+        }
+        return samples
+    }
+
+    /// The root mean square of `samples`.
+    private static func loudness(_ samples: ArraySlice<Float>) -> Float {
+        (samples.map { $0 * $0 }.reduce(0, +) / Float(max(samples.count, 1))).squareRoot()
+    }
+
+    /// The largest change from one sample of `samples` to the next.
+    private static func largestStep(_ samples: ArraySlice<Float>) -> Float {
+        zip(samples, samples.dropFirst()).map { abs($1 - $0) }.max() ?? 0
     }
 }
