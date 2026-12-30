@@ -155,7 +155,9 @@ final class PlayerModel {
     /// Nothing, a marked start, or a loop (`LoopMarker`).
     /// Set through the loop functions in PlayerModel+Loop.swift.
     var loopMarker = LoopMarker.none {
-        didSet { place.follow(loopMarker, leeway: barSeconds) }
+        didSet {
+            place.follow(loopMarker, leeway: loopMarker.range.map(barSeconds(over:)) ?? barSeconds)
+        }
     }
     /// The end ] last tried that didn't come after the loop's start, until
     /// the loop or its start changes.

@@ -181,6 +181,14 @@ extension PlayerModel {
         song.tempo.bpm.map { 60 / $0 * Double(beatsPerBar) } ?? 2
     }
 
+    /// A bar of the song over `range`: ``barSeconds``, measured by the
+    /// beats found there against the whole song's (``BarLengths``), so
+    /// "within a bar" holds where a part is played in half time or the
+    /// band speeds up.
+    func barSeconds(over range: ClosedRange<Double>) -> Double {
+        BarLengths(songBarSeconds: barSeconds, beats: beatTimes).seconds(over: range)
+    }
+
     /// Where Play from `seconds` starts instead: with the lead-in on, from
     /// anywhere in the loop, the loop again a bar early, so the person can
     /// come in on time; nil from outside the loop, which starts where they
@@ -189,7 +197,7 @@ extension PlayerModel {
         guard preferences.loopLeadInBar, let loop,
             loop.contains(seconds)
         else { return nil }
-        return max(0, loop.lowerBound - barSeconds)
+        return max(0, loop.lowerBound - barSeconds(over: loop))
     }
 
     /// Hands the rest between passes to the audio thread: seconds of real
