@@ -12,6 +12,21 @@ public struct Acknowledgments: Hashable, Sendable {
         self.components = components
     }
 
+    /// Reads the Licenses folder in `bundle`'s resources, where the app's
+    /// build copies the NOTICE and the license texts.
+    ///
+    /// Throws ``AcknowledgmentsError/unreadable(_:)``, naming where the
+    /// folder should be, for a bundle without one, and as
+    /// ``read(from:)`` does.
+    public static func read(in bundle: Bundle) throws -> Acknowledgments {
+        guard let licenses = bundle.url(forResource: "Licenses", withExtension: nil) else {
+            throw AcknowledgmentsError.unreadable(
+                (bundle.resourceURL ?? bundle.bundleURL)
+                    .appending(path: "Licenses", directoryHint: .isDirectory))
+        }
+        return try read(from: licenses)
+    }
+
     /// Reads the NOTICE in `licenses`, a Licenses folder as the app holds
     /// one, and each license text it names in that folder.
     ///
