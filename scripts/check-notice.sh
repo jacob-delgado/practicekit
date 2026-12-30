@@ -59,8 +59,13 @@ readonly lgpl='^LGPL-(2[.]0|2[.]1|3[.]0)-(only|or-later)$'
 # What may sit directly in a ThirdParty/: its README, a .gitignore and
 # license texts.
 readonly third_party_files='^(README[.]md|[.]gitignore|(LICEN[CS]E|COPYING)([.-][A-Za-z0-9.-]+)?|L?GPL-[0-9.]+[.]txt)$'
-# A path segment of one or two dots, which a URL resolves by climbing.
-readonly dot_segment='/[.][.]?(/|[?#]|$)'
+# A binary target's address: on https, written in these characters
+# alone, so no percent-encoding, backslash or space can hide a way out of
+# the folder a Source gives (spelled out, as a range's meaning can follow
+# the locale); and with no path segment of one or two dots, which a URL
+# resolves by climbing.
+readonly address_characters='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~/-'
+readonly dot_segment='/[.][.]?(/|$)'
 
 if [[ ! -s "${notice}" ]]; then
   echo "check-notice: no NOTICE at ${notice}" >&2
@@ -218,10 +223,9 @@ check_dependencies() {
 # the NOTICE doesn't give: prebuilt code, which a static target would
 # link into the app's own binary, where check-release-app.sh can't see
 # it. A target downloaded (url:) must come from under a component's
-# Source, itself or a folder below it, by an address that can't climb
-# out of it: no dot segment, percent-encoded dot or slash, or backslash.
-# One in the repository (path:) must be named, by its path, in a
-# component's lines.
+# Source, itself or a folder below it, by a plain address that can't
+# climb out of it (address_characters, dot_segment). One in the repository
+# (path:) must be named, by its whole path, in a component's lines.
 #   check_binary_targets <folder> <dump>
 check_binary_targets() {
   local folder="$1" dump="$2" targets name url path
@@ -230,22 +234,44 @@ check_binary_targets() {
   while IFS="${notice_separator}" read -r name url path; do
     [[ -n "${name}" ]] || continue
     checked=$((checked + 1))
+    # shellcheck disable=SC2310 # names_path only returns a status
     if [[ -n "${url}" ]]; then
       check_binary_address "${folder}'s manifest" "${name}" "${url}"
-    elif ! awk -F"${notice_separator}" -v path="${folder}/${path}" 'index($7, path) { found = 1 } END { exit !found }' \
-      <<<"${components}"; then
+    elif ! names_path "${folder}/${path}"; then
       refuse "${folder}'s manifest has the binary target ${name} at ${folder}/${path}, which no NOTICE component names: list it with that path"
     fi
   done <<<"${targets}"
 }
 
-# check_binary_address refuses a binary target's address that could
-# climb out of the folder a Source gives, and one no Source gives.
+# names_path passes when a NOTICE component's lines name the path given
+# whole: not inside a longer path, though a sentence may end after it.
+#   names_path <path>
+names_path() {
+  NAMED_PATH="$1" awk -F"${notice_separator}" '
+    function whole(text, path,    from, at, start, before, after) {
+      for (from = 1; (at = index(substr(text, from), path)) > 0; from += at) {
+        start = from + at - 1
+        before = start > 1 ? substr(text, start - 1, 1) : " "
+        after = substr(text, start + length(path), 2)
+        if (before ~ /[A-Za-z0-9._~+\/-]/) continue
+        if (after == "" || after ~ /^([\/[:space:],;:)]|[.]([[:space:]]|$))/) return 1
+      }
+      return 0
+    }
+    whole($7, ENVIRON["NAMED_PATH"]) { found = 1 }
+    END { exit !found }' <<<"${components}"
+}
+
+# check_binary_address refuses a binary target's address that isn't
+# plain, or could climb out of the folder a Source gives, and one no
+# Source gives.
 #   check_binary_address <manifest> <name> <url>
 check_binary_address() {
   local manifest="$1" name="$2" url="$3"
-  if [[ "${url}" =~ ${dot_segment} || "${url}" =~ %2[EeFf] || "${url}" == *\\* ]]; then
-    refuse "${manifest} downloads the binary target ${name} from ${url}, an address with a dot segment, a percent-encoded dot or slash, or a backslash, which could climb out of the folder a Source gives: write it plainly"
+  if [[ "${url}" != https://?* || "${url#https://}" == *[!${address_characters}]* ]]; then
+    refuse "${manifest} downloads the binary target ${name} from ${url}, an address with a character other than letters, digits and . _ ~ / -, or not on https: (a percent sign, a backslash, a space), which could climb out of the folder a Source gives: write it plainly"
+  elif [[ "${url}" =~ ${dot_segment} ]]; then
+    refuse "${manifest} downloads the binary target ${name} from ${url}, an address with a dot segment, which could climb out of the folder a Source gives: write it plainly"
   elif ! awk -F"${notice_separator}" -v url="${url}" \
     '$6 != "" && (url == $6 || index(url, $6 "/") == 1) { found = 1 } END { exit !found }' \
     <<<"${components}"; then

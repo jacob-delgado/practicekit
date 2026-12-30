@@ -193,7 +193,19 @@ manifest "${versioned_binary}/Packages/Kit/Package@swift-6.swift" "${widget}" \
   '.binaryTarget(name: "Closed", url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
 versioned_dependency="$(repo versioned-dependency)"
 manifest "${versioned_dependency}/Packages/Kit/Package@swift-6.swift" "${widget}, ${gadget}"
+binary_target "$(repo tab-binary)" '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/.\t./evil/Closed.zip", checksum: "a"),'
+binary_target "$(repo backslash-binary)" '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/..\\evil/Closed.zip", checksum: "a"),'
+binary_target "$(repo accented-binary)" '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/é/Closed.zip", checksum: "a"),'
 binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
+named_binary="$(repo named-binary)"
+binary_target "${named_binary}" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
+notice "${named_binary}" "  Prebuilt at Packages/Kit/Frameworks/Local.xcframework."
+longer_binary="$(repo longer-binary)"
+binary_target "${longer_binary}" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
+notice "${longer_binary}" "  Prebuilt at Packages/Kit/Frameworks/Local.xcframework-old/."
 unreadable_binary="$(repo unreadable-binary)"
 printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
   >"${unreadable_binary}/Packages/Kit/Package.swift"
@@ -253,12 +265,18 @@ expect_output fail "a binary target with a parenthesis before its address" \
 expect_output fail "a binary target whose address climbs out of a NOTICE Source" \
   "Packages/Kit's manifest downloads the binary target Closed from https://github.com/acme/widget/../../evil/Closed.zip, an address with a dot segment" \
   gate "${workdir}/climbing-binary"
-expect_output fail "a binary target whose address hides a dot segment" \
-  "an address with a dot segment, a percent-encoded dot or slash, or a backslash" \
-  gate "${workdir}/encoded-binary"
+readonly unplain="an address with a character other than letters, digits and . _ ~ / -, or not on https:"
+for binary in encoded tab backslash accented; do
+  expect_output fail "a binary target whose address isn't plain: ${binary}" "${unplain}" gate "${workdir}/${binary}-binary"
+done
 expect_output fail "a binary target in the repository the NOTICE doesn't name" \
   "Packages/Kit's manifest has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
   gate "${workdir}/local-binary"
+expect_exit pass "a binary target in the repository a NOTICE component names, ending a sentence" \
+  gate "${named_binary}"
+expect_output fail "a binary target the NOTICE names only inside a longer path" \
+  "Packages/Kit's manifest has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
+  gate "${longer_binary}"
 expect_output fail "a binary target in the manifest for Swift 6, Package@swift-6.swift, which SwiftPM reads" \
   "Packages/Kit's manifest ${unlisted}" gate "${versioned_binary}"
 expect_output fail "a manifest SwiftPM can't evaluate" \
