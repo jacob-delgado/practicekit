@@ -229,8 +229,9 @@ struct WaveformPlayhead {
 /// The playhead alone: a two-point line moved over the shape, not drawn
 /// again, so a song playing moves one layer and the window draws nothing
 /// new. In the label color, not the accent, which the person picks: a
-/// yellow line all but vanished on the window. Rounded to the display's pixels, a line that moves less than a
-/// pixel at a time steps a pixel at a time, its edges steady.
+/// yellow line all but vanished on the window. Rounded to the display's
+/// pixels, a line that moves less than a pixel at a time steps a pixel
+/// at a time, its edges steady.
 private struct PlayheadLine: View {
     let playhead: WaveformPlayhead
     let shown: ClosedRange<Double>
