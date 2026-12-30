@@ -136,6 +136,8 @@ unlisted_dylib="$(unlisted_bundle unlisted-dylib Frameworks/libextra.dylib)"
 unlisted_plugin="$(unlisted_bundle unlisted-plugin PlugIns/Extra.appex)"
 unlisted_service="$(unlisted_bundle unlisted-service XPCServices/Helper.xpc)"
 unlisted_login_item="$(unlisted_bundle unlisted-login-item Library/LoginItems/Login.app)"
+star_bundle="$(unlisted_bundle star-bundle 'PlugIns/*')"
+alternative_bundle="$(unlisted_bundle alternative-bundle 'PlugIns/x|LAME.framework')"
 longer_name="$(app longer-name linked LAME)"
 mkdir -p "${longer_name}/Contents/Frameworks/Extra.framework/Versions/A"
 cp "${parts}/not-LAME" "${longer_name}/Contents/Frameworks/Extra.framework/Versions/A/Extra"
@@ -275,6 +277,11 @@ expect_output fail "an XPC service the NOTICE doesn't name" \
 expect_output fail "a login item the NOTICE doesn't name" \
   "Contents/Library/LoginItems/Login.app ships in the app, but no NOTICE component names Login.app" \
   "${script}" "${unlisted_login_item}"
+expect_output fail "a plug-in named *, which as a pattern matches any text" \
+  "Contents/PlugIns/* ships in the app, but no NOTICE component names *" "${script}" "${star_bundle}"
+expect_output fail "a plug-in named x|LAME.framework, which as a pattern matches LAME's" \
+  "Contents/PlugIns/x|LAME.framework ships in the app, but no NOTICE component names x|LAME.framework" \
+  "${script}" "${alternative_bundle}"
 expect_output fail "a framework the NOTICE names only inside a longer name" \
   "no NOTICE component names Extra.framework" "${script}" "${longer_name}"
 expect_output fail "a framework the NOTICE names only in its prose" \
