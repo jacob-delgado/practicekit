@@ -222,14 +222,6 @@ struct FretboardView: View {
         }
     }
 
-    /// A label-color line just inside `shape`'s edge, so an accent dot or
-    /// barre holds against the board whatever accent the person chose.
-    static func edge(_ shape: Path, in context: GraphicsContext) {
-        var inside = context
-        inside.clip(to: shape)
-        inside.stroke(shape, with: .color(.primary), lineWidth: 2)
-    }
-
     /// The dashed ring round the finger that lifts, on the board's own
     /// background, which the string stops at.
     private func drawLiftingRing(
@@ -292,7 +284,7 @@ struct FretboardView: View {
                     in: &context)
             }
             context.fill(shape, with: .color(color))
-            if isAccent { Self.edge(shape, in: context) }
+            if isAccent { context.edgeInLabelColor(shape) }
         }
         // Home is ringed, so its shape says it as well as its color.
         if note.isRoot {
@@ -356,7 +348,7 @@ extension FretboardView {
         context.fill(shape, with: .color(.accentColor))
         // Edged in the label color, so the strings it lies across show
         // whatever accent the person chose (``drawNote``).
-        Self.edge(shape, in: context)
+        context.edgeInLabelColor(shape)
         context.draw(
             Text("\(barre.finger)")
                 .font(

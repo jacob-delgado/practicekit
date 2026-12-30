@@ -128,7 +128,7 @@ struct ChordDiagramView: View {
     /// A dot or barre: the accent, edged in the label color.
     private func drawPress(_ shape: Path, in context: GraphicsContext) {
         context.fill(shape, with: .color(.accentColor))
-        FretboardView.edge(shape, in: context)
+        context.edgeInLabelColor(shape)
     }
 
     private func drawFinger(
