@@ -107,6 +107,16 @@ public struct LibraryLocation: Equatable, Sendable {
         return library.standardizedFileURL == other.standardizedFileURL
     }
 
+    /// The name of the drive under `/Volumes` the library's folder is on,
+    /// read from its path alone; nil for one on the Mac's own disk. Never
+    /// asked of the drive, as a drive that won't answer is when it's
+    /// needed: a first read that takes long names it.
+    public var driveName: String? {
+        let parts = folder.pathComponents
+        guard parts.count > 2, parts[1] == "Volumes" else { return nil }
+        return parts[2]
+    }
+
     /// The disk a library is on, as the Mac frees its space.
     public enum Disk: Equatable, Sendable {
         /// The Mac's startup disk, which Storage settings opens on, and
