@@ -416,6 +416,17 @@ extension ScalePath {
         } ?? shapes.first ?? ScaleStep(scale, .number(1))
     }
 
+    /// How Today writes `modal` where the chooser writes its home the
+    /// other way: "Today writes it A♭ Mixolydian: the same notes as G♯
+    /// Mixolydian."; nil where both write it alike, or for Locrian, which
+    /// isn't drilled.
+    public static func writtenInToday(_ modal: ModalScale) -> String? {
+        guard let type = modal.mode.scaleType else { return nil }
+        let today = Scale(key: modal.home, type: type).name
+        guard today != modal.name else { return nil }
+        return "Today writes it \(today): the same notes as \(modal.name)."
+    }
+
     /// Where a drilled mode comes on `path`: "Your scale path reaches it
     /// after G major." for the path's own, else the home the path teaches
     /// it on; nil for a mode the path doesn't drill.

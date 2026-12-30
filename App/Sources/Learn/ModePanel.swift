@@ -162,17 +162,23 @@ struct ModePanel: View {
     private var practiceRow: some View {
         if let type = modal.mode.scaleType {
             let scale = Scale(key: modal.home, type: type)
+            // Named as the panel writes it, G♯ Mixolydian under a G♯
+            // Mixolydian title, and how Today writes it said under it.
+            let title = "Practice \(modal.name.titleCased) in Today"
             VStack(alignment: .leading, spacing: 4) {
                 if !modal.mode.isYardstick, let advice = model.modesAdvice {
                     Text(advice).fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Practice \(scale.name.titleCased) in Today") {
+                Button(title) {
                     practice(
                         .scale(
                             .chosen(ScalePath.step(practicing: scale, passed: model.scalesPassed))))
                 }
                 .fixedSize()
-                .accessibilityLabel(Spelling.spoken("Practice \(scale.name.titleCased) in Today"))
+                .accessibilityLabel(Spelling.spoken(title))
+                if let written = ScalePath.writtenInToday(modal) {
+                    Text(written).fixedSize(horizontal: false, vertical: true)
+                }
                 if let place = ScalePath.place(of: modal) {
                     Text(place).fixedSize(horizontal: false, vertical: true)
                 }

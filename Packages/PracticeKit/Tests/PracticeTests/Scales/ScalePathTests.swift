@@ -584,6 +584,27 @@ struct GateProgressTests {
         #expect(ScalePath.place(of: ModalScale(home: PitchClass(home), mode: mode)) == place)
     }
 
+    @Test(arguments: [
+        (
+            "C♯", Mode.mixolydian,
+            String?("Today writes it A♭ Mixolydian: the same notes as G♯ Mixolydian.")
+        ),
+        ("C♭", .dorian, "Today writes it C♯ Dorian: the same notes as D♭ Dorian."),
+        ("G", .mixolydian, nil), ("F♯", .locrian, nil),
+    ])
+    func aModeTodayWritesTheOtherWaySaysHowTodayWritesIt(
+        key: String, mode: Mode, note: String?
+    ) throws {
+        // Arrange
+        let modal = try #require(Key(named: key)).mode(mode)
+
+        // Act
+        let written = ScalePath.writtenInToday(modal)
+
+        // Assert
+        #expect(written == note)
+    }
+
     @Test(arguments: [Mode.locrian, .ionian, .aeolian])
     func onlyADrilledModeHasAPlace(mode: Mode) {
         // Act & Assert: Ionian is major itself, not a mode after it
