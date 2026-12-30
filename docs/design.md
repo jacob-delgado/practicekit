@@ -4104,19 +4104,25 @@ suggestion the user takes is recorded.
   the month's last; ⌘← and ⌘→ are the steps'), by date, so the month
   shown follows, and a move scrolls the calendar back into view when a
   day opened below scrolled it away. The day the keyboard is on starts
-  at today, moves with a click, and is drawn as chosen while the days
-  have the keyboard, as the Mac draws a selection (`.selection`: the
-  accent the person chose, gray in a window not in front, its number
-  and marks in the colors the system gives text on it), never with a
-  focus ring (the HIG: a highlight in a collection, a ring for a field);
-  VoiceOver follows it and hears it as selected. Days still to come
-  take it too, so ↓ never jumps a week, but Space or Return on one
-  plays the alert sound; on any other day they open it as a click
-  does. With Keyboard navigation off a button takes no focus, so the
-  open day's *Mark as Lesson Day* can't be reached by Tab: Session's
-  item does it instead. With it on, a day without practice opened from
-  the calendar moves the focus to *Mark as Lesson Day*, a lesson day
-  never to *Unmark Lesson Day*, which stays a click away.
+  at today, and is drawn as chosen while the days have the keyboard, as
+  the Mac draws a selection (`.selection`: the accent the person chose,
+  gray in a window not in front, its number and marks in the colors
+  the system gives text on it), never with a focus ring (the HIG: a
+  highlight in a collection, a ring for a field); VoiceOver follows it,
+  into a new month once that month shows, and hears it as selected. A
+  click on a day gives the days the keyboard, on that day, so an arrow
+  pressed next moves from it, never the sidebar's selection. Days still
+  to come take it too, so ↓ never jumps a week, but Space or Return on
+  one plays the alert sound; on any other day they open it as a click
+  does, a day in a month still being read once it shows. The caption
+  says "press Tab, then use the arrow keys and Return"; the days' help
+  tag and VoiceOver hint name Page Up and Page Down, with fn-↑ and fn-↓,
+  as a laptop has no keys of their own. With Keyboard navigation off a
+  button takes no focus, so the open day's *Mark as Lesson Day* can't be
+  reached by Tab: Session's item does it instead. With it on, a day
+  without practice opened from the calendar moves the focus to *Mark as
+  Lesson Day*, a lesson day never to *Unmark Lesson Day*, which stays a
+  click away.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or the Session menu: *Mark Today as a Lesson Day*
   (*Unmark Today as a Lesson Day*) on Today or the Journal, or, while

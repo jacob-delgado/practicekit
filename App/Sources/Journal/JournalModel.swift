@@ -42,7 +42,9 @@ final class JournalModel {
     @ObservationIgnored private(set) lazy var lessonMarks = LessonDayMarks(
         for: person, journal: journal, problems: problems, calendar: calendar, undo: undo,
         show: { [weak self] in self?.showLessonChange($0) })
-    private let calendar = Calendar.current
+    /// The calendar its months and days are in, read as the model was
+    /// made, which the calendar moves through too.
+    let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
     /// The read of a month under way, if one is: a newer one cancels it.
