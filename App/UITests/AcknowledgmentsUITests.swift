@@ -6,14 +6,16 @@ import XCTest
 /// Licenses folder, its keys and the audit.
 final class AcknowledgmentsUITests: UITestCase {
     /// Help opens a window of its own, last in Help, in a group of its
-    /// own, and not in the Window menu, listing each component the
-    /// repository's NOTICE lists, the first chosen with its license in
-    /// full; the window passes the audit, LAME chosen shows both its
-    /// licenses, and ⌘W closes the window.
+    /// own, and not in the Window menu, listing each component the repository's NOTICE lists, the
+    /// first chosen with its license named and in full; the window passes
+    /// the audit. The arrow keys choose LAME, whose two licenses show; Tab
+    /// reaches the texts, Page Down pages through them, Edit › Find…
+    /// finds in them, and ⌘W closes the window.
     @MainActor
     func testHelpListsEachComponentWithItsLicensesInFull() throws {
         // Arrange
         let components = try Self.noticeTitles()
+        let lame = try XCTUnwrap(components.firstIndex { $0.hasPrefix("LAME ") })
         let app = FixtureLibrary(songs: []).launch()
         XCTAssertTrue(app.staticTexts["Today"].appears(within: 10), "the main window opens")
         let windowMenu = app.menuBars.menuBarItems["Window"]
@@ -37,23 +39,45 @@ final class AcknowledgmentsUITests: UITestCase {
         XCTAssertEqual(
             components.filter { !sidebar.staticTexts[$0].exists }, [],
             "it lists each component the NOTICE lists")
+        let texts = window.textViews.firstMatch
         XCTAssertTrue(
-            Self.text(containing: "Permission is hereby granted", in: window).appears(within: 5),
+            texts.satisfies(within: 5) { Self.holds("Permission is hereby granted", $0) },
             "the first component, Signalsmith Stretch, shows its MIT License in full")
         XCTAssertTrue(window.staticTexts["MIT"].exists, "and names it as an SPDX expression")
         try app.auditAccessibility()
 
-        // Act: LAME, chosen
-        sidebar.staticTexts[try XCTUnwrap(components.first { $0.hasPrefix("LAME ") })].click()
+        // Act: LAME, chosen with the arrow keys
+        for _ in 0..<lame { app.typeKey(.downArrow, modifierFlags: []) }
 
         // Assert: both its licenses in full
         XCTAssertTrue(
-            Self.text(containing: "GNU LIBRARY GENERAL PUBLIC LICENSE", in: window).appears(
-                within: 5),
+            texts.satisfies(within: 5) { Self.holds("GNU LIBRARY GENERAL PUBLIC LICENSE", $0) },
             "LAME shows the GNU Library General Public License")
         XCTAssertTrue(
-            Self.text(containing: "GNU LESSER GENERAL PUBLIC LICENSE", in: window).exists,
-            "and the GNU Lesser General Public License beside it")
+            Self.holds("GNU LESSER GENERAL PUBLIC LICENSE", texts),
+            "and the GNU Lesser General Public License after it")
+
+        // Act: Tab to the texts
+        app.typeKey(.tab, modifierFlags: [])
+
+        // Assert: the keys in them
+        XCTAssertTrue(texts.satisfies(within: 5) { $0.hasKeyboardFocus }, "Tab reaches the texts")
+
+        // Act: Page Down
+        let top = texts.frame.minY
+        app.typeKey(.pageDown, modifierFlags: [])
+
+        // Assert: a page on
+        XCTAssertTrue(
+            texts.satisfies(within: 5) { $0.frame.minY < top }, "Page Down pages through them")
+
+        // Act: Edit › Find…
+        app.typeKey("f", modifierFlags: .command)
+
+        // Assert: the find bar, its field taking the keys
+        let find = window.searchFields.firstMatch
+        XCTAssertTrue(find.appears(within: 5), "⌘F shows the find bar over the texts")
+        XCTAssertTrue(find.satisfies(within: 5) { $0.hasKeyboardFocus }, "with the keys in it")
 
         // Act: ⌘W
         app.typeKey("w", modifierFlags: .command)
@@ -78,10 +102,9 @@ final class AcknowledgmentsUITests: UITestCase {
             }
     }
 
+    /// Whether `texts` holds `words`.
     @MainActor
-    private static func text(containing words: String, in window: XCUIElement) -> XCUIElement {
-        window.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
-        ).firstMatch
+    private static func holds(_ words: String, _ texts: XCUIElement) -> Bool {
+        (texts.value as? String)?.contains(words) == true
     }
 }
