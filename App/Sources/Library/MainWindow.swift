@@ -508,7 +508,7 @@ extension MainWindow {
         } else {
             LibraryReading(
                 songsWaiting: imports.queue.items.count { $0.status == .waiting },
-                library: library.location)
+                library: library.location, since: library.readingSince)
         }
     }
 

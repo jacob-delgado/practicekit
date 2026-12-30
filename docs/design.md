@@ -2876,7 +2876,9 @@ suggestion the user takes is recorded.
   your PracticeKit library.", its button *Choose Library*), and a
   chooser that fails to give a folder says so in the banner. The drive
   is named from the library's path, never asked, as it may be what
-  won't answer.
+  won't answer. The ten seconds count from when the window began
+  reading, so a visit to Import and back neither starts them again nor
+  says them twice.
   VoiceOver hears each as it shows. A read again keeps the songs listed
   meanwhile. A first read that fails lists none, and the banner says why
   with *Try Again*.
