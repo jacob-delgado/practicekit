@@ -146,16 +146,38 @@ struct CircleOfFifths: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
+        .accessibilityLabel(Spelling.spoken(Self.chosen(by: circleKey)))
+        // What it is to the chosen key first, as the marking shows it, and
+        // how its chord row writes it where that isn't the key's name.
+        .accessibilityValue(
             Spelling.spoken(
-                minor
-                    ? "\(circleKey.name.dropLast()) minor, relative of \(key.name)"
-                        + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
-                    : circleKey.name + " major" + (also.map { ", also written \($0) major" } ?? ""))
+                circleKey.chord.map { "\($0.role)\(Self.written(circleKey)); \(count)" } ?? count)
         )
-        // What it is to the chosen key first, as the marking shows it.
-        .accessibilityValue(circleKey.chord.map { "\($0.role); \(count)" } ?? count)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The key a button chooses, as its own name and its other one: "C♯
+    /// minor, relative of E major", "F♯ major, also written G♭ major".
+    /// The chord row's spelling, which the button may show instead (D♭m
+    /// beside C♭ major), is ``written(_:)``'s to say.
+    private static func chosen(by circleKey: CircleKey) -> String {
+        let key = circleKey.key
+        guard circleKey.ring == .relativeMinor else {
+            return "\(key.tonicName) major"
+                + (circleKey.otherKey.map { ", also written \($0.tonicName) major" } ?? "")
+        }
+        return "\(key.relativeMinorName) minor, relative of \(key.name)"
+            + (circleKey.otherKey.map { ", also written \($0.relativeMinorName) minor" } ?? "")
+    }
+
+    /// ", written D♭ minor" where the button shows the chord row's name
+    /// for a key the circle names otherwise; nothing where they agree.
+    private static func written(_ circleKey: CircleKey) -> String {
+        let minor = circleKey.ring == .relativeMinor
+        let own = minor ? circleKey.key.relativeMinorName + "m" : circleKey.key.tonicName
+        guard circleKey.name != own else { return "" }
+        return
+            ", written \(minor ? "\(circleKey.name.dropLast()) minor" : "\(circleKey.name) major")"
     }
 }
 
