@@ -47,8 +47,9 @@ public enum SectionBands {
     public static let narrowestBand: CGFloat = 24
     /// The room a name has each side, inside its band or its flag.
     public static let namePadding: CGFloat = 6
-    /// The room a band's letters have each side.
-    public static let lettersPadding: CGFloat = 3
+    /// The room a band's letters have each side: clear of its outline,
+    /// which a playing band draws 2 points wide across its edge.
+    public static let lettersPadding: CGFloat = 4
     /// The gap kept between a name beside its band and the band next to
     /// it, so a name cut short never meets the next band's outline.
     private static let gap: CGFloat = 10
