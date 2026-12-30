@@ -19,15 +19,16 @@ struct JournalTimings {
     /// How many runs each figure is the least, or the median, of.
     static let runs = 5
 
-    /// A screen's figures: cold, the least and the median, with the
-    /// longest turn of the least's run; warm and the write after, the
-    /// least.
+    /// A screen's figures: cold, the least and the median; the longest
+    /// turn of the median run, by its longest turn; warm, the least; and
+    /// the write after, the median. A screen is judged on its medians: a
+    /// least hides a run in two that waits longer, as the person waits.
     struct Row {
         let screen: String
         let cold: Double
         let coldMedian: Double
         let longestTurn: Double
-        /// Which of the least run's turns was its longest.
+        /// Which of the median run's turns was its longest.
         let longestPlace: String
         let warm: Double
         let writeAfter: Double
@@ -39,6 +40,9 @@ struct JournalTimings {
             [("turn", longestTurn), ("write", writeAfter)]
                 .filter { $0.1 > JournalTimings.barMilliseconds }.map(\.0).joined(separator: ", ")
         }
+
+        /// The longer of its waits, which ``TimingVerdict`` judges.
+        var longestWait: Double { max(longestTurn, writeAfter) }
     }
 
     @Test func eachScreensReadsOnAPersonWhoWorksOneSongForYears() async throws {
@@ -57,8 +61,12 @@ struct JournalTimings {
         }
         let open = try Self.timeTheOpen(on: seeded)
 
-        // Assert: the decade is the shape the figures are quoted on
+        // Assert: the decade is the shape the figures are quoted on, and
+        // no screen's wait slowed past the bar or what it was known to
         Self.report(rows, open: open, shape: shape, load: (loadBefore, LoadAverage()))
+        for problem in TimingVerdict().problems(in: rows.map { ($0.screen, $0.longestWait) }) {
+            Issue.record(Comment(rawValue: problem.said))
+        }
         #expect(!open.foundValuesOfANewerBuild)
         #expect(shape.concentratedSessions >= 850)
         #expect(shape.daysHeld >= 100)
@@ -185,12 +193,13 @@ struct JournalTimings {
                             on: screens.now)
                     }))
         }
-        let least = cold.min { $0.total < $1.total } ?? TimingScreens.Turns()
+        let byLongest = cold.sorted { $0.longest < $1.longest }
+        let medianRun = byLongest.isEmpty ? TimingScreens.Turns() : byLongest[byLongest.count / 2]
         return Row(
-            screen: screen.name, cold: least.total,
-            coldMedian: median(cold.map(\.total)), longestTurn: least.longest,
-            longestPlace: least.longestPlace, warm: warm.map(\.total).min() ?? 0,
-            writeAfter: writes.min() ?? 0)
+            screen: screen.name, cold: cold.map(\.total).min() ?? 0,
+            coldMedian: median(cold.map(\.total)), longestTurn: medianRun.longest,
+            longestPlace: medianRun.longestPlace, warm: warm.map(\.total).min() ?? 0,
+            writeAfter: median(writes))
     }
 
     /// The journal's open, as at the day's first launch, each cold: the
@@ -288,17 +297,19 @@ struct JournalTimings {
             "Load average (1, 5, 15 min): \(load.before.said) at the start, "
                 + "\(load.after.said) at the end.",
             "Cold: a fresh context on a cold file, a fresh APFS clone of the seed, as at the "
-                + "day's first launch; its longest turn is the least run's. Warm: the same "
-                + "context, read again.",
+                + "day's first launch; its longest turn is the median run's, by that turn. "
+                + "Warm: the same context, read again, the least. The write after: the median.",
             "Over the bar: the longest turn (\"turn\") or the write after (\"write\") over "
                 + "\(Int(barMilliseconds)) ms, each a wait on the main actor. Which turn was "
-                + "the longest follows it, \"3 of 140\", where there were several.",
+                + "the longest follows it, \"3 of 140\", where there were several. A screen "
+                + "over it fails the run unless TimingVerdict.known lists it, and one listed "
+                + "fails once it grows past its figure there by a quarter, or comes under.",
         ]
         lines +=
             shape.said + [
                 "",
-                "| Screen | Cold file and fresh context | Median | Longest turn | Warm "
-                    + "| Write after | Over the bar |",
+                "| Screen | Cold file and fresh context | Median | Longest turn, median run "
+                    + "| Warm | Write after, median | Over the bar |",
                 "|---|---|---|---|---|---|---|",
             ]
         for row in rows {
