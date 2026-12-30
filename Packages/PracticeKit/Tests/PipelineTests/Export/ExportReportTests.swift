@@ -25,6 +25,20 @@ struct ExportReportTests {
         #expect(report.summary == "Every mix was already there.")
     }
 
+    /// An export that made nothing, but left a song's mixes without its
+    /// artwork, never says every mix was there as it should be: it says
+    /// what it made, and the note says why.
+    @Test func nothingMadeButSomethingToKnowSaysNoMixesWereMade() {
+        // Arrange
+        var report = ExportReport()
+
+        // Act
+        report.add(coverLeftOutOf: "Harbor Road", because: .notAPicture)
+
+        // Assert
+        #expect(report.summary == "No mixes were made.")
+    }
+
     @Test(arguments: [
         (0, "Stopped before any mixes were made."), (1, "Stopped after making 1 mix."),
         (3, "Stopped after making 3 mixes."),

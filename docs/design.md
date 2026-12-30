@@ -3928,7 +3928,13 @@ suggestion the user takes is recorded.
   looked up online) are given the new artwork, their sound left as it
   was, counted as made and said apart, as a rename is ("Puts the new
   artwork on 12 mixes made before their song's artwork changed. Their
-  sound doesn't change."); a mix made after it is left alone. Artwork
+  sound doesn't change."); a mix made after it is left alone. New
+  artwork that can't go on them is never promised: the sheet says why
+  instead, and what to do ("Harbor Road's new artwork isn't a picture
+  PracticeKit can read, so it can't go on the 3 mixes made before it.
+  To change it, choose Harbor Road in the sidebar, then Song › Choose
+  Artwork…; the next export gives them the artwork."), and Export has
+  nothing to do for it. Artwork
   chosen or found as the export runs reaches the mixes it made too, as
   each song's cover is read as the export reaches it and again once its
   mixes are made. Its end
@@ -4026,15 +4032,17 @@ suggestion the user takes is recorded.
   that can't be read as a picture is left out of them, the end saying
   so behind an information sign, as the mixes are made and Export Again
   wouldn't change it. It says how to add artwork and put it in the
-  mixes made already ("Harbor Road's mixes have no artwork, as its
-  saved artwork isn't a picture PracticeKit can read. To add one,
+  mixes made already ("Harbor Road's mixes don't have its artwork, as
+  its saved artwork isn't a picture PracticeKit can read. To add one,
   choose Harbor Road in the sidebar, then Song › Choose Artwork…; the
-  next export puts it on these mixes."),
+  next export puts it on these mixes."), counting the mixes kept from
+  before the artwork changed in, and an end that made none then says
+  "No mixes were made.", never that every mix was there,
   naming the song, as the window may show another once the sheet
   closes; a cover whose file the disk wouldn't give, which
   may be a picture, is said apart, with no advice ("Harbor Road's mixes
-  have no artwork, as its artwork couldn't be read from your library's
-  disk.");
+  don't have its artwork, as its artwork couldn't be read from your
+  library's disk.");
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so
