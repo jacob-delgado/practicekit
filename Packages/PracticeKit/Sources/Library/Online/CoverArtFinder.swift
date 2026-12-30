@@ -15,8 +15,9 @@ public struct CoverArtFinder: Sendable {
 
     /// Looks up each song with no artwork whose title and artist are known
     /// and that is due (see ``CoverArt/shouldLookUp(in:at:)``), saving what
-    /// is found and calling `found` after each. Stops when Apple is busy or
-    /// the task is cancelled. Returns how many songs were given artwork.
+    /// is found, made again from its picture (``CoverArt/cover(from:)``),
+    /// and calling `found` after each. Stops when Apple is busy or the
+    /// task is cancelled. Returns how many songs were given artwork.
     @discardableResult
     public func findMissing(
         in songs: [Song], notFoundAt: [SongID: Date], at date: Date,
@@ -33,7 +34,9 @@ public struct CoverArtFinder: Sendable {
                 let asked = CoverArtLookup.Song(
                     title: song.name, artist: artist, album: song.facts.album)
                 if let data = try await lookup.artwork(for: asked) {
-                    try CoverArt.save(data, in: song.folder)
+                    // Its picture alone: a file from the network carries
+                    // what its server left in it, for every mix to carry.
+                    try CoverArt.save(try CoverArt.cover(from: data), in: song.folder)
                     given += 1
                     await found(song)
                 } else {
