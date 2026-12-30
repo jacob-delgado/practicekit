@@ -186,6 +186,8 @@ binary_target "$(repo encoded-binary)" \
 versioned_binary="$(repo versioned-binary)"
 manifest "${versioned_binary}/Packages/Kit/Package@swift-6.swift" "${widget}" \
   '.binaryTarget(name: "Closed", url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
+versioned_dependency="$(repo versioned-dependency)"
+manifest "${versioned_dependency}/Packages/Kit/Package@swift-6.swift" "${widget}, ${gadget}"
 binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
 unreadable_binary="$(repo unreadable-binary)"
 printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
@@ -217,6 +219,9 @@ expect_output fail "a package with a remote dependency and nothing pinning it" \
 expect_output fail "a remote dependency the Package.resolved beside it doesn't pin" \
   "Packages/Kit's manifest depends on https://github.com/acme/gadget, which no Package.resolved beside it pins" \
   gate "${unpinned_beside}"
+expect_output fail "a remote dependency only the manifest for Swift 6, Package@swift-6.swift, declares" \
+  "Packages/Kit's manifest depends on https://github.com/acme/gadget, which no Package.resolved beside it pins" \
+  gate "${versioned_dependency}"
 expect_output fail "a dependency on a git repository on this Mac" \
   "Packages/Kit's manifest depends on /tmp/kit-local.git, a git repository on this Mac" gate "${local_git}"
 expect_output fail "a file of code directly in a ThirdParty/" \
