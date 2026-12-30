@@ -171,6 +171,76 @@ struct PartMissesTests {
         #expect(misses == [Self.chorusID: 1])
     }
 
+    @Test func aLoopInAPartSharingAnotherPartsStartCountsInIt() throws {
+        // Arrange: a hard bar marked at the chorus's start, the two
+        // starting together, and a miss on a loop inside it
+        let hardBar = SectionID()
+        let song = PartsOfSong(
+            song: songA,
+            sections: [
+                .init(id: Self.verseID, seconds: 10...30), .init(id: hardBar, seconds: 30...34),
+                .init(id: Self.chorusID, seconds: 30...50),
+            ],
+            cleanToPass: 5)
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.session(
+            [(false, .loop)], over: RepLoop(seconds: 31...33, leeway: 2), by: sam, in: journal)
+
+        // Act
+        let misses = try journal.missesByPart(song, for: sam, onDayOf: Self.noon)
+
+        // Assert
+        #expect(misses == [hardBar: 1])
+    }
+
+    @Test func aLoopInASpotAcrossWhereTwoMeetCountsInTheSpot() throws {
+        // Arrange: the way into the chorus marked across where the verse
+        // meets it, and a miss on a loop over the change
+        let wayIn = SectionID()
+        let song = PartsOfSong(
+            song: songA,
+            sections: [
+                .init(id: Self.verseID, seconds: 10...30), .init(id: wayIn, seconds: 28...32),
+                .init(id: Self.chorusID, seconds: 30...50),
+            ],
+            cleanToPass: 5)
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.session(
+            [(false, .loop)], over: RepLoop(seconds: 29...31, leeway: 2), by: sam, in: journal)
+
+        // Act
+        let misses = try journal.missesByPart(song, for: sam, onDayOf: Self.noon)
+
+        // Assert
+        #expect(misses == [wayIn: 1])
+    }
+
+    @Test func aLoopInAPartInsideAnotherCountsInItAlone() throws {
+        // Arrange: a hard bar marked inside the chorus, and a miss on a
+        // loop from a moment before it to a moment after
+        let hardBar = SectionID()
+        let song = PartsOfSong(
+            song: songA,
+            sections: [
+                .init(id: Self.verseID, seconds: 10...30),
+                .init(id: Self.chorusID, seconds: 30...50),
+                .init(id: hardBar, seconds: 40...44),
+            ],
+            cleanToPass: 5)
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.session(
+            [(false, .loop)], over: RepLoop(seconds: 39...45, leeway: 0.5), by: sam, in: journal)
+
+        // Act
+        let misses = try journal.missesByPart(song, for: sam, onDayOf: Self.noon)
+
+        // Assert
+        #expect(misses == [hardBar: 1])
+    }
+
     @Test func aLoopOutsideEveryPartCountsInNone() throws {
         // Arrange: a miss on a loop past the song's last part
         let journal = try Self.journal()
