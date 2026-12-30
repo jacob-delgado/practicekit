@@ -5,7 +5,13 @@ import Testing
 /// Work that waits on reading done away from the main actor (a window's
 /// list of songs), said as work done at once is. Try Again begins it anew
 /// through its caller, so a newer read always wins over the retry.
+///
+/// Its tests wait at a gate for the work to reach it (`untilWaited`), a
+/// wait that never ends if the work never comes: the limit ends it, and
+/// names the test, allowing for the whole target's run, as every test of
+/// the target starts at once (`Packages/PracticeKit/CLAUDE.md`, *Tests*).
 @MainActor
+@Suite(.timeLimit(.minutes(5)))
 struct WaitedWorkProblemsTests {
     private struct DriveGone: Error {}
     /// What a journal that closed throws, as the journal's own failures
