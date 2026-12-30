@@ -4680,8 +4680,8 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   its fret, as a bare "(4)" read as a degree: "From the open string, E:
   F (fret 1), F♯ (fret 2), G (fret 3).", "Fret 12 is the open string's
   A, an octave up.", the note a string is tuned to adding "It's the
-  next string's open note, as you tune.", and a high e "The same as the
-  low E string, two octaves up."; while a Fretboard card is
+  next thinner string's open note, as you tune.", and a high e "The
+  same as the low E string, two octaves up."; while a Fretboard card is
   up, in any deck, the neck shows only its place, "The card's place on the
   neck", with no other notes to count from and no home ring: a question
   mark and the strings numbered 6 to 1 while it asks, as the letters would
