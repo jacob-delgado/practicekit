@@ -1,17 +1,27 @@
 @preconcurrency import AVFoundation
+import Synchronization
 import Tuner
 
 /// Plays plucked notes and chords: the tuner's reference string, Learn's
 /// and the Quiz's notes and chords, the chord step's, and a scale or
 /// chords over a drone, rendered whole (``play(_:)``). Each is a string
 /// made with the Karplus-Strong method (`PluckedString`), so no recorded
-/// audio is needed, and each plays in place of the one before.
+/// audio is needed. Each starts while the one before dies away under it,
+/// over 50 ms, as a guitarist's last note does under the next
+/// (`ToneVoices`), so a melody's notes never click as the next begins.
 @MainActor
 public final class ReferenceTone {
     private let engine: AVAudioEngine
-    private let player = AVAudioPlayerNode()
+    private let source: AVAudioSourceNode
+    private let shared: ToneShared
     private let format: AVAudioFormat?
     private let isSilent: Bool
+    /// How many orders were handed over: the latest's number.
+    private var orders = 0
+    /// Every sound handed over, by its order's number, kept until the
+    /// render thread has let it go (``ToneShared/heldFrom``), so the last
+    /// reference to its samples is never dropped there.
+    private var handed: [(number: Int, samples: [Float])] = []
     /// Until when the latest sound plays, if it does, out of the device
     /// too: its output's latency counts, which over AirPlay can be seconds.
     /// Nil once it was stopped, or with none heard, the tone silent or the
@@ -29,19 +39,22 @@ public final class ReferenceTone {
     package init(engine: AVAudioEngine, silent: Bool = false) {
         self.engine = engine
         isSilent = silent
-        format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
-        engine.attach(player)
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
+        self.format = format
+        shared = ToneShared(sampleRate: format?.sampleRate ?? 48_000)
+        let block = shared.renderBlock()
+        source =
+            format.map { AVAudioSourceNode(format: $0, renderBlock: block) }
+            ?? AVAudioSourceNode(renderBlock: block)
+        engine.attach(source)
     }
 
     /// Plucks a string sounding `note` (MIDI, A4 is 69) with A4 at
     /// `pitchOfA`, the person's, ringing four seconds: long enough to
     /// hear the tuner's reference beside the string tuned to it.
     public func pluck(_ note: Int, at pitchOfA: PitchOfA) {
-        let hertz = pitchOfA.hertz(ofMIDI: note)
-        guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
-            return
-        }
-        sound(buffer, format: format)
+        guard !isSilent else { return }
+        sound(Self.pluck(hertz: pitchOfA.hertz(ofMIDI: note), sampleRate: rate, seconds: 4))
     }
 
     /// Strums strings sounding `notes` (MIDI), lowest first, a little
@@ -55,32 +68,31 @@ public final class ReferenceTone {
     /// The rate ``play(_:)`` expects its samples at.
     public var rate: Double { format?.sampleRate ?? 48_000 }
 
-    /// Plays `samples`, rendered at ``rate``, once, in place of whatever
-    /// was playing: a scale over a drone, say.
+    /// Plays `samples`, rendered at ``rate``, once, as whatever was
+    /// playing dies away: a scale over a drone, say.
     public func play(_ samples: [Float]) {
-        guard !isSilent, let format, let buffer = Self.buffer(samples, format: format) else {
-            return
-        }
-        sound(buffer, format: format)
+        guard !isSilent else { return }
+        sound(samples)
     }
 
-    /// Stops whatever is playing: a pluck, a strum, or samples such as a
-    /// scale over a drone.
+    /// Stops whatever is playing, letting it die away over 50 ms: a pluck,
+    /// a strum, or samples such as a scale over a drone.
     public func stop() {
-        player.stop()
+        hand(nil)
         soundsUntil = nil
     }
 
-    /// Plays `buffer` in place of whatever was playing.
-    private func sound(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) {
+    /// Plays `samples` as whatever was playing dies away.
+    private func sound(_ samples: [Float]) {
+        guard let format else { return }
         do {
-            try startPlaying(buffer, format: format)
-            let length = Double(buffer.frameLength) / format.sampleRate
+            try startEngine(connectingAt: format)
+            hand(samples)
+            let length = Double(samples.count) / rate
             soundsUntil = .now + .seconds(length + engine.outputNode.presentationLatency)
         } catch {
-            // Carrying on unheard: the engine refuses the player, or can't
-            // start or play, only with no sound device, or with the device
-            // gone between the start and the play. No state depends on the
+            // Carrying on unheard: the engine refuses the tone, or can't
+            // start, only with no sound device. No state depends on the
             // tone, but the tuner's reference, a lesson's note, a Quiz ear
             // question or the chord step goes silent, and nothing says so
             // yet (#580); the next sound starts the engine again.
@@ -88,16 +100,24 @@ public final class ReferenceTone {
         }
     }
 
-    /// Starts the engine if it isn't running, connecting the player to it
-    /// the first time, and plays `buffer` in place of whatever was playing.
-    private func startPlaying(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) throws {
-        if !engine.isRunning {
-            try engine.connectToMainMixerIfUnconnected(player, format: format)
-            try engine.start()
-        }
-        player.stop()
-        player.scheduleBuffer(buffer)
-        try player.playAudio()
+    /// Starts the engine if it isn't running, connecting the tone to it
+    /// at `format` the first time.
+    private func startEngine(connectingAt format: AVAudioFormat) throws {
+        guard !engine.isRunning else { return }
+        try engine.connectToMainMixerIfUnconnected(source, format: format)
+        try engine.start()
+    }
+
+    /// Hands the render thread `samples` to start, or, with none, a stop,
+    /// keeping the samples until it lets them go, and letting go of those
+    /// it has.
+    private func hand(_ samples: [Float]?) {
+        orders += 1
+        let heldFrom = shared.heldFrom.load(ordering: .acquiring)
+        handed.removeAll { $0.number < heldFrom }
+        if let samples { handed.append((orders, samples)) }
+        let order = ToneOrder(number: orders, samples: samples)
+        shared.order.withLock { $0 = order }
     }
 
     /// The samples of a strum of `notes` (MIDI) with A4 at `pitchOfA`:
@@ -121,10 +141,6 @@ public final class ReferenceTone {
         return peak > 0.9 ? mix.map { $0 * 0.9 / peak } : mix
     }
 
-    private static func pluck(hertz: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
-        buffer(pluck(hertz: hertz, sampleRate: format.sampleRate, seconds: 4), format: format)
-    }
-
     /// A string plucked at `hertz` (``PluckedString``), its noise new each
     /// time, as a real string's pluck never sounds quite the same twice.
     private nonisolated static func pluck(
@@ -134,15 +150,63 @@ public final class ReferenceTone {
             hertz: hertz, sampleRate: sampleRate, frames: Int(sampleRate * seconds),
             seed: Int.random(in: 0...Int.max))
     }
+}
 
-    private static func buffer(_ samples: [Float], format: AVAudioFormat) -> AVAudioPCMBuffer? {
-        guard
-            let buffer = AVAudioPCMBuffer(
-                pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
-            let data = buffer.floatChannelData?[0]
-        else { return nil }
-        buffer.frameLength = AVAudioFrameCount(samples.count)
-        for (frame, sample) in samples.enumerated() { data[frame] = sample }
-        return buffer
+/// What the main actor last asked of the render thread: `samples` to
+/// start, whatever sounds dying away under them, or, with none, a stop.
+/// `number` only grows, so the render thread acts on each order once.
+private struct ToneOrder: Sendable {
+    var number = 0
+    var samples: [Float]?
+}
+
+/// What the main actor and the render thread share: the latest order,
+/// which the render thread try-locks, and how far it has let go of the
+/// sounds it was handed. The voices and the order applied are touched
+/// only by the render thread, or, out of any engine, by the offline
+/// render's caller, which is why `@unchecked Sendable` is sound.
+private final class ToneShared: @unchecked Sendable {
+    let order = Mutex(ToneOrder())
+    /// The number of the oldest order whose sound the render thread may
+    /// still hold, the order it applied last included: every sound
+    /// numbered below it, the main actor may let go.
+    let heldFrom = Atomic<Int>(0)
+    private var voices: ToneVoices
+    private var applied = 0
+
+    init(sampleRate: Double) {
+        voices = ToneVoices(sampleRate: sampleRate)
+    }
+
+    nonisolated func renderBlock() -> AVAudioSourceNodeRenderBlock {
+        { [self] _, _, frameCount, bufferList in
+            let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
+            guard let first = buffers.first?.mData?.assumingMemoryBound(to: Float.self) else {
+                return kAudioUnitErr_InvalidParameter
+            }
+            let frames = Int(frameCount)
+            takeLatestOrder()
+            voices.render(into: UnsafeMutableBufferPointer(start: first, count: frames))
+            for index in buffers.indices.dropFirst() {
+                buffers[index].mData?.assumingMemoryBound(to: Float.self)
+                    .update(from: first, count: frames)
+            }
+            heldFrom.store(min(applied, voices.oldest ?? applied), ordering: .releasing)
+            return noErr
+        }
+    }
+
+    /// Acts on the latest order, once: a function of its own, so the copy
+    /// it takes is gone before ``heldFrom`` says what is held.
+    private func takeLatestOrder() {
+        guard let latest = order.withLockIfAvailable({ $0 }), latest.number != applied else {
+            return
+        }
+        applied = latest.number
+        if let samples = latest.samples {
+            voices.start(samples, number: latest.number)
+        } else {
+            voices.dieAway()
+        }
     }
 }

@@ -7,14 +7,15 @@ song), `MetronomePlayer` (the click), `RigPlayer` (the guitar through
 the rig), `BackingPlayer` (a loop to play along with: a drone, a groove
 or the scale step's chords), `ReferenceTone` (a plucked note or chord:
 the tuner's reference, Learn, the Quiz's ear questions, the chord step)
-and `LiveInput` (the tuner's input). `PracticePlayer` and
-`MetronomePlayer` render on the render thread, through a private
-`…Shared` object it holds; `RigPlayer` plays the input through Apple's
-effect units, its meter's level kept in a `LevelMeter` its tap holds;
-the other three play a buffer on an `AVAudioPlayerNode` or tap the
-input. `RigLooper` owns no engine: it plays inside the rig's, through
-its `LooperShared`. `TakeRecorder` borrows `PracticePlayer`'s engine and
-hands its capture to the input thread through `Handoff<Capture>`.
+and `LiveInput` (the tuner's input). `PracticePlayer`,
+`MetronomePlayer` and `ReferenceTone` render on the render thread,
+through a private `…Shared` object it holds; `RigPlayer` plays the
+input through Apple's effect units, its meter's level kept in a
+`LevelMeter` its tap holds; the other two play a buffer on an
+`AVAudioPlayerNode` or tap the input. `RigLooper` owns no engine: it
+plays inside the rig's, through its `LooperShared`. `TakeRecorder`
+borrows `PracticePlayer`'s engine and hands its capture to the input
+thread through `Handoff<Capture>`.
 The playback state at the grain views show it lives here too, beside
 `LoopMarker` and `MixSettings`, so its unit tests reach it: `SongPlace`
 (the clock's whole seconds, the section playing, its rig and the lyric
@@ -31,8 +32,9 @@ applies.
 
 - **The render thread** runs each `AVAudioSourceNode` render block:
   `RenderShared.renderBlock()` (the song, through `PracticeRenderer`),
-  `MetronomeShared.renderBlock()` (`ClickTrack`) and
-  `LooperShared.renderBlock()` (`LoopTrack`), and all they call:
+  `MetronomeShared.renderBlock()` (`ClickTrack`),
+  `LooperShared.renderBlock()` (`LoopTrack`) and
+  `ToneShared.renderBlock()` (`ToneVoices`), and all they call:
   `Transport.advance(by:read:rest:)`, `StemMixer.accumulate`,
   `TimeStretcher.process`, `SongClick`, `ClickPlayedOn`, `CountInVoice`,
   `TakeVoice`, `BandFocus`, `HeardTimeline`.
@@ -143,8 +145,12 @@ applies.
     it: `Handoff<Value>` keeps the value the audio side took last until
     it has taken a later one, however many hand-offs come between its
     callbacks (`TakeRecorder`'s capture), `PracticePlayer.use(_ takes:)`
-    keeps each `TakeList` until `takenGeneration` passes it, and
-    `RigLooper` keeps every groove bar it hands over;
+    keeps each `TakeList` until `takenGeneration` passes it,
+    `RigLooper` keeps every groove bar it hands over, and
+    `ReferenceTone` keeps every sound it hands over until `heldFrom`
+    passes it: the render thread holds a sound in a voice while it
+    rings or dies away, and the order it applied last whatever it
+    holds, so the copy it took of that order is never the last;
   - a value copied every block holds nothing on the heap, so the copy
     retains and releases nothing. `PlaybackControl` and
     `MetronomeSettings` are checked (`_isPOD`, in
@@ -602,6 +608,7 @@ other modules:
 | Loop marking (`[` and `]`), and the part a loop was set for | `LoopMarker` | `LoopMarkerTests` |
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
+| A reference tone's voice on the render thread: silent, ringing, or dying away under the next sound or a stop | `ToneVoices.Voice` | `ReferenceToneTests` |
 | The looper in the rig, and the rig's stops it has seen; stopped out of it, its layers kept until Clear | `LooperEngagement` | `LooperEngagementTests` |
 | The metronome clicking or counting in, a lead-in by the settings it began with | `ClickState` (Metronome) | `ClickStateTests` |
 | Whose the metronome's click is: the person's or a step's, lent to a sound or not | `MetronomeOwner` (Metronome) | `MetronomeOwnerTests` |
