@@ -132,7 +132,9 @@ paths:
   alone, and install no mise tool: `build`, which runs only `xcodebuild`
   and the repository's bash scripts (`Lint` does nothing in Release,
   and the scheme's build pre-action needs only bash and git; the SBOM
-  is made with macOS's own jq), so no outside tool or cache feeds a
+  is made with macOS's own jq, `/usr/bin/jq`, which the step names in
+  `JQ`, as the runner's `PATH` may put Homebrew's first), so no outside
+  tool or cache feeds a
   release build or what it says it ships; and `sign-attest`, which
   holds the update signing key, so no mise tool runs beside it. Moving `.xcode-version` to a new major means moving the
   runner label with it. The unit job says its macOS (`sw_vers`) first,

@@ -159,6 +159,18 @@ expect_exit pass "makes an SBOM of the app alone" make
 expect_exit pass "without the disk image, PracticeKit has no checksum" holds \
   "$(package PracticeKit) | has(\"checksums\") | not"
 
+# A jq first on PATH that fails, so a call that doesn't go through JQ
+# fails the case.
+real_jq="$(command -v jq)"
+readonly real_jq broken_jq="${workdir}/broken-jq"
+mkdir -p "${broken_jq}"
+printf '%s\n' '#!/bin/sh' 'echo "the jq on PATH ran" >&2' 'exit 3' >"${broken_jq}/jq"
+chmod +x "${broken_jq}/jq"
+expect_exit pass "makes an SBOM with the jq JQ names, and no other" \
+  env JQ="${real_jq}" PATH="${broken_jq}:${PATH}" SBOM_ROOT="${root}" "${script}" "${app}" acme/kit "${dmg}"
+expect_exit fail "fails when the jq JQ names isn't there" \
+  env JQ="${workdir}/no-jq" SBOM_ROOT="${root}" "${script}" "${app}" acme/kit
+
 no_commit="${workdir}/no-commit"
 cp -R "${root}" "${no_commit}"
 rm -rf "${no_commit}/.git"

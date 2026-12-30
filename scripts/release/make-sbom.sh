@@ -34,7 +34,7 @@
 # read for pins and models is this one, or SBOM_ROOT's, the test's seam.
 # The SBOM goes through check-sbom.sh, which fails one that doesn't hold
 # what this promises (an empty version, a malformed license, two
-# components with one SPDXID).
+# components with one SPDXID). Both run the jq JQ names, if it names one.
 set -euo pipefail
 
 usage() {
@@ -45,6 +45,13 @@ if (($# < 2 || $# > 3)) || [[ ! -d "$1" ]]; then
   usage
   exit 2
 fi
+
+# jq runs the jq JQ names, or the first on PATH: the release names
+# macOS's own, so no tool from outside the runner's system reads what the
+# app ships.
+jq() {
+  command "${JQ:-jq}" "$@"
+}
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../lib/notice.sh
