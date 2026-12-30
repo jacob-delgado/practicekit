@@ -169,6 +169,9 @@ struct AcknowledgmentsCommand: Commands {
 
     var body: some Commands {
         CommandGroup(after: .help) {
+            // Last in Help, in a group of its own: it is about the app,
+            // not help with it.
+            Divider()
             Button("Acknowledgments") { openWindow(id: AcknowledgmentsWindow.windowID) }
         }
     }

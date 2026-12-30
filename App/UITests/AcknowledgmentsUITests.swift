@@ -5,7 +5,8 @@ import XCTest
 /// app's glue: the Help menu's item, the window reading the app's own
 /// Licenses folder, its keys and the audit.
 final class AcknowledgmentsUITests: UITestCase {
-    /// Help opens a window of its own listing each component the
+    /// Help opens a window of its own, last in Help, in a group of its
+    /// own, and not in the Window menu, listing each component the
     /// repository's NOTICE lists, the first chosen with its license in
     /// full; the window passes the audit, LAME chosen shows both its
     /// licenses, and ⌘W closes the window.
@@ -15,13 +16,20 @@ final class AcknowledgmentsUITests: UITestCase {
         let components = try Self.noticeTitles()
         let app = FixtureLibrary(songs: []).launch()
         XCTAssertTrue(app.staticTexts["Today"].appears(within: 10), "the main window opens")
+        let windowMenu = app.menuBars.menuBarItems["Window"]
+        windowMenu.click()
+        XCTAssertTrue(windowMenu.menuItems["Minimize"].appears(within: 5), "the Window menu open")
+        XCTAssertFalse(windowMenu.menuItems["Acknowledgments"].exists, "only in Help")
+        app.typeKey(.escape, modifierFlags: [])
 
         // Act: Help › Acknowledgments
         let help = app.menuBars.menuBarItems["Help"]
         help.click()
+        let items = help.menuItems.allElementsBoundByIndex.map(\.title)
         help.menuItems["Acknowledgments"].click()
 
         // Assert: every component, the first chosen, its license in full
+        XCTAssertEqual(items.suffix(2), ["", "Acknowledgments"], "last in Help, after a line")
         let window = app.windows["Acknowledgments"]
         XCTAssertTrue(window.appears(within: 5), "Help opens Acknowledgments")
         let sidebar = window.outlines.firstMatch
