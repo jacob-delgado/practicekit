@@ -11,10 +11,14 @@ import Tuner
 /// (`ToneVoices`), so a melody's notes never click as the next begins.
 @MainActor
 public final class ReferenceTone {
+    private static let sampleRate = 48_000.0
     private let engine: AVAudioEngine
-    private let source: AVAudioSourceNode
+    /// The tone's node and the format it renders at: none if 48 kHz mono
+    /// can't be made, when every sound goes unheard, as with no sound
+    /// device, rather than rendered at the device's rate, which the
+    /// voices' die-away, counted at 48 kHz, would get wrong.
+    private let output: Output?
     private let shared: ToneShared
-    private let format: AVAudioFormat?
     private let isSilent: Bool
     /// How many orders were handed over: the latest's number.
     private var orders = 0
@@ -39,14 +43,20 @@ public final class ReferenceTone {
     package init(engine: AVAudioEngine, silent: Bool = false) {
         self.engine = engine
         isSilent = silent
-        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
-        self.format = format
-        shared = ToneShared(sampleRate: format?.sampleRate ?? 48_000)
-        let block = shared.renderBlock()
-        source =
-            format.map { AVAudioSourceNode(format: $0, renderBlock: block) }
-            ?? AVAudioSourceNode(renderBlock: block)
-        engine.attach(source)
+        let shared = ToneShared(sampleRate: Self.sampleRate)
+        self.shared = shared
+        output = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1).map {
+            Output(
+                source: AVAudioSourceNode(format: $0, renderBlock: shared.renderBlock()), format: $0
+            )
+        }
+        if let output { engine.attach(output.source) }
+    }
+
+    /// The tone's node, and the format it renders at.
+    private struct Output {
+        let source: AVAudioSourceNode
+        let format: AVAudioFormat
     }
 
     /// Stops the audio before the sounds kept for the render thread go
@@ -73,7 +83,7 @@ public final class ReferenceTone {
     }
 
     /// The rate ``play(_:)`` expects its samples at.
-    public var rate: Double { format?.sampleRate ?? 48_000 }
+    public var rate: Double { Self.sampleRate }
 
     /// Plays `samples`, rendered at ``rate``, once, as whatever was
     /// playing dies away: a scale over a drone, say.
@@ -91,9 +101,9 @@ public final class ReferenceTone {
 
     /// Plays `samples` as whatever was playing dies away.
     private func sound(_ samples: [Float]) {
-        guard let format else { return }
+        guard let output else { return }
         do {
-            try startEngine(connectingAt: format)
+            try startEngine(connecting: output)
             hand(samples)
             let length = Double(samples.count) / rate
             soundsUntil = .now + .seconds(length + engine.outputNode.presentationLatency)
@@ -107,11 +117,11 @@ public final class ReferenceTone {
         }
     }
 
-    /// Starts the engine if it isn't running, connecting the tone to it
-    /// at `format` the first time.
-    private func startEngine(connectingAt format: AVAudioFormat) throws {
+    /// Starts the engine if it isn't running, connecting the tone's
+    /// `output` to it the first time.
+    private func startEngine(connecting output: Output) throws {
         guard !engine.isRunning else { return }
-        try engine.connectToMainMixerIfUnconnected(source, format: format)
+        try engine.connectToMainMixerIfUnconnected(output.source, format: output.format)
         try engine.start()
     }
 
