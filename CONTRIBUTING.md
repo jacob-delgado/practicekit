@@ -194,11 +194,16 @@ One-time setup, in the repository's settings:
    built (`scripts/release/check-locked-release.sh`). When that check
    fails, nobody has been offered the release, and the run says what to
    do:
-   - **Not locked** (the setting was off): turn the setting on, delete
-     the release, which keeps its tag (`gh release delete vX.Y.Z
-     --yes`), and re-run the run's `publish` job. It publishes the
-     release again, locked, from the files the run verified, and re-runs
-     the jobs after it, which check it and offer it.
+   - **Not locked** (the setting was off): first read the lock again.
+     Re-run the run's `check-locked` job, and go on only once `gh api
+     repos/{owner}/{repo}/releases/tags/vX.Y.Z --jq .immutable` prints
+     `false`: deleting a release that is locked after all leaves a tag
+     no release can use again, and spends the version. Then turn the
+     setting on, delete the release, which keeps its tag (`gh release
+     delete vX.Y.Z --yes`), and re-run the run's `publish` job. It
+     publishes the release again, locked, from the files the run
+     verified, and re-runs the jobs after it, which check it and offer
+     it.
    - **Locked with other assets**: something changed the release between
      its upload and the check, and its tag can't move. Delete the
      release, find out how its assets changed, and ship the fix as the
