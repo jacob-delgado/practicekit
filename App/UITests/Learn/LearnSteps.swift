@@ -69,3 +69,23 @@ extension XCUIElement {
         return label == words || value == words
     }
 }
+
+extension XCUIApplication {
+    /// The key under the neck: a container named Marks, with a text for
+    /// each mark the board shows.
+    @MainActor var neckKey: XCUIElement {
+        descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", "Marks", "Marks")
+        ).element(boundBy: 0)
+    }
+}
+
+extension XCUIElement {
+    /// The words of every text in this element, joined by "; ", each its
+    /// label, or its value where the label is empty.
+    @MainActor var textsWords: String {
+        staticTexts.allElementsBoundByIndex
+            .map { $0.label.isEmpty ? ($0.value as? String ?? "") : $0.label }
+            .joined(separator: "; ")
+    }
+}
