@@ -790,6 +790,19 @@ The root's binding references apply; these are the decisions already made:
   leave it out only on the same evidence, its pixels alike where it
   passes and where it fails.
 
+  **The app's own text on a material is measured, not left out.** Of
+  the materials the list above leaves out, a popover's own window and
+  the inspector column hold text the app draws: a text there the audit
+  fails is judged by the window's picture, as a text off a whole point
+  is, and kept under 4.5:1 or where the picture can't measure it (a
+  popover running past the window's frame). So a `.secondary` caption
+  added to the mixer fails. What the system draws stays left out: a
+  window's title and an alert's sheet. So does a control or a graphic
+  on those materials, and the bar's display, which VoiceOver reads as
+  one text of its words and its strip together: the picture can't
+  measure either as one text, so their previews' renders, measured, are
+  their check, as the strip's are.
+
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
   a choice uses segments or radio buttons (`HomeNotePicker`,
