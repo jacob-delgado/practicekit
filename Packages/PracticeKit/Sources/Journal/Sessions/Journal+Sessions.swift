@@ -160,6 +160,24 @@ extension Journal {
             ).oldestFirst())
     }
 
+    /// Hands `read` `person`'s finished sessions that count for the days
+    /// that begin within `interval` where `calendar` names them, oldest
+    /// first, their steps and reps read with them, in a context of its own
+    /// that never saves: good only during the call, so `read` keeps
+    /// values. Weeks of daily practice are thousands of reps, which read
+    /// in the writing context took a fetch for each step's and stayed
+    /// registered there, slowing each save after.
+    public func withSessions<Value>(
+        for person: Person, onDaysIn interval: DateInterval, calendar: Calendar,
+        _ read: ([PracticeSession]) throws -> Value
+    ) throws -> Value {
+        let reading = readingContext()
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        let sessions = try Self.withReps(
+            SessionsWanted(of: person, days: days).oldestFirst(), in: reading)
+        return try withExtendedLifetime(reading) { try read(sessions) }
+    }
+
     /// `person`'s finished sessions on `song` begun in `interval`, oldest
     /// first: one song's history, read through its own sessions, never
     /// the person's whole.

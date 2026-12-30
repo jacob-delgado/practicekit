@@ -47,11 +47,13 @@ struct GettingBetterSpansTests {
         let spans = try #require(GettingBetterSpans(endingOn: Self.now, calendar: Self.newYork))
 
         // Act
-        let sessions = try journal.sessions(for: sam, in: spans)
+        let starts = try journal.withSessions(for: sam, in: spans) {
+            ($0.map(\.startedAt), $1.map(\.startedAt))
+        }
 
         // Assert: Tuesday's, in the 30 days before the last 7
-        #expect(sessions.recent.isEmpty)
-        #expect(sessions.before.map(\.startedAt) == [late])
+        #expect(starts.0.isEmpty)
+        #expect(starts.1 == [late])
     }
 
     @Test func eachSpanHoldsWholeDays() throws {
@@ -66,14 +68,16 @@ struct GettingBetterSpansTests {
         let spans = try #require(GettingBetterSpans(endingOn: Self.now, calendar: Self.newYork))
 
         // Act
-        let sessions = try journal.sessions(for: sam, in: spans)
+        let sessions = try journal.withSessions(for: sam, in: spans) {
+            (recent: $0.map(\.startedAt), before: $1.map(\.startedAt))
+        }
 
         // Assert: December 9 through today, and the 30 days before,
         // November 9 through December 8
         let firstRecent = Self.today - 6 * Self.day
         #expect(spans.recent == DateInterval(start: firstRecent, end: Self.today + Self.day))
         #expect(spans.before == DateInterval(start: Self.today - 36 * Self.day, end: firstRecent))
-        #expect(sessions.recent.map(\.startedAt) == [starts[4], starts[5]])
-        #expect(sessions.before.map(\.startedAt) == [starts[1], starts[2], starts[3]])
+        #expect(sessions.recent == [starts[4], starts[5]])
+        #expect(sessions.before == [starts[1], starts[2], starts[3]])
     }
 }

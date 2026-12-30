@@ -30,14 +30,19 @@ public struct GettingBetterSpans: Equatable, Sendable {
 }
 
 extension Journal {
-    /// `person`'s finished sessions on the days of each of `spans`, each
-    /// on the day it counts for, oldest first.
-    public func sessions(
-        for person: Person, in spans: GettingBetterSpans
-    ) throws -> (recent: [PracticeSession], before: [PracticeSession]) {
-        (
-            try sessions(for: person, onDaysIn: spans.recent, calendar: spans.calendar),
-            try sessions(for: person, onDaysIn: spans.before, calendar: spans.calendar)
-        )
+    /// Hands `read` `person`'s finished sessions on the days of each of
+    /// `spans`, each on the day it counts for, oldest first, with their
+    /// steps and reps, as ``withSessions(for:onDaysIn:calendar:_:)``
+    /// hands them: good only during the call.
+    public func withSessions<Value>(
+        for person: Person, in spans: GettingBetterSpans,
+        _ read: (_ recent: [PracticeSession], _ before: [PracticeSession]) throws -> Value
+    ) throws -> Value {
+        let calendar = spans.calendar
+        return try withSessions(for: person, onDaysIn: spans.recent, calendar: calendar) { recent in
+            try withSessions(for: person, onDaysIn: spans.before, calendar: calendar) {
+                try read(recent, $0)
+            }
+        }
     }
 }

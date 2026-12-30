@@ -10,11 +10,14 @@ extension ProgressModel {
     /// The last 7 days against the 30 before them, whatever the range shown.
     func measuresOfGettingBetter(for person: Person, now: Date) throws -> [Measure] {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return [] }
-        let (recent, before) = try journal.sessions(for: person, in: spans)
-        return [
-            try bestCleanTempo(recent: recent, before: before),
-            Self.cleanReps(recent: recent, before: before),
-            Self.coldRunsClean(recent: recent, before: before),
+        let ofSessions = try journal.withSessions(for: person, in: spans) { recent, before in
+            [
+                bestCleanTempo(recent: recent, before: before),
+                Self.cleanReps(recent: recent, before: before),
+                Self.coldRunsClean(recent: recent, before: before),
+            ]
+        }
+        return ofSessions + [
             try chordChanges(of: person, in: spans),
             try cardsRightFirstTime(of: person, in: spans),
         ]
@@ -25,7 +28,7 @@ extension ProgressModel {
     /// overstated it.
     private func bestCleanTempo(
         recent: [PracticeSession], before: [PracticeSession]
-    ) throws -> Measure {
+    ) -> Measure {
         let tempos = GettingBetter.sharesOfOwnAverage(
             recent: heldTempos(in: recent), before: heldTempos(in: before))
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
