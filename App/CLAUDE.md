@@ -628,7 +628,9 @@ The root's binding references apply; these are the decisions already made:
   white text chained with an accent fill, in either order; text drawn
   over the accent elsewhere, and a mark's contrast, no lint can see, as
   they depend on what is behind them: a preview with `.tint(.yellow)`
-  is the check.
+  is the check. It changes `.tint` and the system's controls, not
+  `Color.accentColor`, which follows only System Settings, so draw an
+  accent mark with `.tint` where a preview should show it.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
