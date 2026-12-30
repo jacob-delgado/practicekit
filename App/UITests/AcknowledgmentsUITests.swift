@@ -119,6 +119,38 @@ final class AcknowledgmentsUITests: UITestCase {
         XCTAssertEqual(inTheTexts, steps, "Find Next and Find Previous step through the texts")
     }
 
+    /// The texts keep the keys as the sidebar is hidden and shown again:
+    /// the list takes them only as the window opens.
+    @MainActor
+    func testTheTextsKeepTheKeysAsTheSidebarComesBack() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: []).launch()
+        XCTAssertTrue(app.staticTexts["Today"].appears(within: 10), "the main window opens")
+        let window = Self.openAcknowledgments(in: app)
+        let sidebar = window.outlines.firstMatch
+        let texts = window.textViews.firstMatch
+        XCTAssertTrue(sidebar.satisfies(within: 5) { $0.hasKeyboardFocus }, "the keys in the list")
+        app.typeKey(.tab, modifierFlags: [])
+        XCTAssertTrue(texts.satisfies(within: 5) { $0.hasKeyboardFocus }, "Tab reaches the texts")
+
+        // Act: hide the sidebar, then show it
+        window.buttons["Hide Sidebar"].firstMatch.click()
+        let show = window.buttons["Show Sidebar"].firstMatch
+        XCTAssertTrue(
+            eventually(within: 5, for: "the sidebar to go") {
+                !sidebar.exists || !sidebar.isHittable
+            }, "the sidebar hidden")
+        XCTAssertTrue(show.satisfies(within: 5) { $0.isHittable }, "Show Sidebar in reach")
+        show.click()
+
+        // Assert: the keys still in the texts
+        XCTAssertTrue(sidebar.satisfies(within: 5) { $0.isHittable }, "the sidebar shown again")
+        XCTAssertFalse(
+            sidebar.satisfies(within: 2) { $0.hasKeyboardFocus },
+            "the sidebar takes no keys from the texts as it comes back")
+        XCTAssertTrue(texts.hasKeyboardFocus, "the keys still in the texts")
+    }
+
     /// Help › Acknowledgments, opened, and its window.
     @MainActor
     private static func openAcknowledgments(in app: XCUIApplication) -> XCUIElement {
