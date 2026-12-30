@@ -250,6 +250,10 @@ struct OutsideChordTests {
         #expect(outside.map(\.label) == ["E7 (V of VI)", "A7 (V of II)", "D7 (V of V)"])
     }
 
+    /// The limit is the check: dominants followed chain by chain from
+    /// each chord of a thousand would take as good as forever, where the
+    /// naming takes milliseconds, and the target's every test runs within
+    /// it.
     @Test(.timeLimit(.minutes(1)))
     func aLongSongOfDominantsThatLeadNowhereIsNamedQuickly() throws {
         // Arrange: each a fifth above the next, none ending in the key

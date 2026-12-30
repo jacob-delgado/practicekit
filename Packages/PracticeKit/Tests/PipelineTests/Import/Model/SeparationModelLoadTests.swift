@@ -9,6 +9,11 @@ import Testing
 /// The model loaded and run for imports: one separation at a time for
 /// the whole app, in turn, the model loaded once, and deleted only as
 /// a load fails and its files are found damaged.
+///
+/// Its tests wait on doubles held open and on observed states (`until`),
+/// a wait that never ends if what it waits for never comes: the limit
+/// ends it, allowing for the whole target's run, as every test of the
+/// target starts at once (`Packages/PracticeKit/CLAUDE.md`, *Tests*).
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct SeparationModelLoadTests {

@@ -74,7 +74,9 @@ struct SoundFilePlayerTests {
         let clock = ContinuousClock()
 
         // Act: play, wait five seconds at most for its end, then watch
-        // half a second more for another
+        // half a second more for another: AVAudioPlayer plays the file in
+        // real time and says its end from a thread of its own, so the
+        // wait is the behavior under test
         let began = clock.now
         try player.play(sound) { ends.saidAfter.append(clock.now - began) }
         for _ in 0..<100 where ends.saidAfter.isEmpty {
