@@ -3928,7 +3928,11 @@ suggestion the user takes is recorded.
   looked up online) are given the new artwork, their sound left as it
   was, counted as made and said apart, as a rename is ("Puts the new
   artwork on 12 mixes made before their song's artwork changed. Their
-  sound doesn't change."); a mix made after it is left alone. New
+  sound doesn't change."); a mix made after it is left alone, and so
+  are those this export doesn't make: another format's, another
+  speed's or key's, which keep the artwork they had until an export of
+  theirs, which gives it them. Artwork removed is given to none, as no
+  cover is written: the mixes keep the one they had. New
   artwork that can't go on them is never promised: the sheet says why
   instead, and what to do ("Harbor Road's new artwork isn't a picture
   PracticeKit can read, so it can't go on the 3 mixes made before it.
