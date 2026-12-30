@@ -114,12 +114,54 @@ struct PlayedSpellingTests {
             locrian.chords().map(\.name) == ["E♯dim", "F♯", "G♯m", "A♯m", "B", "C♯", "D♯m"])
     }
 
+    @Test(arguments: [
+        ("F♯", Mode.locrian, "F natural minor"), ("C♯", .mixolydian, "A♭ major"),
+        ("C♯", .phrygian, "F natural minor"), ("C♯", .locrian, "C natural minor"),
+        ("C♭", .dorian, "C♯ natural minor"), ("C♭", .lydian, "E major"),
+        ("C♯", .dorian, "D♯ natural minor"), ("G", .mixolydian, "D major"),
+    ])
+    func aModesMajorOrMinorIsWrittenAsTheChooserWritesItWhereItsOwnWouldNeedADouble(
+        key: String, mode: Mode, yardstick: String
+    ) throws {
+        // Arrange
+        let scale = try #require(Key(named: key)).mode(mode)
+
+        // Act
+        let named = ModeGuide.yardstickName(of: scale)
+
+        // Assert
+        #expect(named == yardstick)
+    }
+
+    @Test(arguments: 0..<12)
+    func everyModesMajorOrMinorIsAKeyTheCircleShows(home: Int) {
+        // Arrange
+        let pitch = PitchClass(home)
+        let keySpelled = Key.all.flatMap(\.modes).filter { $0.home == pitch }
+        let scales = Mode.allCases.map { ModalScale(home: pitch, mode: $0) } + keySpelled
+        let shown = Set(
+            Key.all.map { "\($0.mode(.ionian).notes[0]) major" }
+                + Key.all.map { "\($0.mode(.aeolian).notes[0]) natural minor" })
+
+        // Act
+        let named = scales.map { ($0.name, ModeGuide.yardstickName(of: $0)) }
+
+        // Assert
+        let unshown = named.filter { _, yardstick in
+            guard let yardstick else { return false }
+            return !shown.contains(yardstick)
+        }
+        #expect(unshown.isEmpty, "\(unshown)")
+    }
+
     /// What a mode's page, the neck and its lessons say of `scale`.
     private static func texts(of scale: ModalScale) -> [String] {
         let sentences: [String?] = [
             ModeGuide.bridge(of: scale), ModeGuide.brief(of: scale),
             ModeGuide.giveaway(of: scale), ModeGuide.giveaway(of: scale, sevenths: true),
-            scale.whatMakesIt,
+            scale.whatMakesIt, ModeGuide.ladderHome(of: scale),
+            ModeGuide.signaturesAlongTheRow(from: scale), ModeGuide.respelling(of: scale),
+            ModeGuide.darkerStep(of: scale),
         ]
         return sentences.compactMap(\.self) + ModeGuide.ladderSteps(from: scale)
             + ModeGuide.backing(of: scale).map(\.explained) + texts(of: NeckChart(scale))
