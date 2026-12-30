@@ -115,15 +115,18 @@ final class LessonNoteUITests: UITestCase {
         let (app, note) = (open.app, open.note)
         note.click()
         app.typeText("Chorus at 80 BPM")
-        let question = app.staticTexts["Unmark this lesson day?"]
+        let question = app.staticTexts["Unmark today as a lesson day?"]
 
         // Act: its row's Unmark Lesson Day, then Return
         app.buttons["Unmark Lesson Day"].click()
         let askedOnTheRow = question.appears(within: 5)
+        let saysWhatGoes = app.staticTexts["Its lesson notes will be deleted."].exists
+        try app.auditAccessibility()
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: asked, and Return kept it
-        XCTAssertTrue(askedOnTheRow, "the row's Unmark asks")
+        XCTAssertTrue(askedOnTheRow, "the row's Unmark asks, naming the day")
+        XCTAssertTrue(saysWhatGoes, "it says the lesson notes go")
         XCTAssertTrue(question.disappears(within: 5), "Return answers")
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "still a lesson day")
         XCTAssertEqual(note.value as? String, "Chorus at 80 BPM", "its note kept")
@@ -171,7 +174,7 @@ final class LessonNoteUITests: UITestCase {
         app.radioButtons["Too Easy"].click()
         app.buttons["Unmark Lesson Day"].click()
         XCTAssertTrue(
-            app.staticTexts["Its rating and note will be deleted."].appears(within: 5),
+            app.staticTexts["Its rating and lesson notes will be deleted."].appears(within: 5),
             "asked, naming the rating too")
         app.buttons["Unmark"].click()
         let noteWent = note.disappears(within: 5)
@@ -196,7 +199,8 @@ final class LessonNoteUITests: UITestCase {
         // Assert: unmarked again, asking nothing
         XCTAssertTrue(note.disappears(within: 5), "the note goes again")
         XCTAssertTrue(app.buttons["Mark as Lesson Day"].appears(within: 5), "unmarked again")
-        XCTAssertFalse(app.staticTexts["Unmark this lesson day?"].exists, "Redo asks nothing")
+        XCTAssertFalse(
+            app.staticTexts["Unmark today as a lesson day?"].exists, "Redo asks nothing")
     }
 
     /// Edit › Undo Mark Lesson Day leaves a lesson rated since as it is,

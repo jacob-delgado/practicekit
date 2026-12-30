@@ -4060,8 +4060,10 @@ suggestion the user takes is recorded.
   removes the lesson, its rating and note with it (the journal keeps no
   lesson for a day that isn't one), so a lesson with a note asks first,
   from the page, a day's Control-click menu and the Session menu alike:
-  "Unmark this lesson day?", "Its note will be deleted." (or "Its
-  rating and note…" once rated), with *Unmark* and *Cancel*, the
+  "Unmark December 12 as a lesson day?" (or "today"), "Its lesson notes
+  will be deleted." (or "Its rating and lesson notes…" once rated), as
+  the field calls them, naming the day as on Today or from the calendar
+  no open day shows which it is, with *Unmark* and *Cancel*, the
   default, as Return shouldn't delete what the teacher asked for. *Edit
   › Undo Unmark Lesson Day* brings all three back, and Redo unmarks it
   again; *Undo Mark Lesson Day* unmarks a day marked, and Redo marks it
