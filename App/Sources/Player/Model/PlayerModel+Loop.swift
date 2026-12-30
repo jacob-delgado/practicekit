@@ -186,7 +186,12 @@ extension PlayerModel {
     /// "within a bar" holds where a part is played in half time or the
     /// band speeds up.
     func barSeconds(over range: ClosedRange<Double>) -> Double {
-        BarLengths(songBarSeconds: barSeconds, beats: beatTimes).seconds(over: range)
+        barLengths.seconds(over: range)
+    }
+
+    /// How long the song's bars last where in it, by the beats found.
+    var barLengths: BarLengths {
+        BarLengths(songBarSeconds: barSeconds, beats: beatTimes)
     }
 
     /// Where Play from `seconds` starts instead: with the lead-in on, from

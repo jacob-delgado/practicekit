@@ -221,11 +221,13 @@ struct SongSectionsTests {
     @Test func sectionsFoundAreKeptOnceAndNeverAgain() throws {
         // Arrange: sections found once, then every one removed
         let (journal, _) = try Self.journal()
-        try journal.keepFoundSections([Self.verse, Self.chorus], of: harborRoad, leeway: 2)
+        try journal.keepFoundSections(
+            [Self.verse, Self.chorus], of: harborRoad, barSeconds: { _ in 2 })
         try journal.setSections(SongSections(), of: harborRoad)
 
         // Act: found again as the song opens again
-        let kept = try journal.keepFoundSections([Self.verse], of: harborRoad, leeway: 2)
+        let kept = try journal.keepFoundSections(
+            [Self.verse], of: harborRoad, barSeconds: { _ in 2 })
 
         // Assert: the person's removal stands
         #expect(!kept)
@@ -239,7 +241,7 @@ struct SongSectionsTests {
         let (journal, _) = try Self.journal()
 
         // Act
-        try journal.keepFoundSections([], of: harborRoad, leeway: 2)
+        try journal.keepFoundSections([], of: harborRoad, barSeconds: { _ in 2 })
 
         // Assert
         #expect(try journal.sectionsWereFound(of: harborRoad))
@@ -261,7 +263,7 @@ struct SongSectionsTests {
         ]
 
         // Act: a bar's leeway past each edge
-        let kept = try journal.keepFoundSections(found, of: harborRoad, leeway: 2)
+        let kept = try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2 })
 
         // Assert: the Intro and the Riff keep their identities, as the
         // person named them; the verse is new
@@ -280,7 +282,7 @@ struct SongSectionsTests {
         let found = [SongSection(name: "Chorus", start: 30.5, end: 44.5, isConfirmed: false)]
 
         // Act
-        try journal.keepFoundSections(found, of: harborRoad, leeway: 2)
+        try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2 })
 
         // Assert: no second chorus over it
         #expect(try journal.sections(of: harborRoad).all == [Self.verse, chorus])
@@ -301,7 +303,7 @@ struct SongSectionsTests {
         ]
 
         // Act
-        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+        try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2.6 })
 
         // Assert
         let kept = try journal.sections(of: harborRoad).all
@@ -319,7 +321,7 @@ struct SongSectionsTests {
         let found = [SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false)]
 
         // Act
-        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+        try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2.6 })
 
         // Assert
         #expect(try journal.sections(of: harborRoad).all == [found[0], hardBar])
@@ -341,7 +343,7 @@ struct SongSectionsTests {
         ]
 
         // Act
-        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+        try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2.6 })
 
         // Assert
         let kept = try journal.sections(of: harborRoad).all.filter { !$0.isConfirmed }
@@ -359,11 +361,29 @@ struct SongSectionsTests {
         let found = [SongSection(name: "Pre-chorus", start: 60, end: 70.4, isConfirmed: false)]
 
         // Act
-        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+        try journal.keepFoundSections(found, of: harborRoad, barSeconds: { _ in 2.6 })
 
         // Assert
         let kept = try journal.sections(of: harborRoad).all.filter { !$0.isConfirmed }
         #expect(kept == found)
+    }
+
+    /// Found where the band slows, a bar there longer than the song's:
+    /// the chorus the person saved, a long bar outside the guess, is the
+    /// chorus found.
+    @Test func aSectionFoundIsMatchedWithinTheBarWhereItLies() throws {
+        // Arrange: the person's chorus, 2.5 seconds outside each edge
+        let (journal, _) = try Self.journal()
+        let chorus = SongSection(name: "Chorus", start: 42.5, end: 77.5)
+        try journal.setSections(SongSections([chorus]), of: harborRoad)
+        let found = [SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false)]
+
+        // Act: a bar of 2 seconds, but 3 over the chorus
+        try journal.keepFoundSections(
+            found, of: harborRoad, barSeconds: { $0.lowerBound >= 40 ? 3 : 2 })
+
+        // Assert
+        #expect(try journal.sections(of: harborRoad).all == [chorus])
     }
 }
 

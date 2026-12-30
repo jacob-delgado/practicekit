@@ -496,7 +496,7 @@ extension PlayerModel {
             if let found = await found {
                 sectionLane.keep(
                     found: found, onBars: barStarts, songSeconds: durationSeconds,
-                    leeway: barSeconds)
+                    bars: barLengths)
             }
         } catch PracticeRenderer.Failure.stemsDoNotMatch {
             // Each track read, but they differ in length or rate.

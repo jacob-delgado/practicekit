@@ -104,10 +104,11 @@ extension Journal {
     /// has one of, or had one retired of, keeps that one's identity, so
     /// history goes on naming it, and the person's name and edges: one
     /// the song had retired is one of its sections again. A match is the
-    /// same part of the song, within `leeway` seconds of each edge, a bar
-    /// as the player looks for them, as ``setSections(_:of:leeway:at:)``
-    /// matches (``SongSection/isSamePart(as:leeway:)``), a guess's edge
-    /// judged by at least ``SongSections/guessLeeway(bar:)``.
+    /// same part of the song, within a bar of each edge, as the player
+    /// looks for them, and as ``setSections(_:of:leeway:at:)`` matches
+    /// (``SongSection/isSamePart(as:leeway:)``): `barSeconds` gives a
+    /// bar's length over a stretch of the song, where it lies, and a
+    /// guess's edge is judged by at least ``SongSections/guessLeeway(bar:)``.
     /// The rest are added as found, but for an edge a section of the
     /// person's beside it in the song's form reaches under a bar across,
     /// and more than a bar past: that edge meets theirs, as it would had
@@ -117,7 +118,8 @@ extension Journal {
     /// ready.
     @discardableResult
     public func keepFoundSections(
-        _ found: [SongSection], of song: SongID, leeway: Double, at date: Date = .now
+        _ found: [SongSection], of song: SongID,
+        barSeconds: (ClosedRange<Double>) -> Double, at date: Date = .now
     ) throws -> Bool {
         try write {
             let record = try record(of: song)
@@ -127,16 +129,17 @@ extension Journal {
                 rows.map { ($0.sectionID, $0) }, uniquingKeysWith: { first, _ in first })
             var current = SongSections(rows.filter { $0.retiredAt == nil }.map(\.section))
             var retired = SongSections(rows.filter { $0.retiredAt != nil }.map(\.section))
-            let guessLeeway = SongSections.guessLeeway(bar: leeway)
             for section in found {
-                if current.samePart(as: section, leeway: guessLeeway) != nil { continue }
-                if let match = retired.samePart(as: section, leeway: guessLeeway) {
+                let bar = barSeconds(section.range)
+                let leeway = SongSections.guessLeeway(bar: bar)
+                if current.samePart(as: section, leeway: leeway) != nil { continue }
+                if let match = retired.samePart(as: section, leeway: leeway) {
                     byID[match.id]?.retiredAt = nil
                     retired.remove(match.id)
                     current.add(match)
                     continue
                 }
-                let met = current.meetingSaved(section, amid: found, leeway: leeway)
+                let met = current.meetingSaved(section, amid: found, leeway: bar)
                 context.insert(SectionRecord(met, of: record))
                 current.add(met)
             }
