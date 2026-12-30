@@ -371,7 +371,9 @@ struct RunMixTests {
         #expect(said == "vocals on, nothing soloed")
     }
 
-    @Test func aFaderDownIsSaidToComeUp() {
+    /// A part brought up from under the floor goes to full, from 2% or
+    /// from 0, and is said to, so its jump in level is no surprise.
+    @Test func aFaderDownIsSaidToComeUpToFull() {
         // Arrange
         var saved = MixSettings()
         saved[.drums].volume = 0
@@ -381,7 +383,7 @@ struct RunMixTests {
         let said = saved.changesHearingEvery(but: .other)
 
         // Assert
-        #expect(said == "drums up, bass on")
+        #expect(said == "drums up to full, bass on")
     }
 
     @Test func whatTheMixLeavesOutOfTheBandIsSaid() {
@@ -422,7 +424,7 @@ struct RunMixTests {
 
         // Assert
         #expect(leftOut == "the bass at 2%")
-        #expect(changes == "bass up")
+        #expect(changes == "bass up to full")
     }
 
     @Test func eachPartUnderTheFloorIsSaidAtItsLevel() {
