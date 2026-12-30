@@ -257,17 +257,21 @@ The rules at the top are import's; export writes into each song's
 - **A mix's cover is JPEG or PNG** (`MixTags`), the pictures an MP3's
   tag takes (`MP3Encoder` throws `artworkRefused` for one LAME refuses,
   rather than leave it out unsaid) and an M4A's names. ImageIO reads a
-  cover whole first: a JPEG or PNG goes in as it is; another picture,
-  as HEIC or TIFF, is converted, to PNG where it is partly clear,
-  turned upright as it is stored to show and no larger than 1400 pixels
-  a side (`CoverArt.converted`, `CoverArt.largestSide`, which says why),
-  the rule a cover a person chooses is saved by too (`CoverArt.cover`,
-  Song › Choose Artwork…). LAME looks
+  cover whole first, and every cover is made again from its picture,
+  never copied: as JPEG, or PNG where it is partly clear, turned
+  upright as it is stored to show and no larger than 1400 pixels a side
+  (`CoverArt.converted`, `CoverArt.largestSide`, which says why). A
+  file carries more than its picture (a JPEG's comments, a PNG's text,
+  bytes after the image), and a library may keep a cover as it came,
+  as builds before 0.5.1 kept a song file's. Every cover the library
+  saves is made again too (`CoverArt.cover`): one a person chooses
+  (Song › Choose Artwork…), a song file's as it is imported or saved
+  again (Save Artwork Again), and one looked up online
+  (`SecretInPicture`, `SongFileCoverTests`). LAME looks
   only at a cover's first bytes, so a picture read whole never meets
   its refusal. A cover that isn't a picture ImageIO reads (only a
-  JPEG's or a PNG's first bytes among them; one cut short further in
-  reads as whole, and goes in as it is), or whose file the disk won't
-  give, is left out of the song's mixes, which play the same,
+  JPEG's or a PNG's first bytes among them), or whose file the disk
+  won't give, is left out of the song's mixes, which play the same,
   and the end says which (`SongExporter.Made.coverLeftOut`,
   `ExportReport.CoverLeftOut`, `ExportReport.notes`), as something to
   know, not a song that failed: Export Again wouldn't bring it. Only an MP3's and an M4A's mixes

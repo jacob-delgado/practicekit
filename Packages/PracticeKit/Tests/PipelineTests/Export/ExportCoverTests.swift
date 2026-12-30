@@ -5,9 +5,9 @@ import Pipeline
 import Testing
 import UniformTypeIdentifiers
 
-/// A song's cover art in its mixes' tags: JPEG, PNG or GIF, the pictures
-/// an MP3's tag takes, a cover of another format converted, and one that
-/// can't be read as a picture left out and said so.
+/// A song's cover art in its mixes' tags: made again from its picture as
+/// JPEG, or PNG where it is partly clear, the pictures an MP3's tag takes,
+/// whatever it was saved as.
 @MainActor
 struct ExportCoverTests {
     private typealias Fixture = CoverFixture
@@ -29,6 +29,28 @@ struct ExportCoverTests {
         // Assert
         let cover = try #require(try await Fixture.cover(in: made.files))
         #expect(Fixture.read(cover) == (UTType.jpeg.identifier, Fixture.side))
+        #expect(made.coverLeftOut == nil)
+    }
+
+    /// A cover a library kept as it came, as a song file's artwork was
+    /// kept before this version, goes in each mix made again from its
+    /// picture: nothing else of it reaches whoever the mix is shared
+    /// with.
+    @Test(arguments: SecretInPicture.allCases)
+    func aMixCarriesNothingOfItsCoverBesideThePicture(hidden: SecretInPicture) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Fixture.song(withCover: try hidden.picture(), in: workspace)
+
+        // Act
+        let made = try await SongExporter(
+            options: Fixture.options(.aac), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        let cover = try #require(try await Fixture.cover(in: made.files))
+        #expect(!SecretInPicture.isKept(in: cover))
         #expect(made.coverLeftOut == nil)
     }
 

@@ -13,7 +13,7 @@ struct MixTags {
     enum Cover: Equatable {
         /// The song has none.
         case none
-        /// The picture, as JPEG or PNG.
+        /// The picture, made again as JPEG or PNG.
         case picture(Data)
         /// The song has one, but it can't go in, and why: its mixes are
         /// made without it, and play the same.
@@ -103,24 +103,20 @@ struct MixTags {
         }
     }
 
-    /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes and an
-    /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
-    /// is, any other picture, as HEIC or TIFF, converted
-    /// (``CoverArt/converted(_:)``).
+    /// `cover` made again from its picture once ImageIO has read it whole
+    /// (``CoverArt/converted(_:)``), as JPEG or PNG, the pictures both an
+    /// MP3's tag takes and an M4A's names, whatever it was saved as: never
+    /// its own bytes, which can carry more than the picture (a JPEG's
+    /// comments, a PNG's text, bytes after the picture) to whoever the
+    /// mix is shared with, from a cover a library kept as it came.
     /// A cover that is only a picture's first bytes isn't one, so LAME,
-    /// which looks only at those bytes, is never handed it. One cut short
-    /// further in reads as whole, and goes in as it is.
+    /// which looks only at those bytes, is never handed it.
     private static func picture(of cover: Data) throws -> Data {
         guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
             CGImageSourceGetStatus(source) == .statusComplete,
             CGImageSourceCreateImageAtIndex(
                 source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) != nil
         else { throw NotAPicture() }
-        if let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
-            type.conforms(to: .jpeg) || type.conforms(to: .png)
-        {
-            return cover
-        }
         return try CoverArt.converted(source)
     }
 
