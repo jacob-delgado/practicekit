@@ -49,6 +49,13 @@ public final class ReferenceTone {
         engine.attach(source)
     }
 
+    /// Stops the audio before the sounds kept for the render thread go
+    /// with the tone, as stored properties' order, or anything else that
+    /// holds the engine, would otherwise decide.
+    isolated deinit {
+        engine.stop()
+    }
+
     /// Plucks a string sounding `note` (MIDI, A4 is 69) with A4 at
     /// `pitchOfA`, the person's, ringing four seconds: long enough to
     /// hear the tuner's reference beside the string tuned to it.
