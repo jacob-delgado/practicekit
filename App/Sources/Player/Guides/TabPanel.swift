@@ -375,12 +375,20 @@ private struct TabStaff: View {
                     note.start <= model.positionSeconds && model.positionSeconds < note.end
                 let point = CGPoint(x: x(note.start), y: y(note.string))
                 let knockout = CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)
+                // The note sounding is drawn as the Mac draws a selection,
+                // never in the accent alone: the person picks it, and a
+                // yellow one on the knockout's white reads at 1.5:1.
                 context.fill(
                     Path(roundedRect: knockout, cornerRadius: 3),
-                    with: .color(.init(nsColor: .textBackgroundColor)))
+                    with: .color(
+                        Color(
+                            nsColor: sounding
+                                ? .selectedContentBackgroundColor : .textBackgroundColor)))
                 context.draw(
                     Text(label).font(.caption.monospacedDigit().weight(sounding ? .bold : .regular))
-                        .foregroundStyle(sounding ? Color.accentColor : .primary),
+                        .foregroundStyle(
+                            sounding
+                                ? Color(nsColor: .alternateSelectedControlTextColor) : .primary),
                     at: point)
             }
         }
