@@ -15,9 +15,10 @@ import Testing
 /// The sanitizer reports an order or a sound crossing unordered. It
 /// can't see a sound let go too soon: the render thread's voice holds
 /// the samples too, so the last reference then drops there, which frees
-/// on the render thread, a real-time fault, not a race. And a try-lock
-/// that succeeds orders the two threads as well, so a clean run is
-/// evidence, not proof.
+/// on the render thread, a real-time fault, not a race. A debug build
+/// stops there instead (`ToneSamples`), in this test or any of the
+/// tone's. And a try-lock that succeeds orders the two threads as well,
+/// so a clean run is evidence, not proof.
 @MainActor
 struct ToneRenderThreadTests {
     private nonisolated static let blockFrames = 512

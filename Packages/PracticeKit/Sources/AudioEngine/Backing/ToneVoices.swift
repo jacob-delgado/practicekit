@@ -15,7 +15,8 @@ struct ToneVoices {
     /// main actor's too, kept until the render thread lets them go
     /// (`ReferenceTone`), so dropping one here never frees them.
     private struct Sound {
-        let samples: [Float]
+        let held: ToneSamples
+        var samples: [Float] { held.samples }
         /// The order that started it, which only grows.
         let number: Int
         var next = 0
@@ -55,9 +56,9 @@ struct ToneVoices {
 
     /// Starts `samples`, ordered `number`, from the next frame rendered,
     /// every other sound dying away under it.
-    mutating func start(_ samples: [Float], number: Int) {
+    mutating func start(_ samples: ToneSamples, number: Int) {
         dieAway()
-        voices[freeVoice()] = .ringing(Sound(samples: samples, number: number))
+        voices[freeVoice()] = .ringing(Sound(held: samples, number: number))
     }
 
     /// Lets every sound die away.

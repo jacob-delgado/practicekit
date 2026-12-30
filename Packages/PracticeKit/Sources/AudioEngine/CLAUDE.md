@@ -151,7 +151,13 @@ applies.
     `ReferenceTone` keeps every sound it hands over until `heldFrom`
     passes it: the render thread holds a sound in a voice while it
     rings or dies away, and the order it applied last whatever it
-    holds, so the copy it took of that order is never the last;
+    holds, so the copy it took of that order is never the last. A
+    debug build checks it: the render block marks its thread while it
+    runs (`RenderThreadMark`), and a sound's samples (`ToneSamples`)
+    assert in their deinit that the thread isn't marked. Dropping every
+    sound kept, on purpose, stopped the tone's tests at once
+    (2026-12-30), where the Thread Sanitizer saw nothing: the release
+    that frees is atomic, so no race;
   - a value copied every block holds nothing on the heap, so the copy
     retains and releases nothing. `PlaybackControl` and
     `MetronomeSettings` are checked (`_isPOD`, in
@@ -586,7 +592,8 @@ recorded, never listed, played, changed or sent for anyone else.
   built without it (2026-12-29: the ring's store made `.relaxed` showed
   nothing until the test read by subscript). A test that crosses threads
   goes in `TestPlans/ThreadSanitizer.xctestplan`, by its target.
-- **A test can't check** the rules above. Nothing counts allocations or
+- **A test can't check** the rules above, but for the tone's frees,
+  which a debug build checks (*Free*). Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   the other players' blocks run on the test's thread, so no test sees a
   race of theirs. Nor can it see a device: offline `presentationLatency`
