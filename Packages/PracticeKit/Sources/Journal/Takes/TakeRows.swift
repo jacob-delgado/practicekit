@@ -61,14 +61,19 @@ public final class TakeRows {
     private var journal: Journal?
     private let deleteSound: (URL) throws -> Void
     private let soundExists: (URL) -> Bool
+    private let reportRefusal: (Journal.Failure) -> Void
 
     /// Rows written through each journal opened, a take's sound deleted
-    /// by `deleteSound` and looked for by `soundExists`.
+    /// by `deleteSound` and looked for by `soundExists`; a row the journal
+    /// refuses for what the app rules out, as it is written later than it
+    /// was saved, handed to `reportRefusal`, to report as a mistake.
     public init(
-        deleteSound: @escaping (URL) throws -> Void, soundExists: @escaping (URL) -> Bool
+        deleteSound: @escaping (URL) throws -> Void, soundExists: @escaping (URL) -> Bool,
+        reportingRefusal reportRefusal: @escaping (Journal.Failure) -> Void
     ) {
         self.deleteSound = deleteSound
         self.soundExists = soundExists
+        self.reportRefusal = reportRefusal
     }
 
     /// `journal` opened: rows are written through it from now on. Those
@@ -120,13 +125,14 @@ public final class TakeRows {
     /// journal open: one whose sound isn't found too, on a drive not
     /// connected or in a folder in the Trash, so it's listed as missing
     /// and shows again once its sound is back; one the journal refuses
-    /// is let go, and one it refuses for what the app rules out handed to
-    /// `refused`, to report as a mistake. They stop at the first the
-    /// journal can't take now, which waits on with those after it.
-    /// Returns those let go whose sounds are there, unlisted, to say so;
-    /// nil with none.
+    /// is let go, and one it refuses for what the app rules out reported,
+    /// as the rows were made to report it
+    /// (``init(deleteSound:soundExists:reportingRefusal:)``). They stop at
+    /// the first the journal can't take now, which waits on with those
+    /// after it. Returns those let go whose sounds are there, unlisted, to
+    /// say so; nil with none.
     @discardableResult
-    public func writeWaiting(reportingRefusal refused: (Journal.Failure) -> Void) -> Unlisted? {
+    public func writeWaiting() -> Unlisted? {
         guard let journal else { return nil }
         var unlisted: [URL] = []
         writing: while let take = waiting.first {
@@ -134,7 +140,7 @@ public final class TakeRows {
                 switch try write(take, in: journal) {
                 case .notKept, .songGone:
                     if soundExists(take.sound) { unlisted.append(take.sound) }
-                case .refused(let failure): refused(failure)
+                case .refused(let failure): reportRefusal(failure)
                 case .kept, .waiting, .recorderRemoved: break
                 }
             } catch {
