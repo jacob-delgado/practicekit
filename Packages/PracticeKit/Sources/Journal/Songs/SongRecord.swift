@@ -34,7 +34,9 @@ final class SongRecord {
     /// Names the folder of the song's tracks, `stems-<stemsID>/`, whose
     /// files keep the gain they were stored at.
     var stemsID = UUID()
-    /// The tempo found in the recording, by import; nil when none was.
+    /// The tempo found in the recording as it was imported, or, where
+    /// import found none and no one gave one, from the beats the player
+    /// finds as the song first opens; nil when neither found one.
     var foundTempoBPM: Double?
     /// The tempo a person confirmed, the song's full speed for everyone;
     /// nil until one does.

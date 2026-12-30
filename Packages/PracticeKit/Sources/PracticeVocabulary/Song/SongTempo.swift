@@ -1,5 +1,6 @@
-/// A song's tempo: what import found in its recording, and what a person
-/// confirmed it is. History keeps a song's runs as speeds, shares of its
+/// A song's tempo: what was found in its recording, on import or, failing
+/// that, from its beats as it first opens, and what a person confirmed
+/// it is. History keeps a song's runs as speeds, shares of its
 /// full speed, which read as BPM here, so a correction changes one fact
 /// and every run reads anew from it.
 public struct SongTempo: Hashable, Sendable {
@@ -8,7 +9,7 @@ public struct SongTempo: Hashable, Sendable {
     /// The tempo a person confirmed, in BPM; nil until one does.
     public var confirmedBPM: Double?
 
-    /// A song's tempo, as given: none, until import finds one.
+    /// A song's tempo, as given: none, until one is found.
     public init(foundBPM: Double? = nil, confirmedBPM: Double? = nil) {
         self.foundBPM = foundBPM
         self.confirmedBPM = confirmedBPM
