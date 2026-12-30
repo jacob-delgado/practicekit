@@ -66,7 +66,7 @@ public struct NamedChord: Equatable, Sendable {
 /// C for C♯ when a D major song plays C.
 public struct NoteChange: Equatable, Sendable {
     /// The chord's note, with the note it sounds after one a guitarist
-    /// reads otherwise: "C", "C♭ (B)".
+    /// reads otherwise: "C", "C♭ (played as B)".
     public let played: String
     /// The key's note it replaces: "C♯".
     public let instead: String
