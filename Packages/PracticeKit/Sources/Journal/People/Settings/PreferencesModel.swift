@@ -82,10 +82,18 @@ public final class PreferencesModel: PersonSwitchParticipant {
 
     /// A model showing the defaults until a journal is bound and someone
     /// is chosen, every read passed through `overrides` (a UI test's
-    /// launch arguments), a slider's change kept once it comes to `rest`,
+    /// launch arguments), a slider's change kept once it comes to rest,
     /// half a second after its last move.
-    public init(
-        rest: any RestTimer = TimedRest(.milliseconds(500)),
+    public convenience init(
+        overriding overrides: @escaping @MainActor (inout Person.Preferences) -> Void = { _ in }
+    ) {
+        self.init(rest: TimedRest(.milliseconds(500)), overriding: overrides)
+    }
+
+    /// The model, a slider's change kept once it comes to `rest`, which
+    /// a test ends when it says.
+    package init(
+        rest: any RestTimer,
         overriding overrides: @escaping @MainActor (inout Person.Preferences) -> Void = { _ in }
     ) {
         self.overrides = overrides

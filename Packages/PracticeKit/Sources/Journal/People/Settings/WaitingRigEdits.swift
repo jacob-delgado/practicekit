@@ -22,11 +22,14 @@ public final class WaitingRigEdits {
     private var waiting: (person: Person, edits: [RigSlot: RigEdit])?
 
     /// Changes kept in `journal` through `attempt` once the knob comes to
-    /// `rest`, half a second after the last.
-    public init(
-        journal: Journal, rest: any RestTimer = TimedRest(.milliseconds(500)),
-        attempt: @escaping Attempt
-    ) {
+    /// rest, half a second after the last.
+    public convenience init(journal: Journal, attempt: @escaping Attempt) {
+        self.init(journal: journal, rest: TimedRest(.milliseconds(500)), attempt: attempt)
+    }
+
+    /// Changes kept once the knob comes to `rest`, which a test ends when
+    /// it says.
+    package init(journal: Journal, rest: any RestTimer, attempt: @escaping Attempt) {
         self.journal = journal
         self.rest = rest
         self.attempt = attempt
