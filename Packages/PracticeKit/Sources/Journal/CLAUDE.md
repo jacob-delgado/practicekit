@@ -97,7 +97,9 @@ maps the rest.
   (`Reads/Journal+LongRead.swift`; Progress's range of sessions, and
   its tempo lines' day summaries and the streak's practice days, a span
   of days a slice (`Reads/Journal+TempoChartRead.swift`,
-  `Reads/Journal+PracticeDaysRead.swift`); the Journal page's block, a
+  `Reads/Journal+PracticeDaysRead.swift`); the Daily Quiz's earlier
+  scores, which its streak counts, a span of days a slice
+  (`Reads/Journal+QuizScoresRead.swift`); the Journal page's block, a
   few weeks a part; the player's time with its song, hundreds of
   sessions or plays a slice): in a throwaway
   `readingContext()`, made on the main actor for the read, that
@@ -120,7 +122,19 @@ maps the rest.
   person's link and never reach the rows deleted. Never a `@ModelActor` or a context
   off the main actor: one made from main-actor code ran on the main
   thread, and one off it crashed when the writing context deleted what it
-  read.
+  read. A slice fetches its own span's rows alone, never the history
+  filtered after, and a test counts them (the `fetched:` overloads, kept
+  to the package).
+- **A run of writes too long for one turn is a long read too**
+  (`writeAtLength(of:_:)`): a loop's runs marked as a section's, a span
+  of days a write (`Sessions/Coverage/LoopSavedAsSection.swift`), each
+  write sized to about 50 ms, yielding between them. A person's removal
+  cancels and waits it out as it does a read, and leaving, Quit or
+  another library chosen, waits for every one to end
+  (`longWritesEnded()`), so none is left part-way, some days' runs the
+  section's and the rest the loop's. One that failed part-way is begun
+  again whole by Try Again or Quit, the days written marked again as
+  they were.
 - **A removal is many writes, never one big save**
   (`People/Journal+Removal.swift`): `beginRemoving(_:)` hides the person,
   and `continueRemoval()` deletes their rows a kind or a range at a time,
@@ -254,8 +268,15 @@ maps the rest.
   recorder the journal opened doesn't know, as a new journal knows
   neither, is let go, its sound kept, and named for the banner to say
   (`writeWaiting()`), as is one saved after such a journal opened
-  (`save(_:)`'s `.notKept`). Quit asks about the rows still waiting.
-  Tests: `TakeRowsTests`.
+  (`save(_:)`'s `.notKept`). One whose song went to the Trash as it was
+  recorded waits in memory (`waitingForSongs`) and is written once the
+  song is back (`Journal.onSongsBack`), put back or found by a read of
+  the library. Quit asks about the rows still waiting, and about those
+  waiting for a song only while the Trash still holds its folder
+  (`waitingForSongsStillInTheTrash()`): one emptied from the Trash is
+  gone for good, its sound with it. Choosing another library doesn't
+  ask about those waiting for a song, as they wait on while the app
+  runs. Tests: `TakeRowsTests`.
 - **A take's delete, and its Undo, keep every recording listed**
   (`Takes/TakeDeletion.swift`): the sound goes to the Trash, or for
   good on a drive without one, before the row, and comes back after it;
