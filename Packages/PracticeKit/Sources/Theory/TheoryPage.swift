@@ -50,13 +50,17 @@ public enum TheoryPage: Hashable, Sendable {
     /// chosen, or a chord card whose answer is the home chord shown, as G
     /// major's neighbors line answers "a fifth above G major?", its own
     /// key "a fifth below D major?" and its I chord "the IV chord in D
-    /// major?"; on Modes, a card about the mode shown, and beside G Ionian
-    /// or E Aeolian what G major's or E minor's page answers, as their
-    /// panel shows that key's notes and chords.
+    /// major?", and a card about the scale shown as a mode, G Ionian or E
+    /// Aeolian, whose notes its neck shows; on Modes, a card about the
+    /// mode shown, and beside G Ionian or E Aeolian what G major's or E
+    /// minor's page answers, as their panel shows that key's notes and
+    /// chords.
     public func answers(_ card: Card) -> Bool {
         switch self {
         case .keys(let key, let ring):
-            guard !Cards.modeDecks.contains(card.deck) else { return false }
+            guard !Cards.modeDecks.contains(card.deck) else {
+                return Cards.about(key.scale(on: ring)).contains { $0.id == card.id }
+            }
             let names = Set([key.name, Key(key.tonic).name])
             let homeChord = key.scale(on: ring).chords()[0].chord
             return names.contains { card.prompt.contains($0) || card.answer.contains($0) }

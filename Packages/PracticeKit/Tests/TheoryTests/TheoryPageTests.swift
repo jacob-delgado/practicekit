@@ -134,4 +134,26 @@ struct TheoryPageTests {
         // Assert
         #expect(answers == isAnswered)
     }
+
+    /// G major's page shows G Ionian's notes, and E minor's E Aeolian's, so
+    /// each holds back the mode card about its own scale; another mode's
+    /// cards stay, as the page doesn't show them.
+    @Test(arguments: [
+        (Key.Ring.major, "Which notes are in G Ionian?", true),
+        (.major, "What is G Ionian better known as?", true),
+        (.relativeMinor, "Which notes are in E Aeolian?", true),
+        (.major, "Which notes are in G Mixolydian?", false),
+    ])
+    func aKeysPageAnswersTheModeCardsAboutItsOwnScale(
+        on ring: Key.Ring, prompt: String, isAnswered: Bool
+    ) throws {
+        // Arrange
+        let card = try #require(Cards.all.first { $0.prompt == prompt })
+
+        // Act
+        let answers = TheoryPage.keys(Self.gMajor, on: ring).answers(card)
+
+        // Assert
+        #expect(answers == isAnswered)
+    }
 }
