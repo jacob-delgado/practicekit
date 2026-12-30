@@ -244,9 +244,12 @@ One-time setup, in the repository's settings:
      shows it active on `refs/tags/v*`, with update, deletion and
      non_fast_forward and no bypass. Never test it by pushing a `v*` tag:
      that tag could never be removed.
-   - **What it costs**: a release's tag can't move or go away, so when a
-     release fails, for a reason in the code or in the run, its fix ships
-     as the next version, as an immutable release's must anyway.
+   - **What it costs**: a release's tag can't move or go away. A run
+     that failed for a reason outside its commit (a runner, the network,
+     an approval that timed out) re-runs on the same tag, which nothing
+     moved. Only a fix to the code or to release.yml, which the tag's
+     commit carries, ships as the next version, as an immutable
+     release's must anyway.
 
 Releases are signed ad hoc until a Developer ID is set up (#14), so the first
 launch needs Open Anyway in System Settings > Privacy & Security.
