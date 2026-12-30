@@ -2,9 +2,10 @@
 /// so its change is kept once, as its last move left it: each move starts
 /// the wait afresh, and what waits runs only once a wait ends uncalled off.
 /// The app's waits a time on the clock (``TimedRest``); a test's ends when
-/// the test says, so it never waits for time to pass.
+/// the test says, so it never waits for time to pass. A seam only tests
+/// pass, so the package's: the app takes the clock's.
 @MainActor
-public protocol RestTimer: AnyObject {
+package protocol RestTimer: AnyObject {
     /// Calls off the wait going, if any, and starts another, which runs
     /// `rested` once it ends.
     func restart(then rested: @escaping @MainActor () -> Void)
@@ -15,18 +16,18 @@ public protocol RestTimer: AnyObject {
 
 /// A control at rest once it hasn't moved for a time, on the clock.
 @MainActor
-public final class TimedRest: RestTimer {
+package final class TimedRest: RestTimer {
     private let restingTime: Duration
     private var wait: Task<Void, Never>?
 
     /// Rests `restingTime` after the last move.
-    public init(_ restingTime: Duration) {
+    package init(_ restingTime: Duration) {
         self.restingTime = restingTime
     }
 
     /// Calls off the wait going, if any, and runs `rested` once
     /// `restingTime` passes with no other move.
-    public func restart(then rested: @escaping @MainActor () -> Void) {
+    package func restart(then rested: @escaping @MainActor () -> Void) {
         wait?.cancel()
         wait = Task { [restingTime] in
             do {
@@ -39,7 +40,7 @@ public final class TimedRest: RestTimer {
     }
 
     /// Calls off the wait going, if any.
-    public func cancel() {
+    package func cancel() {
         wait?.cancel()
         wait = nil
     }
