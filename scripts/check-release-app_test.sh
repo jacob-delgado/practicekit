@@ -178,6 +178,8 @@ echo "<p>These licenses, LAME&rsquo;s included, are inside the app. Kit and Othe
 wrapped_credits="$(app wrapped-credits linked LAME)"
 printf '<p>%s; Kit and Other\n  Kit.</p>\n' "${lame_notice}" \
   >"${wrapped_credits}/Contents/Resources/Credits.html"
+forged_notice="$(app forged-notice linked LAME)"
+printf '  Supplier: Other\037People\n' >>"${forged_notice}/Contents/Resources/Licenses/NOTICE"
 nothing_listed="$(app nothing-listed linked LAME)"
 printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
   >"${nothing_listed}/Contents/Resources/Licenses/NOTICE"
@@ -318,6 +320,9 @@ expect_output fail "a NOTICE naming no license" "the NOTICE names no license tex
 expect_output fail "a NOTICE whose components can't be read, so nothing is held to it" \
   "the NOTICE in Contents/Resources/Licenses holds text but no component notice_components can read" \
   "${script}" "${nothing_named}"
+expect_output fail "a NOTICE line holding a control character, which could forge a field" \
+  "holds a control character, which could forge a component's fields" \
+  "${script}" "${forged_notice}"
 expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${script}" "${no_credits}"
 expect_output fail "credits that leave out a component NOTICE lists" \
   "the About window's credits (Credits.html) don't name Other Kit, which the NOTICE lists" \

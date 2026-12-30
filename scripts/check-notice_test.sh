@@ -155,6 +155,10 @@ no_supplier="$(repo no-supplier)"
 edit "${no_supplier}/NOTICE" '/^- Fast Math/,/^$/{/Supplier:/d;}'
 no_license_text="$(repo no-license-text)"
 edit "${no_license_text}/NOTICE" '/^- Fast Math/,/^$/{/In the app:/d;}'
+# The reader's own separator in a supplier, which would make what follows
+# it the component's source.
+forged_source="$(repo forged-source)"
+edit "${forged_source}/NOTICE" "s|  Supplier: Acme|  Supplier: Acme"$'\037'"https://example.com/elsewhere|"
 no_source="$(repo no-source)"
 # shellcheck disable=SC2016 # sed's $, the last line, not bash's
 edit "${no_source}/NOTICE" '/^- Big Model/,${/Source:/d;}'
@@ -351,6 +355,8 @@ expect_output fail "a component without its source" "Big Model has no 'Source:' 
   gate "${no_source}"
 expect_output fail "a component the app ships without its license text in the app" \
   "Fast Math names no license text in the app" gate "${no_license_text}"
+expect_output fail "a NOTICE line holding a control character, which could forge a field" \
+  "holds a control character, which could forge a component's fields" gate "${forged_source}"
 expect_output fail "a Package.resolved whose pins can't be read" \
   "Packages/Kit/Package.resolved has pins jq can't read" gate "${old_resolved}"
 expect_output fail "a version 1 Package.resolved with an empty list of pins beside its own" \
