@@ -287,11 +287,20 @@ private struct WayButton: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .padding(10)
             .background(
+                isChosen ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(.clear),
+                in: .rect(cornerRadius: 10)
+            )
+            // The chosen card is edged in the label color over the faint
+            // accent, as a chosen lesson is, so it holds whatever accent
+            // the person chose: the accent alone is 1.5:1 in yellow. The
+            // edge measures 17.4:1 on the page in yellow, 17.7:1 in
+            // graphite and 13.8:1 dark (this file's choosing previews).
+            .overlay {
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
-                        isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary.opacity(0.3)),
+                        isChosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary.opacity(0.3)),
                         lineWidth: isChosen ? 2 : 1)
-            )
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -514,4 +523,9 @@ private func chordStepPreview(
 #Preview("Two chords, choosing shapes, a yellow accent") {
     chordStepPreview(.pair(.gToC))
         .tint(.yellow)
+}
+
+#Preview("Two chords, choosing shapes, a graphite accent") {
+    chordStepPreview(.pair(.gToC))
+        .tint(.gray)
 }
