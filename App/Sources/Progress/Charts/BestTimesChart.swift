@@ -12,7 +12,10 @@ import SwiftUI
 struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
 
-    private static let days = Calendar.current.shortWeekdaySymbols
+    /// The weekdays by number (1 is Sunday), from the Mac's first day of
+    /// the week, a column each.
+    private static let weekdays = BestTimes.weekdays()
+    private static let days = weekdays.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
     private static let parts = BestTimes.PartOfDay.allCases.map { name($0) }
     /// The lightest step is well clear of the no-practice gray.
     private static let ramp = Gradient(colors: [
@@ -145,7 +148,7 @@ struct BestTimesChart: View {
     /// A cell's rectangle: its column and row a unit each, a hairline of
     /// the surface around it.
     private static func rectangle(weekday: Int, part: BestTimes.PartOfDay) -> RectangleMark {
-        let column = Double(weekday - 1)
+        let column = Double(weekdays.firstIndex(of: weekday) ?? weekday - 1)
         let row = Double(row(of: part))
         return RectangleMark(
             xStart: .value("Day", column + 0.01), xEnd: .value("Day", column + 0.99),
@@ -156,7 +159,7 @@ struct BestTimesChart: View {
     /// Every weekday and part of the day that `slots` leaves out.
     private static func emptyCells(besides slots: [ProgressModel.BestSlot]) -> [EmptyCell] {
         let played = Set(slots.map { "\($0.weekday) \($0.part)" })
-        return (1...days.count).flatMap { weekday in
+        return weekdays.flatMap { weekday in
             BestTimes.PartOfDay.allCases.map { EmptyCell(weekday: weekday, part: $0) }
         }
         .filter { !played.contains($0.id) }

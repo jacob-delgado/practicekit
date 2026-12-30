@@ -209,6 +209,13 @@ public enum BestTimes {
         }
     }
 
+    /// The weekdays (1 is Sunday) in the order `calendar`'s weeks run,
+    /// from the first day of the week the Mac is set to: the grid's
+    /// columns, so they read as the app's other weeks do.
+    public static func weekdays(in calendar: Calendar = .current) -> [Int] {
+        (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+    }
+
     private static func cleanShare(_ reps: [Rep]) -> Double {
         Double(reps.filter(\.isClean).count) / Double(reps.count)
     }
