@@ -58,7 +58,9 @@ final class LessonDayMarks {
             if lesson.note.allSatisfy(\.isWhitespace) {
                 try unmark(day, for: person, offeredAs: Self.unmarkName)
             } else {
-                unmarkAsked = UnmarkQuestion(day: day, isRated: lesson.feeling != nil)
+                unmarkAsked = UnmarkQuestion(
+                    day: day, isToday: calendar.isDateInToday(day),
+                    isRated: lesson.feeling != nil)
             }
         }
     }
@@ -183,16 +185,26 @@ enum LessonDayChange {
 struct UnmarkQuestion: Equatable {
     /// The start of the day.
     let day: Date
+    let isToday: Bool
     let isRated: Bool
 
-    static let title = "Unmark this lesson day?"
     /// The alert's buttons: Unmark, destructive, and Cancel, the default.
     static let unmark = "Unmark"
     static let cancel = "Cancel"
 
-    /// What unmarking deletes.
+    /// The question, naming the day, as on Today or from a calendar day's
+    /// Control-click no open day shows which it is: "Unmark December 12
+    /// as a lesson day?"
+    var title: String {
+        let name = isToday ? "today" : day.formatted(.dateTime.month(.wide).day())
+        return "Unmark \(name) as a lesson day?"
+    }
+
+    /// What unmarking deletes, in the words of the field it was written
+    /// in, "Lesson notes".
     var message: String {
-        isRated ? "Its rating and note will be deleted." : "Its note will be deleted."
+        isRated
+            ? "Its rating and lesson notes will be deleted." : "Its lesson notes will be deleted."
     }
 }
 
@@ -201,10 +213,14 @@ struct UnmarkQuestion: Equatable {
 /// shouldn't delete what the teacher asked for.
 struct AsksBeforeUnmarkingALesson: ViewModifier {
     @Bindable var marks: LessonDayMarks
+    /// The last question's title, kept as the alert closes, so it never
+    /// goes blank as it slides away.
+    @State private var shownTitle = ""
 
     func body(content: Content) -> some View {
         content.alert(
-            UnmarkQuestion.title, isPresented: isAsking, presenting: marks.unmarkAsked
+            marks.unmarkAsked?.title ?? shownTitle, isPresented: isAsking,
+            presenting: marks.unmarkAsked
         ) { asked in
             // The question handed here, not the one the model holds, which
             // the alert's closing clears.
@@ -213,6 +229,9 @@ struct AsksBeforeUnmarkingALesson: ViewModifier {
                 .keyboardShortcut(.defaultAction)
         } message: { asked in
             Text(asked.message)
+        }
+        .onChange(of: marks.unmarkAsked) { _, asked in
+            if let asked { shownTitle = asked.title }
         }
     }
 
@@ -229,16 +248,16 @@ struct AsksBeforeUnmarkingALesson: ViewModifier {
     @MainActor
     private func words(_ asked: UnmarkQuestion) -> some View {
         AlertWords(
-            title: UnmarkQuestion.title, message: asked.message,
+            title: asked.title, message: asked.message,
             buttons: [UnmarkQuestion.cancel, UnmarkQuestion.unmark],
             destructive: UnmarkQuestion.unmark)
     }
 
-    #Preview("Unmarking a lesson with a note") {
-        words(UnmarkQuestion(day: .now, isRated: false))
+    #Preview("Unmarking today's lesson with a note") {
+        words(UnmarkQuestion(day: .now, isToday: true, isRated: false))
     }
 
-    #Preview("Unmarking a lesson rated, with a note") {
-        words(UnmarkQuestion(day: .now, isRated: true))
+    #Preview("Unmarking another day's lesson rated, with a note") {
+        words(UnmarkQuestion(day: .now - 17 * 86_400, isToday: false, isRated: true))
     }
 #endif
