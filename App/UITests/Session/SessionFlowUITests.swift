@@ -170,6 +170,26 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5))
     }
 
+    /// On Today, the bar's Start a Session… starts the plan Today shows,
+    /// as Today's Start Session does: elsewhere it goes to Today to plan.
+    @MainActor
+    func testTheBarsStartASessionOnTodayStartsItsPlan() throws {
+        // Arrange: a plan on Today
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.chooseDrill("Scale")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+
+        // Act
+        app.groups["PlayerBar"].buttons["Start a Session…"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Pause Session"].appears(within: 10),
+            "the session started")
+    }
+
     @MainActor
     func testCommandPeriodAsksToStopAndAgainKeepsPracticing() throws {
         // Arrange

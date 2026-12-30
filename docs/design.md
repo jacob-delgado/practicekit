@@ -1356,6 +1356,8 @@ shift every later layer; tempo and length lock once a loop exists.
   back, in the sheet (at its bottom left, apart from Cancel and Done) and
   on Today. Changing what to work on or the length suggests a new plan.
   *Start Session* approves the plan; a plan never starts on its own.
+  The bottom bar's *Start a Session…* goes to Today to plan one, or,
+  on Today, starts the plan it shows, as *Start Session* does.
 - **Today's goals:** tempo, clean streak, time or items, or in words
   (the kind named *In Words*, its field's example not a tempo, which the
   Tempo kind tracks); each
