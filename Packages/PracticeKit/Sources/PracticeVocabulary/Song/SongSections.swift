@@ -318,18 +318,38 @@ public struct SongSections: Equatable, Sendable {
         return rows.map { $0.sorted(by: Self.inSongOrder) }
     }
 
-    /// The section Next Section goes to from `seconds`: the first to start
-    /// after it, the longer where two start together.
-    public func section(startingAfter seconds: Double) -> SongSection? {
-        all.first { $0.start > seconds + Self.tolerance }
+    /// The band Next Section goes to from `current`, the band named, with
+    /// the song at `seconds`: band by band, in song order, so every band
+    /// is reached, two starting together included, the longer first. One
+    /// starting with `current` is next only while the song is within a
+    /// second of their start; else the first to start ahead.
+    public func section(after current: SongSection?, at seconds: Double) -> SongSection? {
+        let isAhead = { (section: SongSection) in section.start > seconds + Self.tolerance }
+        guard let current, let index = all.firstIndex(where: { $0.id == current.id }) else {
+            return all.first(where: isAhead)
+        }
+        let nearItsStart = seconds < current.start + Self.restartSeconds
+        return all[(index + 1)...].first {
+            isAhead($0) || (nearItsStart && $0.start == current.start)
+        }
     }
 
-    /// The section Previous Section goes to from `seconds`: the last to
-    /// start before it, the longer where two start together.
-    public func section(startingBefore seconds: Double) -> SongSection? {
-        guard let start = all.last(where: { $0.start < seconds })?.start else { return nil }
-        return all.first { $0.start == start }
+    /// The band Previous Section goes to from `current`, the band named,
+    /// with the song at `seconds`: its own start once it has played a
+    /// second, else the band before it in song order; with none named,
+    /// the last to start a second or more before.
+    public func section(before current: SongSection?, at seconds: Double) -> SongSection? {
+        guard let current, let index = all.firstIndex(where: { $0.id == current.id }) else {
+            return all.last { $0.start < seconds - Self.restartSeconds }
+        }
+        if seconds > current.start + Self.restartSeconds { return current }
+        return index > 0 ? all[index - 1] : nil
     }
+
+    /// How long a section plays, in seconds, before Previous Section goes
+    /// back to its own start rather than to the one before, as a player's
+    /// previous track does.
+    private static let restartSeconds = 1.0
 
     /// The section `loop` spans: one it holds whole, reaching past each
     /// edge by no more than `leeway` seconds, as a player loops from a beat

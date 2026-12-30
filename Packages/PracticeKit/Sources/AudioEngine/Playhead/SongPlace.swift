@@ -15,9 +15,10 @@ import PracticeVocabulary
 public final class SongPlace {
     /// The whole seconds played, as a player's clock counts them.
     public private(set) var wholeSeconds = 0
-    /// The section playing: inside a loop over a section, that section,
-    /// a part's loop the part; elsewhere the innermost there
-    /// (``LoopMarker/section(playingAt:in:leeway:)``).
+    /// The section playing: the band chosen, clicked or stepped to, while
+    /// the song is inside it (``choose(_:)``); inside a loop over a
+    /// section, that section, a part's loop the part; elsewhere the
+    /// innermost there (``LoopMarker/section(playingAt:in:leeway:)``).
     public private(set) var section: SongSection?
     /// The rig the section playing calls for, when rigs change by section
     /// (``SectionRigs/slot(at:in:)``).
@@ -36,6 +37,7 @@ public final class SongPlace {
     @ObservationIgnored private var sections = SongSections()
     @ObservationIgnored private var rigs = SectionRigs()
     @ObservationIgnored private var lyrics: SongLyrics?
+    @ObservationIgnored private var chosen: SectionID?
 
     /// The song's start, with no loop and no sections.
     public init() {}
@@ -51,6 +53,7 @@ public final class SongPlace {
     /// the song where it lies, `leeway` seconds: a loop reaching no
     /// further past a section's edges is that section's.
     public func follow(_ loop: LoopMarker, leeway: Double) {
+        if loop != self.loop { chosen = nil }
         self.loop = loop
         loopLeeway = leeway
         settle()
@@ -61,6 +64,16 @@ public final class SongPlace {
     public func follow(_ sections: SongSections, rigs: SectionRigs) {
         self.sections = sections
         self.rigs = rigs
+        settle()
+    }
+
+    /// Makes `section`, a band clicked or stepped to, the section playing
+    /// while the song stays inside it, though another there would be
+    /// (``SongSections/section(at:)``): a click on "Chorus?" names the
+    /// chorus, not a spot of the person's across its start. Let go once
+    /// the song leaves it, the loop changes, or another is chosen.
+    public func choose(_ section: SectionID?) {
+        chosen = section
         settle()
     }
 
@@ -78,8 +91,22 @@ public final class SongPlace {
         // A position past what a clock reads back, which no song
         // reaches, counts the most it does.
         wholeSeconds = Int(min(max(seconds, 0), Self.mostSeconds).rounded(.down))
-        section = loop.section(playingAt: seconds, in: sections, leeway: loopLeeway)
+        section =
+            chosenSection() ?? loop.section(playingAt: seconds, in: sections, leeway: loopLeeway)
         sectionRig = rigs.slot(at: seconds, in: sections)
         lyricsLine = lyrics?.lineIndex(at: seconds)
+    }
+
+    /// The band chosen, while the song is inside it; once the song is
+    /// elsewhere, or the band gone, none, let go.
+    private func chosenSection() -> SongSection? {
+        guard let chosen else { return nil }
+        guard let band = sections.all.first(where: { $0.id == chosen }),
+            band.range.contains(seconds)
+        else {
+            self.chosen = nil
+            return nil
+        }
+        return band
     }
 }

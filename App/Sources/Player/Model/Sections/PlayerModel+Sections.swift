@@ -14,14 +14,16 @@ extension PlayerModel {
     /// The song's named parts; none while they weren't read.
     var sections: SongSections { sectionLane.sections }
 
-    /// Jumps to the next section to start after the play position, or the
-    /// previous one (the start of the one playing when it has played a
-    /// moment), across the strip's rows in song order.
+    /// Jumps to the next band after the section playing, or the previous
+    /// one (the start of the one playing once it has played a second),
+    /// band by band across the strip's rows in song order, so every band
+    /// is reached, two starting together too
+    /// (``SongSections/section(after:at:)``).
     func jumpToSection(forward: Bool) {
-        let now = positionSeconds
+        let (now, current) = (positionSeconds, place.section)
         let target =
             forward
-            ? sections.section(startingAfter: now) : sections.section(startingBefore: now - 1)
+            ? sections.section(after: current, at: now) : sections.section(before: current, at: now)
         if let target { jump(to: target) }
     }
 
@@ -37,9 +39,12 @@ extension PlayerModel {
         }
     }
 
-    /// Jumps to the start of `section`.
+    /// Jumps to the start of `section`, the section playing while the
+    /// song is in it, as a band clicked or stepped to is, though another
+    /// starts there too (``SongPlace/choose(_:)``).
     func jump(to section: SongSection) {
         seek(toSeconds: section.start)
+        place.choose(section.id)
     }
 
     /// Loops `section` from its start.
