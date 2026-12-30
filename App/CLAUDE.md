@@ -628,12 +628,12 @@ The root's binding references apply; these are the decisions already made:
   with previews in yellow. SwiftLint's `no_white_on_accent` refuses
   white and the accent in one chain of modifiers, either first, help
   tags and comment lines between them or not; white over the accent in
-  a trailing closure, a `ZStack` or a ternary it can't see, nor a
-  mark's contrast, which depends on what is behind it: a preview with
-  `.tint(.yellow)` is the check. It changes `.tint` and the system's
-  controls, not `Color.accentColor`, which follows only System
-  Settings, so draw an accent mark with `.tint` where a preview should
-  show it.
+  a trailing closure, a `ZStack`, a ternary or past a blank line in the
+  chain it can't see, nor a mark's contrast, which depends on what is
+  behind it: a preview with `.tint(.yellow)` is the check. It changes
+  `.tint` and the system's controls, not `Color.accentColor`, which
+  follows only System Settings, so draw an accent mark with `.tint`
+  where a preview should show it.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
