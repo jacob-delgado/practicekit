@@ -58,9 +58,7 @@ struct LibrarySidebar<SongMenu: View>: View {
             }
             TrashSection(songs: trashed, putBack: putBack)
             #if DEBUG
-                if UITestFaintText.isAsked {
-                    UITestFaintText(words: UITestFaintText.wordsInTheSidebar)
-                }
+                if UITestFaintText.isAsked { UITestFaintSidebarRows() }
             #endif
         }
         .accessibilityIdentifier("Songs")
