@@ -206,6 +206,35 @@ struct SectionsOnTheClicksBarsTests {
                 == [0...14, 14...30, 30...48, 37.5...39, 48...64, 52.5...54])
     }
 
+    @Test func anEditMadeWithTheAccentMovedPinsNoEdgeItLeft() throws {
+        // Arrange: a riff the person saved from beat 2 of the first verse's
+        // last bar; the accent moved once, so the chorus shows from the
+        // riff's start
+        var bar = ClickBar(beats: 4)
+        var kept = Self.keptAsFound()
+        kept.save(SongSection(name: "Riff", start: 13, end: 14.5), leeway: 4)
+        var sections = Self.shown(kept, onBarsOf: bar)
+        let before = sections.shown.all.map(\.range)
+        bar.moveAccent()
+        sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
+        try #require(sections.shown.all.contains { $0.name == "Chorus" && $0.start == 13 })
+        let bend = try #require(sections.shown.all.first { $0.name == "Bend" })
+
+        // Act: the bend renamed, then the accent round to where it was
+        sections.change {
+            var renamed = bend
+            renamed.name = "Big bend"
+            $0.update(renamed)
+        }
+        for _ in 1...3 {
+            bar.moveAccent()
+            sections.show(onBars: Self.barStarts(of: bar), songSeconds: 64, edgesLateBy: 0.5)
+        }
+
+        // Assert: every section where it was, the chorus from its one
+        #expect(sections.shown.all.map(\.range) == before)
+    }
+
     @Test func aSuggestionShowsOnTheOneNearestWhereItWasHeardFrom() {
         // Arrange: a chorus heard from 0:16, up to half a second after it
         // began, and the accent two beats on: ones at 0:14 and 0:18

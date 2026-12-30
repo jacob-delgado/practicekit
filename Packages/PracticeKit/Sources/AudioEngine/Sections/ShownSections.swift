@@ -47,26 +47,33 @@ public struct ShownSections: Equatable, Sendable {
     /// Makes `change` to the sections as shown, as the person does, and
     /// keeps what it changed: a section of the person's as changed, and
     /// of a suggestion only an edge `change` moved, or one it left meeting
-    /// a section of the person's, as shown. Its other edges stay as kept,
-    /// so they follow the bars as before.
+    /// a section of the person's it saved, moved or said looks right, as
+    /// shown. Its other edges stay as kept, so they follow the bars as
+    /// before, whatever else of the person's they meet on these bars.
     public mutating func change(_ change: (inout SongSections) -> Void) {
         var changed = shown
         change(&changed)
-        kept = SongSections(changed.all.map { keptEdges(of: $0, amid: changed) })
+        let placed = changed.all.filter { section in
+            section.isConfirmed
+                && !shown.all.contains {
+                    $0.id == section.id && $0.isConfirmed && $0.range == section.range
+                }
+        }
+        kept = SongSections(changed.all.map { keptEdges(of: $0, meeting: placed) })
         showAgain()
     }
 
-    /// `section`, one of `changed`, with each edge of a suggestion that
-    /// was kept and shown before the change, and that the change left,
-    /// back as kept, unless a section of the person's now meets it.
-    private func keptEdges(of section: SongSection, amid changed: SongSections) -> SongSection {
+    /// `section`, as changed, with each edge of a suggestion that was kept
+    /// and shown before the change, and that the change left, back as
+    /// kept, unless one of `placed`, the person's sections the change
+    /// placed, now meets it.
+    private func keptEdges(of section: SongSection, meeting placed: [SongSection]) -> SongSection {
         guard !section.isConfirmed,
             let before = kept.all.first(where: { $0.id == section.id && !$0.isConfirmed }),
             let showing = shown.all.first(where: { $0.id == section.id })
         else { return section }
-        let theirs = changed.all.filter(\.isConfirmed)
         let edge = { (wasKept: Double, wasShown: Double, now: Double) in
-            abs(now - wasShown) > Self.sameEdge || theirs.contains { $0.hasEdge(at: now) }
+            abs(now - wasShown) > Self.sameEdge || placed.contains { $0.hasEdge(at: now) }
                 ? now : wasKept
         }
         var kept = section
