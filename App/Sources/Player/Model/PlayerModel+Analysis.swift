@@ -29,6 +29,12 @@ extension PlayerModel {
 
     /// Moves the click's accent to the next click, around the bar.
     func moveAccent() { bar.moveAccent() }
+
+    /// Where the click's bars start in the song, as it counts in and the
+    /// waveform draws them; none until the beats are found.
+    var barStarts: [Double] {
+        clickGrid.barStarts(onBeatsAt: beatTimes, of: bar)
+    }
 }
 
 /// What the player works out from a song's sound once its stems load: where

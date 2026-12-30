@@ -133,6 +133,12 @@ public struct SongSection: Equatable, Sendable, Identifiable {
         shared(with: other) <= min(durationSeconds, other.durationSeconds) / 4
     }
 
+    /// Whether it starts or ends within a hundredth of a second of `seconds`.
+    fileprivate func hasEdge(at seconds: Double) -> Bool {
+        abs(start - seconds) <= SongSections.tolerance
+            || abs(end - seconds) <= SongSections.tolerance
+    }
+
     /// This section, a suggestion, with an edge moved to meet `saved`, the
     /// person's section beside it, when `saved` reaches into it across that
     /// edge by no more than `leeway` seconds, a bar of the song, and on
@@ -424,5 +430,64 @@ public struct SongSections: Equatable, Sendable {
     /// Removes the section `id`.
     public mutating func remove(_ id: SongSection.ID) {
         all.removeAll { $0.id == id }
+    }
+}
+
+extension SongSections {
+    /// Moves each suggestion's edges onto `barStarts`, the bars the click
+    /// counts in the song, `songSeconds` long, for edges heard `late`
+    /// seconds after the change: each to the bar start nearest it, the
+    /// later of two as near, within half a bar of it, the bar's length
+    /// where the edge lies; left as it is where no bar starts that near.
+    /// Edges two suggestions share move together. The song's start and
+    /// end never move, nor an edge a saved section starts or ends at, nor
+    /// a saved section: a suggestion that would close up keeps its edges,
+    /// as do those it shares them with.
+    public mutating func snapSuggestions(
+        to barStarts: [Double], songSeconds: Double, edgesLateBy late: Double
+    ) {
+        let saved = all.filter(\.isConfirmed)
+        let stays = { (edge: Double) in
+            edge <= Self.tolerance || edge >= songSeconds - Self.tolerance
+                || saved.contains { $0.hasEdge(at: edge) }
+        }
+        let suggestions = all.filter { !$0.isConfirmed }
+        var moved: [Double: Double] = [:]
+        for edge in suggestions.flatMap({ [$0.start, $0.end] }) where !stays(edge) {
+            moved[edge] = Self.barStart(nearest: edge - late, among: barStarts)
+        }
+        while let closing = suggestions.first(where: { section in
+            (moved[section.start] != nil || moved[section.end] != nil)
+                && (moved[section.end] ?? section.end)
+                    <= (moved[section.start] ?? section.start) + Self.tolerance
+        }) {
+            moved[closing.start] = nil
+            moved[closing.end] = nil
+        }
+        all = all.map { section in
+            guard !section.isConfirmed else { return section }
+            var snapped = section
+            snapped.start = moved[section.start] ?? section.start
+            snapped.end = moved[section.end] ?? section.end
+            return snapped
+        }
+        all.sort(by: Self.inSongOrder)
+    }
+
+    /// Of `barStarts`, in order, the one nearest `seconds`, the later of
+    /// two as near, within half a bar of it: the bar's length where it
+    /// lies, the first's or the last's beyond them. Nil for none so near.
+    private static func barStart(nearest seconds: Double, among barStarts: [Double]) -> Double? {
+        guard barStarts.count > 1 else { return nil }
+        let after = barStarts.firstIndex { $0 >= seconds } ?? barStarts.count
+        let barEnd = min(max(after, 1), barStarts.count - 1)
+        let bar = barStarts[barEnd] - barStarts[barEnd - 1]
+        let nearest = [after - 1, after].filter(barStarts.indices.contains).map { barStarts[$0] }
+            .min { first, second in
+                let (one, other) = (abs(first - seconds), abs(second - seconds))
+                return one != other ? one < other : first > second
+            }
+        guard let nearest, abs(nearest - seconds) <= bar / 2 + tolerance else { return nil }
+        return nearest
     }
 }

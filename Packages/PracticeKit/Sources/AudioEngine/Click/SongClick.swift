@@ -139,6 +139,14 @@ public enum ClickGrid: Equatable, Sendable {
         }
     }
 
+    /// Where `bar`'s bars start on beats found at `beats` seconds: the
+    /// clicks it accents, in order, as the click counts in and the
+    /// waveform draws its bars, so a section suggested starts on the one
+    /// the person hears, wherever the band strikes hardest.
+    public func barStarts(onBeatsAt beats: [Double], of bar: ClickBar) -> [Double] {
+        clicks(onBeatsAt: beats).filter { $0.startsABar(of: bar) }.map(\.seconds)
+    }
+
     /// One click of a song's click: when it plays, and which it is.
     public struct Click: Equatable, Sendable {
         /// When it plays, in seconds from the song's start.
