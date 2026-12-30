@@ -32,10 +32,15 @@ struct ModeCircle: View {
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
             let family = modal.parent.modes
             ZStack {
+                // Edged in the label color over a faint fill of the accent,
+                // as the Keys circle marks its key's chords, so the arc is
+                // told by its edge whatever accent the person chose: with
+                // yellow, 15.0:1 against the light preview's white and
+                // 12.7:1 against the dark window.
                 ArcBand(first: arcStart, count: 7, inner: size * 0.25, outer: size * 0.37)
                     .fill(.tint.opacity(0.15))
                 ArcBand(first: arcStart, count: 7, inner: size * 0.25, outer: size * 0.37)
-                    .stroke(.tint, lineWidth: 1.5)
+                    .stroke(.primary, lineWidth: 1.5)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.12)
                 // Each note, then the mode the arc captions it with, so
                 // VoiceOver reads them in pairs round the circle.
@@ -86,7 +91,8 @@ struct ModeCircle: View {
     /// the D beside "Dorian" shows D major's modes, not a mode the arc
     /// swings away to find. The shown family's key is ringed, a lighter
     /// mark than the shown mode's filled caption: the mode is what the
-    /// panel shows, its key only where its notes come from. Named as it
+    /// panel shows, its key only where its notes come from. Ringed in the
+    /// label color, which holds whatever the accent. Named as it
     /// is written, its hint says which family it shows, A♭ major's for a
     /// G♯.
     private func familyButton(_ pitch: PitchClass) -> some View {
@@ -101,7 +107,7 @@ struct ModeCircle: View {
                 .font(.callout.weight(.semibold))
                 .frame(width: 36, height: 30)
                 .overlay {
-                    if isShownFamily { Capsule().strokeBorder(.tint, lineWidth: 1.5) }
+                    if isShownFamily { Capsule().strokeBorder(.primary, lineWidth: 1.5) }
                 }
                 .contentShape(.capsule)
         }
@@ -192,6 +198,17 @@ private func modeCirclePreview(_ home: Int, _ mode: Mode) -> some View {
 
 #Preview("G Mixolydian, dark") {
     modeCirclePreview(7, .mixolydian)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("G Mixolydian, a yellow accent") {
+    modeCirclePreview(7, .mixolydian)
+        .tint(.yellow)
+}
+
+#Preview("G Mixolydian, a yellow accent, dark") {
+    modeCirclePreview(7, .mixolydian)
+        .tint(.yellow)
         .preferredColorScheme(.dark)
 }
 
