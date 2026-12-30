@@ -763,7 +763,10 @@ The root's binding references apply; these are the decisions already made:
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
-  runners. The filter reads the scale from the audited window's
+  runners. A run takes this Mac's appearance and accent unless it asks
+  for others (*Writing one*): a screen a change touches in color is run
+  in Light Mode too, and with the yellow and graphite accents where it
+  draws one. The filter reads the scale from the audited window's
   picture, its pixels against its points: the picture's image size,
   which macOS 27.3 gives in pixels too, read 1 on Retina, and until
   2026-12-24 no contrast issue was ever checked. Two guards keep that
@@ -779,8 +782,9 @@ The root's binding references apply; these are the decisions already made:
   row's words past its icon, and as a word before a readable count in
   one text, and under the chosen song's name, on the selection's
   highlight. The last seven are judged by the window's picture, and the
-  test fails unless the audit reports all eight, skipping itself on a
-  1x screen. It shows texts
+  test fails unless the audit reports all eight, in Light Mode too
+  (`PRACTICEKIT_UI_APPEARANCE`, *Writing one*), skipping itself on a 1x
+  screen. It shows texts
   alone: the audit of macOS 27.3 raised contrast for texts only, none
   for a faint borderless button, symbol or symbol button beside the
   mixer's (2026-12-30), so the rules below for a control and a graphic
@@ -828,10 +832,20 @@ The root's binding references apply; these are the decisions already made:
   mixer fails. The sidebar's rows draw in the system's vibrant label
   colors, and each row's text holds its icon in its frame, its cell
   giving no frame of the icon's own: so every mark in a sidebar text's
-  frame is measured, the icon's too. The icon is the first mark, drawn
-  wholly before the others and no wider than the row is tall, and is
-  held to a graphic's 3:1; every other mark to the text's 4.5:1. The
-  system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
+  frame is measured, the icon's too, where it is drawn solid: a white
+  name's edges pass through every gray between it and the sidebar. The
+  icon is the first mark, no wider than the row is tall, the others
+  drawn two points or more past it but for what is drawn on it (a song's
+  cover and its note), and is held to a graphic's 3:1; every other mark
+  to the text's 4.5:1. A first mark as wide as the label's first word,
+  before a rest too narrow to hold the whole label, is that word, not an
+  icon, and is held to 4.5:1 too (`LabelWidths`, measured in the system
+  font, the words its label's, or its value's where the label is empty,
+  as the system's rows give theirs). The audit raised no issue for such
+  a text, a short first word at 3.2:1 before words that read, in either
+  appearance (2026-12-30), so no canary shows it:
+  `SidebarContrastUITests`' pictures hold the rule.
+  The system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
   Mode; what the app adds there, a badge, a count, a caption or a faint
   start, is measured with them, and a cover, of more than three marks,
   stays a failure where the audit fails its row. So are a row and its
@@ -1022,6 +1036,24 @@ the flow, and its doc comment lists what else it checks along the way.
   plan (`TestPlans/UI.xctestplan`), never its default: ⌘U and the Xcode
   MCP's `RunAllTests` run the unit tests (root `CLAUDE.md`, *Working
   through Xcode*).
+- **A run shows the app in the look it asks for**, whatever this Mac's:
+  `PRACTICEKIT_UI_APPEARANCE=light` (or `dark`) and
+  `PRACTICEKIT_UI_ACCENT=yellow` (or `graphite`), set for `just
+  test-ui-only`, which passes them to the tests (`UITestLook`, by
+  `FixtureLibrary.launch`). The appearance is everyone's preference, a
+  launch argument `UITestPreferences` reads (`-appearance light`), as
+  Settings › General sets it; the accent is AppKit's `AppleAccentColor`
+  in the app's argument domain, for that launch alone, graphite's `-1`
+  quoted as a property list's string, as a bare `-1` reads as another
+  argument's name. Neither changes the Mac's own settings. Unset, a run
+  takes the Mac's. A value the tests don't know fails each test, naming
+  the ones they do. In yellow, the audit fails sidebar rows of the
+  system's own that read well (Journal, Theory and Cards: white at
+  14.9:1, the icon at 10.2:1), which the picture can't measure, as each
+  thin stroke of a yellow icon draws a solid run of a mix, and so more
+  than three marks; and it raises nothing for the canary's faint text
+  on the selection. So a yellow run fails on those rows: read its kept
+  issues past them (2026-12-30).
 
 ### When a UI test fails
 
