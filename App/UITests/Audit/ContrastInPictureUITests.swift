@@ -3,8 +3,8 @@ import XCTest
 /// How the audit's filter judges contrast in the window's picture
 /// (``WindowPicture``): a text the audit misjudges, off a whole point, and
 /// a text, a control or a graphic of the app's own on a material of the
-/// system's. The app isn't launched: the picture's pixels are all there is
-/// to read.
+/// system's, the sidebar's among them. The app isn't launched: the
+/// picture's pixels are all there is to read.
 final class ContrastInPictureUITests: UITestCase {
     /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
     /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
@@ -195,6 +195,108 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isLeftOut, "a faint graphic on a material is kept")
     }
 
+    /// The sidebar's material in Dark Mode, as a UI test's window drew
+    /// it, a level apart where it dithers.
+    private let sidebar: [UInt32] = [0x24282A, 0x25292B]
+
+    /// The canary's line in the sidebar (`UITestFaintText`), its glyphs
+    /// #4A4E50 on the sidebar's #24282A, 1.8:1, as a caption added to the
+    /// sidebar in the quaternary gray: measured, and kept.
+    func testAFaintTextOnTheSidebarIsKept() throws {
+        // Arrange
+        let caption = try picture(ground: sidebar, glyph: 0x4A4E50)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: caption)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a faint text on the sidebar is kept")
+    }
+
+    /// A row's name in the sidebar, in the label color, white on its
+    /// #24282A, 14.9:1, and 14.7:1 on the dither's lighter level, which
+    /// the picture takes for the ground where they tie: left out.
+    func testAReadableTextOnTheSidebarIsLeftOut() throws {
+        // Arrange
+        let name = try picture(ground: sidebar, glyph: 0xFFFFFF)
+
+        // Act
+        let contrast = name.contrast(of: onAWholePoint)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: name)
+
+        // Assert
+        XCTAssertEqual(contrast ?? 0, 14.7, accuracy: 0.05, "the glyphs against their ground")
+        XCTAssertTrue(isLeftOut, "a readable text on the sidebar is left out")
+    }
+
+    /// A row's name in the sidebar, white, its icon in the accent blue
+    /// in its frame five points before it, as the sidebar's rows hold
+    /// theirs: measured past the icon, and left out.
+    func testARowsNamePastItsIconOnTheSidebarIsLeftOut() throws {
+        // Arrange
+        let row = try sidebarRow(0xFFFFFF, icon: accentBlue)
+
+        // Act
+        let whole = row.contrast(of: onAWholePoint)
+        let words = row.contrast(ofWordsAfterIconIn: onAWholePoint)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: row)
+
+        // Assert
+        XCTAssertNil(whole, "the frame whole, icon and name, can't be measured")
+        XCTAssertEqual(words ?? 0, 14.9, accuracy: 0.05, "the name against the sidebar")
+        XCTAssertTrue(isLeftOut, "a row's readable name past its icon is left out")
+    }
+
+    /// A row's name in the quaternary gray, 1.8:1, past its icon: kept.
+    func testARowsFaintNamePastItsIconOnTheSidebarIsKept() throws {
+        // Arrange
+        let row = try sidebarRow(0x4A4E50, icon: accentBlue)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: row)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a row's faint name past its icon is kept")
+    }
+
+    /// A song's name in the sidebar beside its cover, a square of more
+    /// pixels than the name's, a point and a half from it, closer than any
+    /// row's icon: the picture can't tell which is the text, so the name
+    /// is kept, as nothing shows it reads well.
+    func testATextOnTheSidebarBesideACoverIsKept() throws {
+        // Arrange
+        let name = try text(0xFFFFFF, beside: 0x5A1E1E, at: onAWholePoint, on: sidebar[0])
+
+        // Act
+        let contrast = name.contrast(of: onAWholePoint)
+        let words = name.contrast(ofWordsAfterIconIn: onAWholePoint)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: name)
+
+        // Assert
+        XCTAssertNil(contrast, "the picture can't measure it")
+        XCTAssertNil(words, "nor its words past the cover, with no gap between")
+        XCTAssertFalse(isLeftOut, "a text on the sidebar the picture can't measure is kept")
+    }
+
+    /// A borderless button's label in the sidebar in the quaternary gray,
+    /// 1.8:1: measured, and kept, its label being text.
+    func testAFaintControlOnTheSidebarIsKept() throws {
+        // Arrange
+        let button = try picture(ground: sidebar, glyph: 0x4A4E50)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
+            framed: onAWholePoint, in: button)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a faint control on the sidebar is kept")
+    }
+
     func testATextOnAWholePointIsLeftToTheAudit() {
         // Act
         let misjudges = XCUIApplication.AuditFilter.misjudges(
@@ -230,13 +332,14 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
     }
 
-    /// A white window, and in the text's `frame` (`offAWholePoint`,
-    /// pixels 10 to 29 across and 5 to 12 down; `onAWholePoint`, rows 4 to
-    /// 11) a square of `square` in its first seven columns, more pixels
-    /// than the text's, as a cover or an icon beside a name draws one, and
-    /// the text's strokes in `glyph` every third column from the twentieth.
+    /// A window of `ground`, white unless given, and in the text's `frame`
+    /// (`offAWholePoint`, pixels 10 to 29 across and 5 to 12 down;
+    /// `onAWholePoint`, rows 4 to 11) a square of `square` in its first
+    /// seven columns, more pixels than the text's, as a cover or an icon
+    /// beside a name draws one, and the text's strokes in `glyph` every
+    /// third column from the twentieth.
     private func text(
-        _ glyph: UInt32, beside square: UInt32, at frame: CGRect
+        _ glyph: UInt32, beside square: UInt32, at frame: CGRect, on ground: UInt32 = 0xFFFFFF
     ) throws
         -> WindowPicture
     {
@@ -244,10 +347,28 @@ final class ContrastInPictureUITests: UITestCase {
         return try picture(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return 0xFFFFFF }
+                guard rows.contains(row) else { return ground }
                 if (10..<17).contains(column) { return square }
                 if (20..<30).contains(column), column % 3 == 2 { return glyph }
-                return 0xFFFFFF
+                return ground
+            },
+            width: 40)
+    }
+
+    /// A sidebar row's text in `onAWholePoint` (pixels 10 to 29 across,
+    /// rows 4 to 11) on the sidebar's #24282A: its icon in `icon` in the
+    /// first four columns, then ten columns, five points, of the sidebar,
+    /// as the sidebar's rows leave 6.5 to 10.5 between, then its words'
+    /// strokes in `glyph` in columns 24 and 28.
+    private func sidebarRow(_ glyph: UInt32, icon: UInt32) throws -> WindowPicture {
+        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
+        return try picture(
+            (0..<800).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                guard rows.contains(row) else { return sidebar[0] }
+                if (10..<14).contains(column) { return icon }
+                if column == 24 || column == 28 { return glyph }
+                return sidebar[0]
             },
             width: 40)
     }

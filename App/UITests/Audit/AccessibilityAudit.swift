@@ -21,20 +21,21 @@ extension XCUIApplication {
     ///   shows it and what covers it, never by the element's type, its
     ///   words or the screen it's on.
     /// - Contrast on the system's translucent materials, where it depends on
-    ///   whatever is behind the window: inside the sidebar, whose rows draw
-    ///   in the system's vibrant label colors, which AppKit keeps readable
-    ///   over whatever is behind the window (what the app adds there, a
-    ///   badge or a count, is measured in its preview's renders until the
-    ///   picture judges the sidebar, issue #728); on what the system draws
-    ///   there itself, an alert's sheet (which AppKit describes as "alert"), where the audit
-    ///   failed a message at 7.8:1 as drawn (2026-12-24), and a window's
-    ///   title, which AppKit draws in the title bar, on its material, in
-    ///   the system's own gray: the audit failed Settings' "General" and
-    ///   "Pedals" every time and passed "Library", "People" and
-    ///   "Advanced" every time (2026-12-27), each title 5.9:1 on the same
-    ///   dithered ground as drawn, and passed every one of them three days
-    ///   before. And on the materials where the app draws, a popover's own
-    ///   window and the inspector column (its content identified
+    ///   whatever is behind the window: on what the system draws there
+    ///   itself, an alert's sheet (which AppKit describes as "alert"),
+    ///   where the audit failed a message at 7.8:1 as drawn (2026-12-24);
+    ///   a window's title, which AppKit draws in the title bar, on its
+    ///   material, in the system's own gray: the audit failed Settings'
+    ///   "General" and "Pedals" every time and passed "Library", "People"
+    ///   and "Advanced" every time (2026-12-27), each title 5.9:1 on the
+    ///   same dithered ground as drawn, and passed every one of them three
+    ///   days before; and the sidebar's selected row, whose words AppKit
+    ///   draws in its selection style, white on the accent, which the
+    ///   audit failed on Today's row at 3.4:1 as drawn in Dark Mode, the
+    ///   blue accent tinted by the sidebar's glass (2026-12-30): the HIG
+    ///   asks an app to use the system's selection, not to change it. And
+    ///   on the materials where the app draws, the sidebar, a popover's
+    ///   own window and the inspector column (its content identified
     ///   "Inspector"), what the window's picture draws at 4.5:1 or more:
     ///   the audit failed text there that reads well, the chords popover's
     ///   heading at 7.2:1 and the mixer's footer at 12.5:1 (2026-12-24),
@@ -42,8 +43,13 @@ extension XCUIApplication {
     ///   text there the picture measures under 4.5:1, or can't tell from
     ///   what's beside it (an icon, a cover), stays a failure
     ///   (`isLeftOutOnMaterial(framed:in:)`), so a faint caption added to
-    ///   the mixer fails (`UITestFaintText`). A control there the picture
-    ///   measures under 4.5:1 stays one too, its label being text; a
+    ///   the mixer or the sidebar fails (`UITestFaintText`). A sidebar
+    ///   row's text holds its icon or cover in its frame, so the picture
+    ///   measures its words past it, where a gap parts them
+    ///   (`isLeftOutInSidebar(framed:in:)`): the audit failed the
+    ///   sidebar's own rows, white at 14.9:1 (2026-12-30). A control
+    ///   there the picture measures under 4.5:1 stays one too, its label
+    ///   being text; a
     ///   graphic, an image or a symbol, under 3:1, the contrast WCAG asks
     ///   of one. The audit of macOS 27.3 raised contrast for texts alone,
     ///   none for a faint borderless button, symbol or symbol button in
@@ -179,11 +185,12 @@ extension XCUIApplication {
         /// The elements not drawn whole, whose contrast can't be measured.
         private let undrawn: Set<Identity>
         /// The elements the system draws on a translucent material of its
-        /// own: a window's title, and an alert's sheet.
+        /// own: a window's title, an alert's sheet, and the sidebar's
+        /// selected row, in its selection style.
         private let systemDrawn: Set<Identity>
         /// The app's elements on a translucent material of the system's
-        /// other than the sidebar's: in a popover's own window, the
-        /// inspector and the bar's display.
+        /// other than the sidebar's, which is told by `sidebar`: in a
+        /// popover's own window, the inspector and the bar's display.
         private let onMaterial: Set<Identity>
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
@@ -211,9 +218,11 @@ extension XCUIApplication {
             }
             for window in windows { add(window, isOnSheet: false, isInChart: false) }
             window = windows.first?.frame ?? .null
-            sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
+            let outline = elements.first { $0.element.elementType == .outline }?.element
+            sidebar = outline?.frame ?? .null
             undrawn = Placement.undrawn(in: windows.map(PlacedElement.init))
-            systemDrawn = Self.drawnBySystem(in: windows)
+            systemDrawn = Self.drawnBySystem(in: windows).union(
+                Self.elements(of: outline.map { [$0] } ?? [], inside: Self.isSelectedRow))
             onMaterial = Self.onSystemMaterial(in: windows)
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
@@ -308,6 +317,14 @@ extension XCUIApplication {
             in windows: [any XCUIElementSnapshot]
         ) -> Set<Identity> {
             elements(of: windows, inside: isOnMaterial)
+        }
+
+        /// Whether `element` is a row the system draws in its selection
+        /// style, its words white on the accent: a selected row of the
+        /// sidebar's outline.
+        @MainActor
+        private static func isSelectedRow(_ element: any XCUIElementSnapshot) -> Bool {
+            element.elementType == .outlineRow && element.isSelected
         }
 
         /// The elements of `windows` the system draws on a material: an
@@ -407,6 +424,22 @@ extension XCUIApplication {
             drawsReadably(framed: frame, in: picture)
         }
 
+        /// Whether a text framed `frame`, in the sidebar, is left out of
+        /// the audit: as one on any material where the app draws
+        /// (``isLeftOutOnMaterial(framed:in:)``), or when `picture` draws
+        /// its words at 4.5:1 or more past the icon or cover before them,
+        /// which a row's text holds in its frame. The audit failed the
+        /// sidebar's own rows there as they read well, white at 14.9:1
+        /// beside their icons in Dark Mode, "Play", "Setlists" and "Theory
+        /// and Cards" in turn (2026-12-30). Kept where no gap parts what
+        /// leads from the words, or the words hold more than one text's
+        /// colors: nothing shows they read well.
+        static func isLeftOutInSidebar(framed frame: CGRect, in picture: WindowPicture) -> Bool {
+            if isLeftOutOnMaterial(framed: frame, in: picture) { return true }
+            guard let contrast = picture.contrast(ofWordsAfterIconIn: frame) else { return false }
+            return contrast >= readable
+        }
+
         /// Whether a control of the app's own framed `frame`, on a
         /// material of the system's, is left out of the audit: unless
         /// `picture` measures it under 4.5:1, as a borderless button's
@@ -462,6 +495,15 @@ extension XCUIApplication {
             }
         }
 
+        /// Whether `element`, in the sidebar, is left out: a text as
+        /// ``isLeftOutInSidebar(framed:in:)`` says, anything else as on
+        /// any material where the app draws.
+        @MainActor
+        private func isLeftOutInSidebar(_ element: any XCUIElementSnapshot) -> Bool {
+            guard element.elementType == .staticText else { return isLeftOutOnMaterial(element) }
+            return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+        }
+
         /// Whether `element` is a text the audit misjudges that the window's
         /// picture draws readably.
         @MainActor
@@ -487,8 +529,8 @@ extension XCUIApplication {
                 let identity = Identity(element)
                 return undrawn.contains(identity) || systemDrawn.contains(identity)
                     || (onMaterial.contains(identity) && isLeftOutOnMaterial(element))
-                    || !window.contains(element.frame) || sidebar.contains(element.frame)
-                    || isMisjudgedText(element)
+                    || (sidebar.contains(element.frame) && isLeftOutInSidebar(element))
+                    || !window.contains(element.frame) || isMisjudgedText(element)
             default:
                 return false
             }
