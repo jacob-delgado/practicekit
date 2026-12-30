@@ -17,7 +17,7 @@ struct BarDisplay: View {
     var body: some View {
         let panel = HStack(spacing: 12) {
             lines
-            Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken)
+            Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken, help: tempo.help)
             Figure(value: key, unit: "key", widestOf: keysLaidOut)
             if let session, session.step.countsReps {
                 count(session)
@@ -184,19 +184,34 @@ struct BarDisplay: View {
     /// a song's, and shown only while it clicks or the step has a tempo
     /// of its own, so a step without one, Tune or Rest, shows none left
     /// from the step before.
-    private var tempo: (value: String, spoken: String?) {
+    private var tempo: SaidFigure {
         let click = Click(metronome: metronome, focused: player)
         if let player, click.handOff.showsTheSongsClick || metronome.stepTempoBPM == nil {
-            return (player.playingTempoBPM.map { "\($0)" } ?? "–", nil)
+            return songsTempo(of: player)
         }
-        guard click.isRunning || metronome.stepTempoBPM != nil else { return ("–", nil) }
+        guard click.isRunning || metronome.stepTempoBPM != nil else { return ("–", nil, nil) }
         if click.handOff.showsTheSongsClick, let song = click.player {
-            guard let bpm = song.clickTempoBPM else { return ("–", nil) }
-            return ("\(bpm)", "Click at about \(bpm) BPM")
+            guard let bpm = song.clickTempoBPM else { return ("–", nil, nil) }
+            return ("\(bpm)", "Click at about \(bpm) BPM", nil)
         }
         let bpm = Int(metronome.settings.tempoBPM.rounded())
-        return ("\(bpm)", "Click at \(bpm) BPM")
+        return ("\(bpm)", "Click at \(bpm) BPM", nil)
     }
+
+    /// The song's tempo as it plays: with "about" while it is estimated,
+    /// as everywhere else it shows, said and in the help tag, as the
+    /// figure has no room for the word.
+    private func songsTempo(of player: PlayerModel) -> SaidFigure {
+        guard let bpm = player.playingTempoBPM else { return ("–", nil, nil) }
+        let certainty = player.tempoCertainty
+        let help =
+            certainty == .estimated
+            ? "The song's tempo, estimated: check it with Song Tempo (⌥⌘B)" : nil
+        return ("\(bpm)", certainty.said(bpm), help)
+    }
+
+    /// A figure's value, what VoiceOver hears for it, and its help tag.
+    private typealias SaidFigure = (value: String, spoken: String?, help: String?)
 
     private var key: String {
         guard let player else { return "–" }
@@ -219,6 +234,8 @@ private struct Figure: View {
     let unit: String
     /// What VoiceOver hears, where the value and unit read otherwise.
     var spoken: String?
+    /// Its help tag, if it has one.
+    var help: String?
     /// The values it may show, as wide as the widest of, so a change of
     /// value never moves the bar's other parts.
     var widestOf: [String] = []
@@ -237,6 +254,7 @@ private struct Figure: View {
         // "Orig-inal" was.
         .fixedSize()
         .accessibilityElement(children: .combine)
+        .help(help ?? "")
         if let spoken {
             figure.accessibilityLabel(spoken)
         } else {

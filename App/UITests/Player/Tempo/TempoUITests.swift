@@ -83,8 +83,9 @@ final class TempoUITests: UITestCase {
             "the goal's tempo in BPM")
     }
 
-    /// The bar's display with Song Parts open at 120 BPM.
-    private static let displayAt120 = "(?s)Song Parts.*\\b120,? BPM.*"
+    /// The bar's display with Song Parts open at 120 BPM, estimated: said
+    /// "about" it, as the figure has no room for the word.
+    private static let displayAt120 = "(?s)Song Parts.*about 120 BPM.*"
 
     @MainActor
     func testATempoCorrectedInOneWindowIsTheOtherWindowsToo() throws {
