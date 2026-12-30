@@ -30,25 +30,35 @@ public final class SoundSequence {
         }
     }
 
+    private let now: @Sendable () -> ContinuousClock.Instant
     private let sleep: @Sendable (Duration) async throws -> Void
     private var playing: Task<Void, Never>?
 
-    /// A sequence that waits with `sleep`: the clock's, or a test's.
+    /// A sequence that tells the time with `now` and waits with `sleep`:
+    /// the clock's, or a test's.
     public init(
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = {
             try await Task.sleep(for: $0)
         }
     ) {
+        self.now = now
         self.sleep = sleep
     }
 
-    /// Plays `steps` in turn, ending any sequence playing.
+    /// Plays `steps` in turn, ending any sequence playing. Each comes
+    /// when it is due from the first, not `after` the last ended: a step
+    /// that takes time to make its sound (a pluck, built as it plays)
+    /// would otherwise hold every later one back by as much.
     public func play(_ steps: [Step]) {
         stop()
-        playing = Task { [sleep] in
+        playing = Task { [now, sleep] in
+            var due = now()
             for step in steps {
+                due += step.after
+                let wait = now().duration(to: due)
                 do {
-                    if step.after > .zero { try await sleep(step.after) }
+                    if wait > .zero { try await sleep(wait) }
                 } catch {
                     // Stopped while waiting: the rest goes unplayed.
                     return

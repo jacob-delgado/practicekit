@@ -1,5 +1,6 @@
 import Audio
 import Foundation
+import Synchronization
 import Testing
 
 /// Sounds played one after another, one sequence at a time.
@@ -55,6 +56,40 @@ struct SoundSequenceTests {
 
         // Assert
         #expect(heard.sounds.isEmpty)
+    }
+
+    /// A clock a test moves: by what a sleep waits, and by what a sound
+    /// takes to make before it plays.
+    private final class TestClock: Sendable {
+        private let start = ContinuousClock.now
+        private let elapsed = Mutex(Duration.zero)
+
+        var now: ContinuousClock.Instant { start + elapsed.withLock { $0 } }
+        var sinceStart: Duration { elapsed.withLock { $0 } }
+
+        func advance(by duration: Duration) { elapsed.withLock { $0 += duration } }
+    }
+
+    /// A melody's notes come on its beat however long each takes to make
+    /// (Learn's plucks are built as they play): a note late by what the
+    /// one before took held every later note back as well.
+    @Test func eachStepPlaysOnTimeHoweverLongTheLastTookToMake() async {
+        // Arrange: each sound 300 ms in the making, a second apart
+        let clock = TestClock()
+        let sequence = SoundSequence(
+            now: { clock.now }, sleep: { clock.advance(by: $0) })
+        var heardAt: [Duration] = []
+        let steps = SoundSequence.Step.each(of: [0, 1, 2], apart: .seconds(1)) { _ in
+            heardAt.append(clock.sinceStart)
+            clock.advance(by: .milliseconds(300))
+        }
+
+        // Act
+        sequence.play(steps)
+        await sequence.played()
+
+        // Assert
+        #expect(heardAt == [.zero, .seconds(1), .seconds(2)])
     }
 
     /// Answering a card while its melody plays: the note sounding rings
