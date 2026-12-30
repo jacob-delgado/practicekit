@@ -18,9 +18,13 @@ enum SecretInPicture: CaseIterable, Sendable {
     /// A tag of its color profile, as a profile's description or a
     /// private tag may carry.
     case colorProfile
+    /// Where a phone's photo was taken, in its GPS tags.
+    case location
 
+    /// What the picture carries that no tag says, as text.
+    private static let secretText = "Harbor Road, 37.33 N 122.03 W"
     /// What the picture carries that no tag says.
-    static let secret = Data("Harbor Road, 37.33 N 122.03 W".utf8)
+    static let secret = Data(secretText.utf8)
 
     /// A 48-pixel square picture carrying ``secret`` as this says: a JPEG,
     /// or a partly clear PNG, which a cover stays.
@@ -42,6 +46,8 @@ enum SecretInPicture: CaseIterable, Sendable {
             return png.dropLast(12) + text + png.suffix(12)
         case .colorProfile:
             return try Self.square(as: .jpeg, in: Self.profileCarryingTheSecret())
+        case .location:
+            return try Self.square(as: .jpeg, tagged: Self.whereTaken)
         }
     }
 
@@ -50,9 +56,24 @@ enum SecretInPicture: CaseIterable, Sendable {
         cover.range(of: secret) != nil
     }
 
+    /// GPS tags of where a photo was taken, the place named by ``secret``
+    /// in a text tag ImageIO writes as it is (its map datum's).
+    private static var whereTaken: [CFString: Any] {
+        [
+            kCGImagePropertyGPSDictionary: [
+                kCGImagePropertyGPSLatitude: 37.33, kCGImagePropertyGPSLatitudeRef: "N",
+                kCGImagePropertyGPSLongitude: 122.03, kCGImagePropertyGPSLongitudeRef: "W",
+                kCGImagePropertyGPSMapDatum: secretText,
+            ]
+        ]
+    }
+
     /// A square of one color as `type`, drawn in `space`, sRGB unless
-    /// given; as PNG, its left half clear.
-    private static func square(as type: UTType, in space: CGColorSpace? = nil) throws -> Data {
+    /// given, with the image properties `tagged`; as PNG, its left half
+    /// clear.
+    private static func square(
+        as type: UTType, in space: CGColorSpace? = nil, tagged: [CFString: Any] = [:]
+    ) throws -> Data {
         let side = 48
         let space = try space ?? #require(CGColorSpace(name: CGColorSpace.sRGB))
         let isPNG = type == .png
@@ -67,7 +88,7 @@ enum SecretInPicture: CaseIterable, Sendable {
         let data = NSMutableData()
         let destination = try #require(
             CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationAddImage(destination, image, tagged as CFDictionary)
         try #require(CGImageDestinationFinalize(destination))
         return data as Data
     }
