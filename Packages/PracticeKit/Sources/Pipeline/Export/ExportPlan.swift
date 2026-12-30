@@ -58,65 +58,6 @@ public struct ExportPlan: Equatable, Sendable {
     /// couldn't be read to count them.
     public private(set) var mixesEach: [Song.ID: Int] = [:]
 
-    /// A song recorded off A = 440 Hz, whose mixes are put in tune with it.
-    public struct OffPitch: Equatable, Sendable {
-        /// The song's name.
-        public let song: String
-        /// How far off it was recorded.
-        public let pitch: RecordingPitch
-
-        /// `song`, recorded at `pitch`; nil when that is in tune.
-        public init?(_ song: String, recordedAt pitch: RecordingPitch) {
-            guard !pitch.isInTune else { return nil }
-            self.song = song
-            self.pitch = pitch
-        }
-
-        /// Whether mixes an export made before this version are at its
-        /// recording's pitch: those put in tune only a recording 10 cents
-        /// or more off A = 440 Hz.
-        var wasLeftByEarlierExports: Bool { abs(pitch.offset.value) < 0.1 }
-    }
-
-    /// Why a song's mixes are made again for a guitar in standard tuning
-    /// without a capo, and how far they move: a song recorded in another
-    /// tuning, or played with a capo.
-    public struct Retuning: Equatable, Sendable {
-        /// The song's name.
-        public let song: String
-        /// How far its copies move, in frets: what their names' brackets say.
-        public let semitones: Int
-        /// Why, in a sentence naming the song: "In Harbor Road, the band's
-        /// capo is at fret 2."
-        public let reason: String
-
-        /// The copies of `song`, recorded as `tuning` says; nil when a
-        /// guitar in standard tuning without a capo plays it as recorded,
-        /// or only retuning matches it.
-        public init?(_ tuning: SongTuning, of song: String) {
-            guard let shift = tuning.standardShift(),
-                let reason = tuning.standardShiftReason(naming: song)
-            else { return nil }
-            self.song = song
-            semitones = shift.semitones
-            self.reason = reason
-        }
-
-        /// What its copies' names' brackets mean: "“[-2 semitones]” means
-        /// the mix was moved down 2 semitones (2 frets), …", a semitone a
-        /// fret, as a guitarist counts.
-        var bracketMeans: String {
-            let bracket = Semitones(Double(semitones))
-            let direction = semitones > 0 ? "up" : "down"
-            let distance = abs(semitones)
-            let moved =
-                distance == 1
-                ? "a semitone (one fret)" : "\(distance) semitones (\(distance) frets)"
-            return "“[\(bracket)]” means the mix was moved \(direction) \(moved), "
-                + ExportPlan.forAGuitarInStandardTuning
-        }
-    }
-
     init(songs: Songs, slowerSpeeds: [Double]) {
         self.songs = songs
         self.slowerSpeeds = slowerSpeeds
@@ -391,5 +332,68 @@ public struct ExportPlan: Equatable, Sendable {
     /// "1 mix", "12 mixes".
     static func mixes(_ count: Int) -> String {
         "\(count) \(count == 1 ? "mix" : "mixes")"
+    }
+}
+
+/// What a plan says of a song apart: why its mixes are made again, or
+/// put in tune.
+extension ExportPlan {
+    /// A song recorded off A = 440 Hz, whose mixes are put in tune with it.
+    public struct OffPitch: Equatable, Sendable {
+        /// The song's name.
+        public let song: String
+        /// How far off it was recorded.
+        public let pitch: RecordingPitch
+
+        /// `song`, recorded at `pitch`; nil when that is in tune.
+        public init?(_ song: String, recordedAt pitch: RecordingPitch) {
+            guard !pitch.isInTune else { return nil }
+            self.song = song
+            self.pitch = pitch
+        }
+
+        /// Whether mixes an export made before this version are at its
+        /// recording's pitch: those put in tune only a recording 10 cents
+        /// or more off A = 440 Hz.
+        var wasLeftByEarlierExports: Bool { abs(pitch.offset.value) < 0.1 }
+    }
+
+    /// Why a song's mixes are made again for a guitar in standard tuning
+    /// without a capo, and how far they move: a song recorded in another
+    /// tuning, or played with a capo.
+    public struct Retuning: Equatable, Sendable {
+        /// The song's name.
+        public let song: String
+        /// How far its copies move, in frets: what their names' brackets say.
+        public let semitones: Int
+        /// Why, in a sentence naming the song: "In Harbor Road, the band's
+        /// capo is at fret 2."
+        public let reason: String
+
+        /// The copies of `song`, recorded as `tuning` says; nil when a
+        /// guitar in standard tuning without a capo plays it as recorded,
+        /// or only retuning matches it.
+        public init?(_ tuning: SongTuning, of song: String) {
+            guard let shift = tuning.standardShift(),
+                let reason = tuning.standardShiftReason(naming: song)
+            else { return nil }
+            self.song = song
+            semitones = shift.semitones
+            self.reason = reason
+        }
+
+        /// What its copies' names' brackets mean: "“[-2 semitones]” means
+        /// the mix was moved down 2 semitones (2 frets), …", a semitone a
+        /// fret, as a guitarist counts.
+        var bracketMeans: String {
+            let bracket = Semitones(Double(semitones))
+            let direction = semitones > 0 ? "up" : "down"
+            let distance = abs(semitones)
+            let moved =
+                distance == 1
+                ? "a semitone (one fret)" : "\(distance) semitones (\(distance) frets)"
+            return "“[\(bracket)]” means the mix was moved \(direction) \(moved), "
+                + ExportPlan.forAGuitarInStandardTuning
+        }
     }
 }
