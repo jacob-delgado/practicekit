@@ -215,7 +215,7 @@ struct ChordsHeading: View {
             }
             // The tiles read as labels; say they play, as the neck's key
             // says of its notes, for a person who never rests on one.
-            Text("Click a chord to hear it.").font(.callout).foregroundStyle(.secondary)
+            Text("Click a chord to hear it.").font(.callout)
         }
     }
 
