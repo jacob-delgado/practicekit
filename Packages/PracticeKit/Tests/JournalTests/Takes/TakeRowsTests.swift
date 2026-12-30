@@ -207,9 +207,9 @@ struct TakeRowsTests {
         #expect(rows.waiting.isEmpty)
     }
 
-    /// A take saved after Start Over, or another library, opened a
-    /// journal that doesn't know who recorded it is let go, its sound
-    /// kept, and said as one let go as it waited is.
+    /// A take saved after Start Over opened a journal that doesn't know
+    /// who recorded it is let go, its sound kept, and said as one let go
+    /// as it waited is.
     @Test func aTakeOfSomeoneTheJournalDoesntKnowIsLetGoAndSaid() throws {
         // Arrange
         let recordedUnder = try Journal.inMemory(knowing: songA)
@@ -235,8 +235,8 @@ struct TakeRowsTests {
     }
 
     /// The journal opened afresh doesn't know whoever recorded a take
-    /// waiting, as a library chosen meanwhile keeps a journal of its own:
-    /// the take is let go, and its sound stays.
+    /// waiting, as one Start Over made meanwhile knows no one: the take
+    /// is let go, and its sound stays.
     @Test func aWaitingTakeOfSomeoneTheJournalDoesntKnowIsLetGoItsSoundKept() throws {
         // Arrange
         let recordedUnder = try Journal.inMemory(knowing: songA)
@@ -311,15 +311,15 @@ struct TakeRowsTests {
     @Test(arguments: [
         (
             1,
-            "A take you recorded before starting over or choosing another library won't be "
-                + "listed. Its recording is still in its song's folder: click Show in Finder to "
-                + "see it, then press Space to listen."
+            "A take you recorded before starting over won't be listed. Its recording is still "
+                + "in its song's folder: click Show in Finder to see it, then press Space to "
+                + "listen."
         ),
         (
             2,
-            "Two takes you recorded before starting over or choosing another library won't be "
-                + "listed. Their recordings are still in their songs' folders: click Show in "
-                + "Finder to see them, then press Space to listen to one."
+            "Two takes you recorded before starting over won't be listed. Their recordings are "
+                + "still in their songs' folders: click Show in Finder to see them, then press "
+                + "Space to listen to one."
         ),
     ])
     func takesANewJournalLetsGoAreNamedTheirSoundsKept(count: Int, said: String) throws {
