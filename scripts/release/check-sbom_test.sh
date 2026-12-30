@@ -74,6 +74,17 @@ expect_output fail "an empty version" "Widget has no versionInfo" \
 expect_output fail "no download location" "Widget has no downloadLocation" \
   check "$(broken no-download "del(${widget}.downloadLocation)")"
 expect_output fail "no supplier" "Widget has no supplier" check "$(broken no-supplier "${widget}.supplier = null")"
+expect_output fail "a supplier with no name, as an empty NOTICE line makes it" \
+  "Widget's supplier, 'Organization: ', isn't Person: or Organization: and a name, or NOASSERTION" \
+  check "$(broken nameless-supplier "${widget}.supplier = \"Organization: \"")"
+expect_output fail "an empty SPDXID" '"" isn'"'"'t an SPDXID' \
+  check "$(broken empty-id "${widget}.SPDXID = \"\" | .relationships[1].relatedSpdxElement = \"\"")"
+expect_output fail "no time it was made" "its creationInfo.created, '', isn't a UTC time" \
+  check "$(broken no-created '.creationInfo.created = ""')"
+expect_output fail "a creator with no name" "a creator, 'Tool: ', isn't Tool:, Person: or Organization: and a name" \
+  check "$(broken nameless-creator '.creationInfo.creators = ["Tool: "]')"
+expect_output fail "a package PracticeKit neither contains nor depends on" \
+  "Widget isn't a package PracticeKit CONTAINS or DEPENDS_ON" check "$(broken unrelated 'del(.relationships[1])')"
 expect_output fail "no license" "Widget has no licenseDeclared" \
   check "$(broken no-license "${widget}.licenseDeclared = \"\"")"
 for expression in 'MIT AND' 'MIT BSD-2-Clause' '(MIT OR Zlib' 'OR MIT' 'MIT AND *' ')MIT('; do
@@ -101,6 +112,8 @@ expect_output fail "a disk image whose SHA-256 PracticeKit doesn't carry" \
   "PracticeKit's checksum isn't the disk image's SHA-256" \
   check "$(broken no-dmg-sum 'del(.packages[0].checksums)')" "${dmg}"
 expect_output fail "not JSON" "isn't JSON jq can read" check "${dmg}"
+: >"${workdir}/empty.json"
+expect_output fail "nothing at all" "the SBOM is empty" check "${workdir}/empty.json"
 expect_output 2 "a disk image that isn't there" "no disk image at" check "${good}" "${workdir}/none.dmg"
 
 finish_tests
