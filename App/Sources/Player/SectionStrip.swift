@@ -1,3 +1,4 @@
+import AppKit
 import Library
 import PracticeVocabulary
 import SwiftUI
@@ -5,73 +6,140 @@ import SwiftUI
 /// The song's sections as labeled bands above the waveform, each at its
 /// place in the song. Click one to jump there; its menu loops, renames,
 /// confirms or removes it. A suggested section is dashed and ends in "?"
-/// until the person says it looks right.
+/// until the person says it looks right. A section lying inside another,
+/// or across where two meet, sits whole on a row beneath the one around
+/// it (``SongSections/rows(eachAtLeast:)``): the strip takes a row more only while one
+/// does, growing downward, so the song's form keeps the top row.
 struct SectionStrip: View {
     let model: PlayerModel
     @Binding var renaming: SongSection?
 
+    /// A row's height: a band, and the gap under it.
+    static let rowHeight: CGFloat = 28
+    /// The narrowest a band is drawn, however short its section.
+    static let narrowestBand: CGFloat = 24
+
+    /// The strip's width, as laid out, for its height: its rows depend on
+    /// it, as a band too short for its name is drawn wider and may take a
+    /// row of its own.
+    @State private var width: CGFloat = 0
+
     var body: some View {
+        let sections = model.sections
         GeometryReader { geometry in
-            ForEach(model.sections.all) { section in
-                band(section, width: geometry.size.width)
+            let placed = placing(
+                rows(of: sections, width: geometry.size.width), geometry.size.width)
+            ForEach(Array(sections.all.enumerated()), id: \.element.id) { index, section in
+                if let place = placed[section.id] {
+                    band(section, around: sections.around(section), at: place)
+                        // Read in song order across the rows, as Next and
+                        // Previous Section step: drawn on rows, they'd be
+                        // read by place, the top row first.
+                        .accessibilitySortPriority(Double(sections.all.count - index))
+                }
             }
         }
-        .frame(height: 28)
+        .frame(height: CGFloat(max(rows(of: sections, width: width).count, 1)) * Self.rowHeight)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sections")
     }
 
-    private func band(_ section: SongSection, width: CGFloat) -> some View {
+    /// `sections` in the rows the strip draws them on at `width`
+    /// (``SongSections/rows(eachAtLeast:)``).
+    private func rows(of sections: SongSections, width: CGFloat) -> [[SongSection]] {
         let duration = max(model.durationSeconds, 1)
-        let x = width * section.start / duration
-        let length = max(24, width * (section.end - section.start) / duration)
+        return sections.rows(
+            eachAtLeast: width > 0 ? Double(Self.narrowestBand / width) * duration : 0)
+    }
+
+    /// Where a band is drawn: its row from the top, where it starts and
+    /// how long it is, and the room it has on its row, up to the next
+    /// band's start or the strip's end.
+    private struct Place {
+        let row: Int
+        let x: CGFloat
+        let length: CGFloat
+        let room: CGFloat
+    }
+
+    /// Where each section of `rows` is drawn on a strip `width` wide, by
+    /// its identity.
+    private func placing(_ rows: [[SongSection]], _ width: CGFloat) -> [SongSection.ID: Place] {
+        let duration = max(model.durationSeconds, 1)
+        var placed: [SongSection.ID: Place] = [:]
+        for (index, row) in rows.enumerated() {
+            let starts = row.map { width * $0.start / duration }
+            for (position, section) in row.enumerated() {
+                let next = position + 1 < row.count ? starts[position + 1] : width
+                let length = width * (section.end - section.start) / duration
+                placed[section.id] = Place(
+                    row: index, x: starts[position], length: max(Self.narrowestBand, length),
+                    room: next - starts[position])
+            }
+        }
+        return placed
+    }
+
+    private func band(_ section: SongSection, around: SongSection?, at place: Place) -> some View {
         let isPlaying = model.currentSection?.id == section.id
+        let title = Self.title(of: section, rigSlot: model.rigSlot(of: section))
+        let font = Font.callout.weight(isPlaying ? .semibold : .regular)
+        // A band too short for its name has it beside, where its row has
+        // room, so a part marked inside another is named, not "…".
+        let beside = Self.titleWidth(title) + 12 > place.length ? place.room - place.length - 4 : 0
+        let isNamedBeside = beside >= 32
         return Button {
             model.jump(to: section)
         } label: {
-            Text(Self.title(of: section, rigSlot: model.rigSlot(of: section)))
-                .font(.callout.weight(isPlaying ? .semibold : .regular))
-                .lineLimit(1)
-                .padding(.horizontal, 6)
-                .frame(width: length, height: 24, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.accentColor.opacity(isPlaying ? 0.35 : 0.15))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(
-                            Color.accentColor,
-                            style: StrokeStyle(
-                                lineWidth: 1, dash: section.isConfirmed ? [] : [4, 3])))
-        }
-        .buttonStyle(.plain)
-        .offset(x: x)
-        // Its whole name, which a narrow band cuts off, and what a click
-        // does; the times alone said neither.
-        .help(
-            "\(Self.title(of: section, rigSlot: model.rigSlot(of: section))), \(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end)): click to play from here"
-        )
-        .accessibilityLabel(
-            "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
-                + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
-                + (model.rigSlot(of: section).map { ", rig \($0.name)" } ?? "")
-        )
-        .contextMenu {
-            Button("Loop \(section.name)") { model.loop(section) }
-            if !section.isConfirmed {
-                Button("Looks Right") { model.confirm(section) }
-            }
-            Button("Rename…") { renaming = section }
-            Picker("Rig", selection: rigBinding(section)) {
-                Text("Keep the Rig That's On").tag(RigSlot?.none)
-                ForEach(RigSlot.allCases, id: \.self) { slot in
-                    Text("Rig \(slot.name)").tag(RigSlot?.some(slot))
+            HStack(spacing: 4) {
+                Text(isNamedBeside ? "" : title)
+                    .font(font)
+                    .lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .frame(width: place.length, height: 24, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Color.accentColor.opacity(isPlaying ? 0.35 : 0.15))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .strokeBorder(
+                                Color.accentColor,
+                                style: StrokeStyle(
+                                    lineWidth: 1, dash: section.isConfirmed ? [] : [4, 3])))
+                if isNamedBeside {
+                    Text(title).font(font).lineLimit(1)
+                        .frame(maxWidth: beside, alignment: .leading)
                 }
             }
-            Divider()
-            Button("Remove Section", role: .destructive) { model.remove(section) }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .offset(x: place.x, y: CGFloat(place.row) * Self.rowHeight)
+        .help(Self.help(for: section, titled: title))
+        .accessibilityLabel(
+            Self.label(for: section, around: around, rigSlot: model.rigSlot(of: section))
+        )
+        .contextMenu { menu(section) }
+    }
+
+    /// A band's Control-click menu.
+    @ViewBuilder
+    private func menu(_ section: SongSection) -> some View {
+        Button("Loop \(section.name)") { model.loop(section) }
+        if !section.isConfirmed {
+            Button("Looks Right") { model.confirm(section) }
+        }
+        Button("Rename…") { renaming = section }
+        Picker("Rig", selection: rigBinding(section)) {
+            Text("Keep the Rig That's On").tag(RigSlot?.none)
+            ForEach(RigSlot.allCases, id: \.self) { slot in
+                Text("Rig \(slot.name)").tag(RigSlot?.some(slot))
+            }
+        }
+        Divider()
+        Button("Remove Section", role: .destructive) { model.remove(section) }
     }
 }
 
@@ -81,6 +149,40 @@ extension SectionStrip {
     static func title(of section: SongSection, rigSlot: RigSlot?) -> String {
         (section.isConfirmed ? section.name : section.name + "?")
             + (rigSlot.map { " · Rig \($0.name)" } ?? "")
+    }
+
+    /// How wide `title` is drawn in a band, at its widest, as the section
+    /// playing.
+    private static func titleWidth(_ title: String) -> CGFloat {
+        let size = NSFont.preferredFont(forTextStyle: .callout).pointSize
+        let font = NSFont.systemFont(ofSize: size, weight: .semibold)
+        return (title as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    /// Its whole name, which a narrow band cuts off, its times and what a
+    /// click does, `title` as the band shows it; a suggestion's says first
+    /// that it's the app's guess, so two rows read as the app's guess and
+    /// the person's own.
+    static func help(for section: SongSection, titled title: String) -> String {
+        let times = "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
+        let guess = section.isConfirmed ? "" : "PracticeKit's guess at this part: "
+        return "\(guess)\(title), \(times): click to play from here"
+    }
+
+    /// What VoiceOver reads: its name, whether it's suggested, in words,
+    /// as the "?" and the dashes aren't heard, the section `around` it
+    /// where it lies in one, its times and its rig: "Hard bar, in Chorus,
+    /// suggested, 0:52 to 0:56".
+    static func label(
+        for section: SongSection, around: SongSection?, rigSlot: RigSlot?
+    )
+        -> String
+    {
+        let suggested = { (section: SongSection) in section.isConfirmed ? "" : ", suggested" }
+        let inside = around.map { ", in \($0.name)\(suggested($0))" } ?? ""
+        return "\(section.name)\(suggested(section))\(inside), "
+            + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
+            + (rigSlot.map { ", rig \($0.name)" } ?? "")
     }
 
     private func rigBinding(_ section: SongSection) -> Binding<RigSlot?> {
@@ -214,6 +316,24 @@ struct NameSheet: View {
     return SectionStrip(model: .preview(sections: sections), renaming: .constant(nil))
         .frame(width: 720)
         .padding()
+}
+
+#Preview("Parts inside and across others") {
+    SectionStrip(
+        model: .preview(sections: PlayerModel.previewNestedSections), renaming: .constant(nil)
+    )
+    .frame(width: 720)
+    .padding()
+}
+
+// The smallest window's player: 760 less the sidebar as it opens (240)
+// and the player's margins (48).
+#Preview("Parts inside and across others, the smallest window") {
+    SectionStrip(
+        model: .preview(sections: PlayerModel.previewNestedSections), renaming: .constant(nil)
+    )
+    .frame(width: 472)
+    .padding()
 }
 
 #Preview("A suggested section's actions") {

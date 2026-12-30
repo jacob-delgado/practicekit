@@ -27,6 +27,7 @@ struct PlayerView: View {
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
     /// Whether the window is in front, the one the menus act on.
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
     /// Whether the mixer shows, kept by an owner that lays the player out
@@ -294,6 +295,10 @@ struct PlayerView: View {
             TakesList(model: model)
         }
         .padding(24)
+        // The section strip taking a row more, or one less, as a section
+        // comes to lie inside another or stops: what's under it moves with
+        // it, at once under Reduce Motion.
+        .animation(reduceMotion ? nil : .default, value: model.sections)
     }
 
     @ToolbarContentBuilder

@@ -199,16 +199,11 @@ final class LoopUITests: UITestCase {
         app.typeKey("]", modifierFlags: [])
 
         // Act: save it as a section
-        app.typeKey("s", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
-        app.sheets.textFields.firstMatch.click()
-        app.typeText("Bridge")
-        app.sheets.buttons["Save"].click()
+        Self.saveLoop(as: "Bridge", in: app)
 
         // Assert: named as typed, the guitar still on
-        let bridge = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bridge, '"))
-            .firstMatch
-        XCTAssertTrue(bridge.appears(within: 5), "the g and the r typed")
+        XCTAssertTrue(
+            Self.band(named: "Bridge", in: app).appears(within: 5), "the g and the r typed")
         XCTAssertFalse(
             app.staticTexts.matching(
                 NSPredicate(
@@ -220,7 +215,6 @@ final class LoopUITests: UITestCase {
         // A click, not Space: a key pressed as the sheet closes can reach
         // the window before it takes keys again and be lost (seen on CI,
         // even after the sheet had gone). PlayerUITests proves Space.
-        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
         app.buttons["Pause"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 5))
         try app.auditAccessibility()
@@ -397,6 +391,25 @@ final class LoopUITests: UITestCase {
 }
 
 extension LoopUITests {
+    /// Saves the loop as a section named `name`, typed whole, by the
+    /// Playback menu's key, and waits for its sheet to close.
+    @MainActor
+    static func saveLoop(as name: String, in app: XCUIApplication) {
+        app.typeKey("s", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText(name)
+        app.sheets.buttons["Save"].click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+    }
+
+    /// The section strip's band for the section named `name`: VoiceOver
+    /// reads its name first ("Bridge, 0:00 to 0:01").
+    @MainActor
+    static func band(named name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), ")).firstMatch
+    }
+
     /// What the line under the waveform says with no loop: how to set one.
     @MainActor
     private static func loopHint(in app: XCUIApplication) -> XCUIElement {
@@ -413,7 +426,7 @@ extension LoopUITests {
     /// seconds can miss them. The 64-second songs' length, 1:04, never
     /// matches.
     @MainActor
-    private static func clockMoved(in app: XCUIApplication) -> Bool {
+    static func clockMoved(in app: XCUIApplication) -> Bool {
         let past = "0:(0[1-9]|[1-5][0-9])"
         return app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", past, past)
@@ -445,7 +458,7 @@ extension LoopUITests {
     /// "Loop 0:00.0–0:01.2", or the start of "Loop starts at 0:10.0.
     /// Press ] where it ends."
     @MainActor
-    private static func loopTimes(of label: XCUIElement) -> [Double] {
+    static func loopTimes(of label: XCUIElement) -> [Double] {
         let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
         return text.matches(of: /(\d+):(\d+(?:\.\d+)?)/).compactMap { time in
             guard let minutes = Double(time.output.1), let seconds = Double(time.output.2)
@@ -456,7 +469,7 @@ extension LoopUITests {
 
     /// The play clock reading any second in `seconds` of the song.
     @MainActor
-    private static func clock(
+    static func clock(
         at seconds: ClosedRange<Int>, in app: XCUIApplication
     )
         -> XCUIElement

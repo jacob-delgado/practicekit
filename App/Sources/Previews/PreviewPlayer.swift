@@ -226,6 +226,26 @@ extension PlayerModel {
         ]
     }
 
+    /// The sample song's sections as found, its solo saved, with parts the
+    /// person marked inside and across them: a hard bar in the first
+    /// chorus, a spot leading into it across where the verse meets it,
+    /// and the solo's last bars with a bend in them, three deep.
+    static var previewNestedSections: [SongSection] {
+        [
+            previewSection("Intro", bars: 0..<4, isConfirmed: false),
+            previewSection("Verse", bars: 4..<20, isConfirmed: false),
+            previewSection("Into Chorus", bars: 19..<21),
+            previewSection("Chorus", bars: 20..<32, isConfirmed: false),
+            previewSection("Hard bar", bars: 26..<28),
+            previewSection("Verse", bars: 32..<48, isConfirmed: false),
+            previewSection("Chorus", bars: 48..<60, isConfirmed: false),
+            previewSection("Solo", bars: 60..<72),
+            previewSection("Solo's last bars", bars: 66..<72),
+            previewSection("Bend", bars: 70..<71),
+            previewSection("Outro", bars: 72..<78, isConfirmed: false),
+        ]
+    }
+
     /// The sample song's first chorus, bars 21 to 32.
     static var previewChorus: SongSection { previewSection("Chorus", bars: 20..<32) }
 
