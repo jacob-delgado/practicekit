@@ -178,10 +178,11 @@ public struct ModalScale: Hashable, Sendable {
     }
 
     /// Its everyday name as `key`'s list of songs in its notes says it
-    /// after one, with where home is when it isn't the key's: "D
-    /// Mixolydian: home is D" under G major, "G major" under itself.
+    /// after one, with what its home asks of a player when it isn't the
+    /// key's: "D Mixolydian: end phrases on D" under G major, "G major"
+    /// under itself.
     public func listed(under key: ModalScale) -> String {
-        home == key.home ? everydayName : "\(everydayName): home is \(notes[0])"
+        home == key.home ? everydayName : "\(everydayName): end phrases on \(notes[0])"
     }
 
     /// "B♭, E♭ and F". Joined by hand, not by the locale's list format:

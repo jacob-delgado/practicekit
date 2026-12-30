@@ -94,7 +94,8 @@ struct KeyDetail: View {
                 }
                 Button("Show Its Modes") { model.showView(.modes) }
             }
-            // Each with where it rests, as a mode of the key rests elsewhere.
+            // Each with where to end its phrases, as a mode of the key rests
+            // elsewhere.
             songList(
                 "Your songs that use \(shown.everydayName)’s notes", songs,
                 fits: key.boxThatFitsItsSongs

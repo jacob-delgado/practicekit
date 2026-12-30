@@ -24,11 +24,11 @@ struct KeySongListTests {
         #expect(box == said)
     }
 
-    /// A song in a key's notes on another home says where home is, as a
-    /// D Mixolydian song in G major's list rests on D, not G.
+    /// A song in a key's notes on another home says what its home asks,
+    /// as a D Mixolydian song in G major's list rests on D, not G.
     @Test(arguments: [
-        (Mode.mixolydian, 2, "D Mixolydian: home is D"),
-        (.aeolian, 4, "E minor: home is E"),
+        (Mode.mixolydian, 2, "D Mixolydian: end phrases on D"),
+        (.aeolian, 4, "E minor: end phrases on E"),
         (.ionian, 7, "G major"),
     ])
     func aSongInAKeysNotesSaysWhereItsHomeIs(mode: Mode, home: Int, said: String) {
