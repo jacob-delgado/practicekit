@@ -7,6 +7,13 @@ import Observation
 import PracticeVocabulary
 import Theory
 
+/// A person's change to the chords, once the journal kept it, now or by
+/// Try Again: what it replaced, which its Undo puts back as it was.
+@MainActor
+private final class KeptCorrection {
+    var replaced: ChordsReplaced?
+}
+
 /// The song's chords in time, as the player shows and edits them: a first
 /// draft found from the sound, corrected by the person, kept in the
 /// journal for everyone.
@@ -144,16 +151,20 @@ final class ChordLane {
         correct(undoneAs: "Add Chord") { $0.add(chord, at: time) }
     }
 
-    /// Corrects the chords with `change`, as ``correct(_:)`` does, and
-    /// offers Edit › Undo `name`, which takes out what it brought and puts
-    /// back what it took, keeping any change made since; offered while
-    /// undoing, it is the Redo. So Undo steps back through every
-    /// correction here to the draft Find Chords put there, which Undo
-    /// Find Chords then replaces.
-    private func correct(undoneAs name: String, _ change: (inout ChordTimeline) -> Void) {
-        guard let edit = correct(change), !edit.isEmpty else { return }
+    /// Corrects the chords with `change`, as ``correct(_:undoing:)``
+    /// does, and offers Edit › Undo `name`, which takes out what it
+    /// brought and puts back what it took, keeping any change made since;
+    /// offered while undoing, it is the Redo, and `undone` is what the
+    /// change it undoes replaced, once kept. So Undo steps back through
+    /// every correction here to the draft Find Chords put there, found
+    /// again, which Undo Find Chords then replaces.
+    private func correct(
+        undoneAs name: String, undoing undone: ChordsReplaced? = nil,
+        _ change: (inout ChordTimeline) -> Void
+    ) {
+        guard let (edit, kept) = correct(change, undoing: undone), !edit.isEmpty else { return }
         undo.offer(name) { [weak self] in
-            self?.correct(undoneAs: name) { $0.undo(edit) }
+            self?.correct(undoneAs: name, undoing: kept.replaced) { $0.undo(edit) }
         }
     }
 
@@ -231,15 +242,17 @@ final class ChordLane {
     }
 
     /// Corrects the chords with `change` and keeps them in the journal for
-    /// everyone; not until they are read, as keeping the few shown would
+    /// everyone, as the Undo of the change that replaced `undone` when
+    /// it is one; not until they are read, as keeping the few shown would
     /// remove the rest. What it changed, measured on the chords read
-    /// (`JournalRead.correct(_:)`); nil while unread.
-    private func correct(_ change: (inout ChordTimeline) -> Void) -> ChordTimeline.Edit? {
+    /// (`JournalRead.correct(_:)`), and how it is kept; nil while unread.
+    private func correct(
+        _ change: (inout ChordTimeline) -> Void, undoing undone: ChordsReplaced?
+    ) -> (ChordTimeline.Edit, KeptCorrection)? {
         if !chords.isRead { read() }
         do {
             let (corrected, edit) = try chords.correct(change)
-            keep(corrected)
-            return edit
+            return (edit, keep(corrected, undoing: undone))
         } catch {
             // Unread: the read that failed is said in the window's notice,
             // with Try Again, and nothing is kept over the journal's.
@@ -249,15 +262,28 @@ final class ChordLane {
 
     /// Keeps `timeline`, as the person corrected it, in the journal for
     /// everyone, counted as this lane's change once saved, now or by Try
-    /// Again; one that couldn't be saved is said in the window's notice,
-    /// with Try Again.
-    private func keep(_ timeline: ChordTimeline) {
+    /// Again: as the Undo of the change that replaced `undone`, if one,
+    /// read again once kept, so chords back as they were show as they
+    /// did, a draft as found. One that couldn't be saved is said in the
+    /// window's notice, with Try Again.
+    private func keep(
+        _ timeline: ChordTimeline, undoing undone: ChordsReplaced?
+    )
+        -> KeptCorrection
+    {
         let (journal, song) = (journal, song)
-        let kept = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
-            try journal.correctChords(timeline, of: song)
+        let kept = KeptCorrection()
+        let isSaved = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
+            if let undone {
+                kept.replaced = try journal.undoCorrection(undone, keeping: timeline, of: song)
+                self?.read()
+            } else {
+                kept.replaced = try journal.correctChords(timeline, of: song)
+            }
             self?.changesHere += 1
         }
-        if kept { problem = nil }
+        if isSaved { problem = nil }
+        return kept
     }
 
     private static func change(_ guess: ChordGuess) -> ChordTimeline.Change {
