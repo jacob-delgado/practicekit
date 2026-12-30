@@ -74,11 +74,10 @@ chmod +x "${workdir}/bin/gh"
 readonly log="${workdir}/gh.log"
 
 # Every job of an attempt of CI, as GitHub names them, each passed.
-readonly passing='{"total_count": 13, "jobs": [
+readonly passing='{"total_count": 12, "jobs": [
   {"id": 1, "name": "Scope", "status": "completed", "conclusion": "success"},
   {"id": 2, "name": "Secret scan", "status": "completed", "conclusion": "success"},
   {"id": 3, "name": "Commit messages", "status": "completed", "conclusion": "success"},
-  {"id": 4, "name": "Release SBOM / sbom", "status": "completed", "conclusion": "success"},
   {"id": 5, "name": "Lint, unit tests and coverage", "status": "completed", "conclusion": "success"},
   {"id": 6, "name": "Analyze (swift)", "status": "completed", "conclusion": "success"},
   {"id": 7, "name": "Thread Sanitizer", "status": "completed", "conclusion": "success"},

@@ -2,8 +2,8 @@ name: Release
 
 # Builds and publishes a release for a vX.Y.Z tag: the app in a disk image,
 # the same app zipped and signed for Sparkle's in-app updates, SHA256SUMS, an
-# SBOM and a build provenance attestation; then adds the update to the
-# appcast on GitHub Pages.
+# SBOM of what the app ships and a build provenance attestation; then adds
+# the update to the appcast on GitHub Pages.
 #
 # release-please.yml dispatches this after the maintainer merges a release
 # pull request and the gate passes; a tag pushed with GITHUB_TOKEN would not
@@ -46,8 +46,9 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
         run: bash scripts/release/verify-release-ref.sh
 
-  # The app, its disk image and its update zip. No secrets: the public key
-  # is a repository variable, and signing the update happens later.
+  # The app, its disk image, its update zip and its SBOM. No secrets: the
+  # public key is a repository variable, and signing the update happens
+  # later.
   build:
     needs: verify-ref
     runs-on: xcode-27
@@ -125,6 +126,21 @@ jobs:
           bash scripts/release/make-dmg.sh "${app}" "dist/PracticeKit-${version}.dmg" \
             "PracticeKit ${version}"
 
+      # What the app ships, with licenses, as SPDX: made from the NOTICE
+      # inside the app, which the gates above and CI hold to the sources
+      # and the app, the package pins, the frameworks' binaries and the
+      # disk image (scripts/release/make-sbom.sh), with macOS's own jq.
+      # just build-release makes one from every pull request's app.
+      - name: Make the SBOM
+        env:
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          bash scripts/release/make-sbom.sh build/Build/Products/Release/PracticeKit.app \
+            "${REPOSITORY}" "dist/PracticeKit-${version}.dmg" > "dist/PracticeKit-${version}-sbom.spdx.json"
+
       - name: Record digests
         id: digests
         working-directory: dist
@@ -141,20 +157,11 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # The software bill of materials, from the repository's dependency pins.
-  sbom:
-    needs: verify-ref
-    permissions:
-      contents: read
-    uses: ./.github/workflows/sbom.yml
-    with:
-      tag: ${{ github.ref_name }}
-
   # The one job that reads the update signing key or mints an attestation, in
   # the `release` environment, so it waits for the maintainer's approval.
   # Only Apple's tools and this repository's scripts run beside the key.
   sign-attest:
-    needs: [build, sbom]
+    needs: build
     runs-on: xcode-27
     timeout-minutes: 20
     environment: release
@@ -185,26 +192,19 @@ jobs:
           name: build
           path: build-artifacts
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: sbom
-          path: sbom-artifact
-
-      # Each producer's files held to the digests it recorded, by name.
+      # The build's files held to the digests it recorded, by name.
       - name: Verify the downloaded files
         env:
           BUILD_SUMS: ${{ needs.build.outputs.sums }}
-          SBOM_SUMS: ${{ needs.sbom.outputs.sums }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           version="${TAG#v}"
           bash scripts/release/verify-asset-digests.sh build-artifacts "${BUILD_SUMS}" \
-            "PracticeKit-${version}.dmg" "PracticeKit-${version}.zip"
-          bash scripts/release/verify-asset-digests.sh sbom-artifact "${SBOM_SUMS}" \
+            "PracticeKit-${version}.dmg" "PracticeKit-${version}.zip" \
             "PracticeKit-${version}-sbom.spdx.json"
           mkdir release-assets
-          mv build-artifacts/* sbom-artifact/* release-assets/
+          mv build-artifacts/* release-assets/
 
       - name: Sign the update for Sparkle
         id: signature

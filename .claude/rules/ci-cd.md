@@ -131,8 +131,9 @@ paths:
   release's jobs select the pinned Xcode with setup-macos's first step
   alone, and install no mise tool: `build`, which runs only `xcodebuild`
   and the repository's bash scripts (`Lint` does nothing in Release,
-  and the scheme's build pre-action needs only bash and git), so no
-  outside tool or cache feeds a release build; and `sign-attest`, which
+  and the scheme's build pre-action needs only bash and git; the SBOM
+  is made with macOS's own jq), so no outside tool or cache feeds a
+  release build or what it says it ships; and `sign-attest`, which
   holds the update signing key, so no mise tool runs beside it. Moving `.xcode-version` to a new major means moving the
   runner label with it. The unit job says its macOS (`sw_vers`) first,
   before checkout, and warns when it isn't 27.0.x, the image's OS today,
