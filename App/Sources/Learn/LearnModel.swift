@@ -46,7 +46,7 @@ final class LearnModel {
         }
     }
     /// The wait for the deck chosen to settle before its card plays.
-    @ObservationIgnored private var deckSettling: Task<Void, Never>?
+    @ObservationIgnored private(set) var deckSettling: Task<Void, Never>?
     /// How long a deck stays chosen before its card plays: the arrow keys
     /// step through the decks faster, and a card heard on the way past
     /// would play.

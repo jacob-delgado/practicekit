@@ -97,6 +97,9 @@ extension LearnModel {
     /// Ends the sound playing, in turn or at once, a drone too: the page
     /// left, or its card answered.
     func stopSounds() {
+        // A chosen deck's card, waiting for the choice to settle, would
+        // otherwise sound after the person has left the page.
+        deckSettling?.cancel()
         sounds.stop()
         tone.stop()
     }
