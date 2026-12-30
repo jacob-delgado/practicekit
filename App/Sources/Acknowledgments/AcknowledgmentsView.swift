@@ -89,19 +89,22 @@ extension AcknowledgmentsView {
     }
 }
 
-/// One component: what the NOTICE says of it, where its source is, and
-/// each of its licenses in full, every word selectable.
+/// One component: where its source is and its license, then what the
+/// NOTICE says of it and each of its licenses in full, in a text view the
+/// keys page through and Edit › Find… searches.
 private struct AcknowledgmentView: View {
     let component: Acknowledgment
+    @State private var findRequests = 0
 
     /// Wide enough for the 80 columns license texts and the NOTICE are
     /// wrapped to, in the body's fixed-width face (0.6 em a character at
-    /// 13 points), with the padding: narrower, each line wraps again.
+    /// 13 points), with the text view's margins and scroll bar:
+    /// narrower, each line wraps again.
     static let width: CGFloat = 680
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(component.title).paneTitleStyle()
                 if let source = component.source {
                     LabeledContent("Source") {
@@ -113,19 +116,25 @@ private struct AcknowledgmentView: View {
                 // As an SPDX expression, the form a license is named by
                 // where it is set down: plain words would be a guess.
                 LabeledContent("License", value: component.license)
-                // As the NOTICE and the licenses have them: wrapped, and
-                // some laid out, for a fixed-width face.
-                Text(component.about).font(.body.monospaced())
-                ForEach(Array(component.licenseTexts.enumerated()), id: \.offset) { _, license in
-                    Divider()
-                    Text(license).font(.body.monospaced())
-                }
             }
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
+            .padding([.horizontal, .top], 20)
+            .padding(.bottom, 12)
+            Divider()
+            LicenseTextView(
+                text: text, label: "\(component.name)'s notice and licenses",
+                findRequests: findRequests)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .focusedSceneValue(\.findInFront, FindInFront { findRequests += 1 })
         .id(component.id)
+    }
+
+    /// What the NOTICE says of it, then each license, as the NOTICE and
+    /// the licenses have them, two blank lines apart.
+    private var text: String {
+        ([component.about] + component.licenseTexts)
+            .map { $0.trimmingCharacters(in: .newlines) }
+            .joined(separator: "\n\n\n")
     }
 }
 
