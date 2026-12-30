@@ -910,6 +910,21 @@ the flow, and its doc comment lists what else it checks along the way.
   inspector had scrolled up under the window's toolbar was hittable, so
   XCTest clicked it there, and the toolbar took the click; 27.3 scrolls
   it back first (`ColdRunSetUpUITests`, 2026-12-29).
+- A `LazyVGrid`'s tiles join the accessibility tree only once they're
+  on screen: scroll the grid into sight before querying a tile
+  (`ModesUITests.chordTile`), or the query finds nothing.
+- A help tag shows only in the active app, and Apple's audit leaves the
+  app inactive: call `app.activate()` after an audit, before hovering.
+  On macOS 27.3 XCUI gives a `HelpTag` no label or value, so its words
+  are unit tested where the package builds them (`ModeGuide.rungHelp`,
+  `CardKey`), and a test checks that the hovered element's own tag
+  comes up by where it shows (`showsHelpTag(of:saying:within:)`, in
+  `Learn/LearnSteps.swift`): across the pointer, which `hover()` rests
+  on the element's middle, just under it, or just over it where the
+  screen's bottom edge has no room, as on CI's 1024-point display, where
+  AppKit also moves a tag left from a right edge. Where XCUI reads a
+  tag's words, the helper checks them too. Move it to `Waits.swift`
+  when a second feature needs it.
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - Match a text's words by `label == %@ OR value == %@`, as macOS gives
