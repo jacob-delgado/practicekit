@@ -274,7 +274,7 @@ final class PersonSwitchUITests: UITestCase {
         // Assert: Sam's report closed, never saved as Alex's
         waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
         XCTAssertTrue(note.disappears(within: 10))
-        XCTAssertFalse(app.sheets.radioButtons["30 Days"].exists)
+        XCTAssertFalse(app.sheets.radioButtons["Last 30 Days"].exists)
     }
 
     /// Removing the person practicing while their song plays leaves the
