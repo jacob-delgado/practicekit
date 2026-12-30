@@ -38,6 +38,10 @@ struct PedalAssignments: View {
             }
             Text("Press Assign…, then the pedal. A page turner's key works too; Escape cancels.")
                 .fixedSize(horizontal: false, vertical: true)
+            // A latching switch sends "down" one press and "up" the next,
+            // and only down is a press (`MIDIPresses`).
+            Text("Set a MIDI footswitch to momentary: a latching one works on every other press.")
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(ControlAction.allCases, id: \.self) { action in
                 // What the pedal is goes under the action, where a long one
                 // ("CC 64, channel 1") has the row's width, not the half a
