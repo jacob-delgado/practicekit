@@ -10,13 +10,6 @@ public struct SectionSuggestion: Equatable, Sendable {
     public let start: Double
     /// Where it ends, in seconds.
     public let end: Double
-
-    /// The part called `name`, from `start` to `end` seconds.
-    public init(name: String, start: Double, end: Double) {
-        self.name = name
-        self.start = start
-        self.end = end
-    }
 }
 
 /// Suggests a song's sections from its repeated parts (self-similarity, as
@@ -35,6 +28,10 @@ public enum SectionFinder {
     static let shortestSeconds = 8
     /// How alike two parts must sound, 0 to 1, to count as the same part.
     static let sameness: Float = 0.85
+    /// How late an edge is found after the change it marks, in seconds, at
+    /// most: found on a whole second, as each second's chord colors are
+    /// heard from its start, a change shows at or after it.
+    public static let edgeLateSeconds = 0.5
 
     /// The suggested sections of a song from its stems: `harmony` are the
     /// stems that carry the chords (the bass and the guitar), mixed here;
@@ -245,54 +242,5 @@ public enum SectionFinder {
             // numbered, since nothing says which one is.
             return lone.count == 1 ? "Bridge" : "Part \((lone.firstIndex(of: index) ?? 0) + 1)"
         }
-    }
-}
-
-extension SectionFinder {
-    /// `suggestions`, found on whole seconds, with each edge between the
-    /// first and last of `beats` moved to the nearest downbeat: the beats
-    /// in bars of `beatsPerBar`, each bar starting on the beat of its
-    /// group struck hardest on average by `strengths`, as a band hits the
-    /// one. The song's ends stay, as does an edge outside the beats, as
-    /// before the drums come in, and a part whose edges would meet. With
-    /// no beats, as where none were found, they're as found.
-    public static func snapped(
-        _ suggestions: [SectionSuggestion], toBarsOf beats: [Double], strengths: [Double],
-        beatsPerBar: Int
-    ) -> [SectionSuggestion] {
-        let downbeats = downbeats(of: beats, strengths: strengths, beatsPerBar: beatsPerBar)
-        guard let firstBeat = beats.first, let lastBeat = beats.last, !downbeats.isEmpty else {
-            return suggestions
-        }
-        func snap(_ edge: Double) -> Double {
-            guard edge > firstBeat, edge < lastBeat else { return edge }
-            return downbeats.min { abs($0 - edge) < abs($1 - edge) } ?? edge
-        }
-        return suggestions.indices.map { index in
-            let found = suggestions[index]
-            let start = index == suggestions.startIndex ? found.start : snap(found.start)
-            let end = index == suggestions.endIndex - 1 ? found.end : snap(found.end)
-            guard end > start else { return found }
-            return SectionSuggestion(name: found.name, start: start, end: end)
-        }
-    }
-
-    /// The beats of `beats` that start a bar of `beatsPerBar`: every
-    /// so many from the first of a bar's beats struck hardest on average
-    /// by `strengths`, the earliest on a tie. None without a bar's beats.
-    private static func downbeats(
-        of beats: [Double], strengths: [Double], beatsPerBar: Int
-    ) -> [Double] {
-        guard beatsPerBar > 0, beats.count >= beatsPerBar, strengths.count == beats.count else {
-            return []
-        }
-        let means = (0..<beatsPerBar).map { first in
-            let run = stride(from: first, to: strengths.count, by: beatsPerBar).map {
-                strengths[$0]
-            }
-            return run.reduce(0, +) / Double(run.count)
-        }
-        let first = means.indices.max { means[$0] < means[$1] } ?? 0
-        return stride(from: first, to: beats.count, by: beatsPerBar).map { beats[$0] }
     }
 }

@@ -160,29 +160,51 @@ final class SectionLane {
         }
     }
 
-    /// A song whose sections were never found gets suggested ones,
-    /// unconfirmed ("Chorus?", dashed) until the person confirms or edits
-    /// them, found once, as it first opens: a person who removed every one
-    /// keeps none. Their edges, found on whole seconds, are moved by
-    /// `snap`, onto the bars where the beats were found. One found that
-    /// the person has, or had and removed, keeps its identity and their
-    /// name, a bar of `leeway` either way
-    /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
-    func suggest(
-        from stems: [Stem: AudioSamples], leeway: Double,
-        snapping snap: @escaping @Sendable ([SectionSuggestion]) -> [SectionSuggestion]
-    ) async {
-        guard kept.isRead, !wereFound() else { return }
+    /// The sections found in `stems`, unconfirmed ("Chorus?", dashed
+    /// until the person confirms or edits them), for a song whose sections
+    /// were never found: found once, as it first opens, so a person who
+    /// removed every one keeps none. Nil for a song whose were.
+    func find(in stems: [Stem: AudioSamples]) async -> [SongSection]? {
+        guard kept.isRead, !wereFound() else { return nil }
         let suggestions = await Task.detached(priority: .utility) {
-            snap(
-                SectionFinder.suggest(
-                    harmony: [stems[.bass], stems[.other]].compactMap { $0 },
-                    layers: Stem.allCases.compactMap { stems[$0] }))
+            SectionFinder.suggest(
+                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
+                layers: Stem.allCases.compactMap { stems[$0] })
         }.value
-        let found = suggestions.map {
+        return suggestions.map {
             SongSection(name: $0.name, start: $0.start, end: $0.end, isConfirmed: false)
         }
-        keep { journal, song in try journal.keepFoundSections(found, of: song, leeway: leeway) }
+    }
+
+    /// Keeps `found` as the song's suggested sections, `songSeconds` long,
+    /// each edge, found on a whole second, moved onto the nearest of
+    /// `barStarts`, the bars the click counts
+    /// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``).
+    /// One the person has, or had and removed, keeps its identity and
+    /// their name, a bar of `leeway` either way
+    /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
+    func keep(
+        found: [SongSection], onBars barStarts: [Double], songSeconds: Double, leeway: Double
+    ) {
+        var snapped = SongSections(found)
+        snapped.snapSuggestions(
+            to: barStarts, songSeconds: songSeconds, edgesLateBy: SectionFinder.edgeLateSeconds)
+        keep { journal, song in
+            try journal.keepFoundSections(snapped.all, of: song, leeway: leeway)
+        }
+    }
+
+    /// Moves the suggestions' edges onto `barStarts`, the click's bars as
+    /// they are now, as when the person moves its accent: the person's
+    /// sections stay, and nothing is kept unless an edge moved.
+    func moveSuggestions(onto barStarts: [Double], songSeconds: Double, leeway: Double) {
+        guard kept.isRead else { return }
+        var moved = sections
+        moved.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: 0)
+        guard moved != sections else { return }
+        change(leeway: leeway) {
+            $0.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: 0)
+        }
     }
 
     /// Whether the song's sections were ever found, or that couldn't be

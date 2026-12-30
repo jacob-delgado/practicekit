@@ -295,6 +295,8 @@ final class PlayerModel {
             player?.beatsPerBar = bar.beats
             player?.accentOffset = bar.accentOffset
             keepBar()
+            sectionLane.moveSuggestions(
+                onto: barStarts, songSeconds: durationSeconds, leeway: barSeconds)
         }
     }
 
@@ -487,12 +489,14 @@ extension PlayerModel {
             phase = .ready(player)
             applyPitch()
             loadTakes()
+            // The sections are sought beside the beats, and kept once both
+            // are found, so a suggested section starts on the click's bar.
+            async let found = sectionLane.find(in: decoded.stems)
             await analyze(decoded.stems, into: player)
-            // After the beats, so a suggested section starts on a bar.
-            let (beats, strengths, beatsPerBar) = (beatTimes, beatStrengths, bar.beats)
-            await sectionLane.suggest(from: decoded.stems, leeway: barSeconds) {
-                SectionFinder.snapped(
-                    $0, toBarsOf: beats, strengths: strengths, beatsPerBar: beatsPerBar)
+            if let found = await found {
+                sectionLane.keep(
+                    found: found, onBars: barStarts, songSeconds: durationSeconds,
+                    leeway: barSeconds)
             }
         } catch PracticeRenderer.Failure.stemsDoNotMatch {
             // Each track read, but they differ in length or rate.
