@@ -38,6 +38,11 @@ struct JournalCalendar: View {
     private static let keys =
         "The arrow keys move a day or a week, Page Up and Page Down (fn-Up Arrow and fn-Down Arrow) a month, and Return opens the day."
 
+    /// The days' VoiceOver hint: a short phrase, starting with a verb, as
+    /// a hint is; the whole sentence is in the help tag.
+    private static let keysHint =
+        "Moves with the arrow keys; Page Up and Page Down change the month."
+
     var body: some View {
         VStack(spacing: 8) {
             HStack {
@@ -97,7 +102,7 @@ struct JournalCalendar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
-        .accessibilityHint(Self.keys)
+        .accessibilityHint(Self.keysHint)
         .help(Self.keys)
         // Reached by Tab with Keyboard navigation off too, as a list is.
         .focusable(interactions: .edit)
