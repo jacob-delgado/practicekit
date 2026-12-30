@@ -252,7 +252,7 @@ final class GoalsUITests: UITestCase {
         XCTAssertTrue(target.appears(within: 5))
         let why =
             "Song Parts has no tempo yet, so this goal is a share of full speed. "
-            + "Set its tempo in the player (Set Tempo…) to aim at a BPM."
+            + "To aim at a BPM, open it in the player, which finds its tempo or lets you set one."
         XCTAssertTrue(app.popovers.staticTexts[why].exists)
         try app.auditAccessibility()
 

@@ -67,7 +67,7 @@ struct GoalEntry: View {
         if let choice = model.newGoalFor, choice.tempoUnit == .percentOfFullSpeed {
             let song = choice.songName ?? "This song"
             Text(
-                "\(song) has no tempo yet, so this goal is a share of full speed. Set its tempo in the player (Set Tempo…) to aim at a BPM."
+                "\(song) has no tempo yet, so this goal is a share of full speed. To aim at a BPM, open it in the player, which finds its tempo or lets you set one."
             )
             // Primary: secondary gray measured 3.95:1 here in light mode,
             // under the 4.5:1 text needs (App/CLAUDE.md).
