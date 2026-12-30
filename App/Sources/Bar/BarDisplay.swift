@@ -18,7 +18,9 @@ struct BarDisplay: View {
         let panel = HStack(spacing: 12) {
             lines
             Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken, help: tempo.help)
-            Figure(value: key, unit: "key", widestOf: keysLaidOut)
+            Figure(
+                value: key, unit: "key", spoken: key == Self.none ? "No key" : nil,
+                widestOf: keysLaidOut)
             if let session, session.step.countsReps {
                 count(session)
             }
@@ -189,9 +191,9 @@ struct BarDisplay: View {
         if let player, click.handOff.showsTheSongsClick || metronome.stepTempoBPM == nil {
             return songsTempo(of: player)
         }
-        guard click.isRunning || metronome.stepTempoBPM != nil else { return ("–", nil, nil) }
+        guard click.isRunning || metronome.stepTempoBPM != nil else { return Self.noTempo }
         if click.handOff.showsTheSongsClick, let song = click.player {
-            guard let bpm = song.clickTempoBPM else { return ("–", nil, nil) }
+            guard let bpm = song.clickTempoBPM else { return Self.noTempo }
             return ("\(bpm)", "Click at about \(bpm) BPM", nil)
         }
         let bpm = Int(metronome.settings.tempoBPM.rounded())
@@ -202,7 +204,7 @@ struct BarDisplay: View {
     /// as everywhere else it shows, said and in the help tag, as the
     /// figure has no room for the word.
     private func songsTempo(of player: PlayerModel) -> SaidFigure {
-        guard let bpm = player.playingTempoBPM else { return ("–", nil, nil) }
+        guard let bpm = player.playingTempoBPM else { return Self.noTempo }
         let certainty = player.tempoCertainty
         let help =
             certainty == .estimated
@@ -213,8 +215,13 @@ struct BarDisplay: View {
     /// A figure's value, what VoiceOver hears for it, and its help tag.
     private typealias SaidFigure = (value: String, spoken: String?, help: String?)
 
+    /// No tempo: a dash, said in words rather than as a dash and "BPM".
+    private static let noTempo: SaidFigure = (none, "No tempo", nil)
+    /// What a figure shows with nothing to show.
+    private static let none = "–"
+
     private var key: String {
-        guard let player else { return "–" }
+        guard let player else { return Self.none }
         return player.heardKey.short
     }
 
