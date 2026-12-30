@@ -1,0 +1,142 @@
+import XCTest
+
+/// The section strip: a part marked inside another, or across where two
+/// meet, sits whole on a row beneath it, named and clickable, however the
+/// suggestions came. `NestedSectionsTests` pins the rows and which plays;
+/// these, that the strip draws and plays them so.
+final class SectionStripUITests: UITestCase {
+    /// A library of the 64-second Song Long, whose drums, quiet then loud
+    /// every 16 seconds, give parts to suggest.
+    @MainActor
+    private func launch() -> XCUIApplication {
+        FixtureLibrary(songs: ["Song Long"]).launch()
+    }
+
+    /// A section saved before the suggestions come, inside the first of
+    /// them, has a row of its own beneath them once they do: whole and
+    /// clickable, never drawn under one (which once made LoopUITests'
+    /// `testALoopSavedAsASectionAppearsAboveTheWaveform` flake).
+    @MainActor
+    func testASectionSavedBeforeTheSuggestionsStaysClickable() throws {
+        // Arrange: the opening second looped and saved as Bridge at once
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(LoopUITests.clockMoved(in: app))
+        app.typeKey("]", modifierFlags: [])
+        LoopUITests.saveLoop(as: "Bridge", in: app)
+        let bridge = LoopUITests.band(named: "Bridge", in: app)
+        XCTAssertTrue(bridge.appears(within: 5))
+
+        // Act: the suggestions come
+        let suggestions = Self.suggestions(besides: "Bridge", in: app)
+        XCTAssertTrue(suggestions.firstMatch.appears(within: 30))
+
+        // Assert: Bridge drawn under none
+        XCTAssertTrue(
+            eventually(within: 5, for: "Bridge clear of every suggestion") {
+                suggestions.allElementsBoundByIndex.allSatisfy {
+                    !$0.frame.intersects(bridge.frame)
+                }
+            })
+
+        // Act: paused, the loop cleared, the last suggestion clicked, then
+        // Bridge
+        app.buttons["Pause"].click()
+        app.buttons["Clear Loop"].click()
+        let last = try XCTUnwrap(suggestions.allElementsBoundByIndex.last)
+        last.click()
+        XCTAssertTrue(
+            LoopUITests.clock(at: Self.secondsOf(last), in: app).appears(within: 5),
+            "at the last one")
+        bridge.click()
+
+        // Assert: Bridge's, from its start
+        XCTAssertTrue(app.groups["Section"].staticTexts["Bridge"].appears(within: 5))
+        XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(bridge), in: app).exists)
+        try app.auditAccessibility()
+    }
+
+    /// A part marked inside a suggestion, as a chorus's hard bar is, sits
+    /// whole on a row beneath it, and a click on either plays it from its
+    /// start: the suggestion where it shows, not from the part.
+    @MainActor
+    func testAPartSavedInsideASuggestionSitsBeneathIt() throws {
+        // Arrange: the suggestions in, then a loop a second or more long
+        // from a moment in saved as Hard bar
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(Self.suggestions(besides: "Hard bar", in: app).firstMatch.appears(within: 30))
+        app.buttons["Play"].click()
+        XCTAssertTrue(LoopUITests.clockMoved(in: app))
+        app.typeKey("[", modifierFlags: [])
+        let marked = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
+        ).firstMatch
+        XCTAssertTrue(marked.appears(within: 5))
+        let markedAt = try XCTUnwrap(LoopUITests.loopTimes(of: marked).first)
+        XCTAssertTrue(LoopUITests.clock(at: Int(markedAt) + 2...63, in: app).appears(within: 15))
+        app.typeKey("]", modifierFlags: [])
+
+        // Act
+        LoopUITests.saveLoop(as: "Hard bar", in: app)
+
+        // Assert: beneath the suggestion it lies in, clear of it
+        let hardBar = LoopUITests.band(named: "Hard bar", in: app)
+        XCTAssertTrue(hardBar.appears(within: 5))
+        let around = try XCTUnwrap(
+            hardBar.label.firstMatch(of: #/, in (.+), suggested, /#)?.output.1, hardBar.label)
+        let suggestion = try XCTUnwrap(
+            Self.suggestions(besides: "Hard bar", in: app).allElementsBoundByIndex.first {
+                $0.label.hasPrefix("\(around), ") && $0.frame.minX <= hardBar.frame.minX
+                    && hardBar.frame.minX < $0.frame.maxX
+            })
+        XCTAssertTrue(
+            eventually(within: 5, for: "Hard bar a row beneath \(around)") {
+                hardBar.frame.minY >= suggestion.frame.maxY
+            })
+
+        // Act: paused, the loop cleared, Hard bar clicked
+        app.buttons["Pause"].click()
+        app.buttons["Clear Loop"].click()
+        hardBar.click()
+
+        // Assert
+        XCTAssertTrue(app.groups["Section"].staticTexts["Hard bar"].appears(within: 5))
+        XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(hardBar), in: app).appears(within: 5))
+
+        // Act: the suggestion clicked where it shows
+        suggestion.click()
+
+        // Assert: it plays, from its own start
+        XCTAssertTrue(app.groups["Section"].staticTexts["\(around)?"].appears(within: 5))
+        XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(suggestion), in: app).appears(within: 5))
+        try app.auditAccessibility()
+    }
+}
+
+extension SectionStripUITests {
+    /// The bands of the sections the app suggests, but the one named
+    /// `saved`, which reads as lying in one ("Bridge, in Verse,
+    /// suggested").
+    @MainActor
+    private static func suggestions(
+        besides saved: String, in app: XCUIApplication
+    )
+        -> XCUIElementQuery
+    {
+        app.buttons.matching(
+            NSPredicate(
+                format: "label CONTAINS ', suggested, ' AND NOT label BEGINSWITH %@", "\(saved), "))
+    }
+
+    /// The second a section's band says it starts at ("Verse, suggested,
+    /// 0:16 to 0:32"), as the play clock shows it.
+    @MainActor
+    private static func secondsOf(_ band: XCUIElement) -> ClosedRange<Int> {
+        let start = Int(LoopUITests.loopTimes(of: band).first ?? -1)
+        return start...start
+    }
+}
