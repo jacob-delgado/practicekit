@@ -220,18 +220,49 @@ struct LeftOffTempo: View {
 struct LoopPart: View {
     let player: PlayerModel
     let part: SongFocus.Part
-    var bpm: Int?
+    let bpm: Int?
     let forgetPlayed: (PlayerModel) -> Void
+    /// The button's title, without its tempo: "Loop the Verse".
+    private let title: String
+    /// What it loops, said in a sentence: "the Verse".
+    private let said: String
+
+    /// Loops `part`, named: "Loop the Verse".
+    init(
+        player: PlayerModel, part: SongFocus.Part, bpm: Int? = nil,
+        forgetPlayed: @escaping (PlayerModel) -> Void
+    ) {
+        self.player = player
+        self.part = part
+        self.bpm = bpm
+        self.forgetPlayed = forgetPlayed
+        title = "Loop the \(part.name)"
+        said = "the \(part.name)"
+    }
+
+    /// Loops the first stretch of a part's way back out, as the way out
+    /// names it: "Loop All of Chorus".
+    init(
+        player: PlayerModel, wayOut: SongSections.WayOutLoop, bpm: Int?,
+        forgetPlayed: @escaping (PlayerModel) -> Void
+    ) {
+        self.player = player
+        part = wayOut.part
+        self.bpm = bpm
+        self.forgetPlayed = forgetPlayed
+        title = wayOut.title
+        said = wayOut.said
+    }
 
     var body: some View {
         if !Self.isLooping(player, part: part) || (bpm != nil && player.playingTempoBPM != bpm) {
-            Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
+            Button(title + (bpm.map { " at \($0) BPM" } ?? "")) {
                 player.loop(part)
                 if let bpm { player.play(atBPM: bpm) }
                 forgetPlayed(player)
             }
             .help(
-                "Loop the \(part.name) \(player.partLoop(over: part).comesInSaid) to a bar after it"
+                "Loop \(said) \(player.partLoop(over: part).comesInSaid) to a bar after it"
                     + (bpm.map { ", at \($0) BPM" } ?? ""))
         }
     }
@@ -421,6 +452,18 @@ extension PlayerModel {
     ) { $0.forgetPlayed() }
     .frame(width: 244, alignment: .leading)
     .padding()
+}
+
+#Preview("Loop a part's way out") {
+    let sections = SongSections([
+        SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false),
+        SongSection(id: .bridge, name: "Hard bar", start: 52, end: 56),
+    ])
+    if let wayOut = sections.firstWayOut(from: .bridge) {
+        LoopPart(player: PlayerModel.preview(), wayOut: wayOut, bpm: 80) { $0.forgetPlayed() }
+            .frame(width: 244, alignment: .leading)
+            .padding()
+    }
 }
 
 #Preview("Once more over a part") {

@@ -84,10 +84,8 @@ extension SongSections {
     /// stops before `next`, the part played after, which the sentence
     /// names. Nil for a section of the form, and for one not among them.
     public func wayOut(from id: SectionID, before next: SectionID? = nil) -> String? {
-        let form = SongSections(all.filter { $0.id == id || !isSpan($0) })
-        guard let section = form.all.first(where: { $0.id == id }) else { return nil }
         let ways: [String]
-        switch form.setting(of: section) {
+        switch settingInTheForm(of: id) {
         case nil:
             return nil
         case .inside(let around):
@@ -102,6 +100,61 @@ extension SongSections {
             ]
         }
         return ways.isEmpty ? nil : ways.joined(separator: ", then ")
+    }
+
+    /// Where the section `id` lies among the song's form, leaving out the
+    /// spans saved over several (``isSpan(_:)``): nil for a section of the
+    /// form, and for one not among them.
+    private func settingInTheForm(of id: SectionID) -> Setting? {
+        let form = SongSections(all.filter { $0.id == id || !isSpan($0) })
+        return form.all.first { $0.id == id }.flatMap(form.setting(of:))
+    }
+}
+
+extension SongSections {
+    /// The first stretch of a part's way back out to the whole song
+    /// (``SongSections/wayOut(from:before:)``), for a button that loops it.
+    public struct WayOutLoop: Equatable, Sendable {
+        /// What it loops: the innermost section around the part, or the
+        /// one it lies across; across several, from the first's start to
+        /// the last's end, a stretch of none of the song's sections.
+        public let part: SongFocus.Part
+        /// Its button's title: "Loop All of Chorus", "Loop From Verse Into
+        /// Chorus".
+        public let title: String
+        /// What it loops, said in a sentence: "all of Chorus".
+        public let said: String
+
+        /// All of `section`.
+        init(allOf section: SongSection) {
+            part = SongFocus.Part(id: section.id, name: section.name, seconds: section.range)
+            title = "Loop All of \(section.name)"
+            said = "all of \(section.name)"
+        }
+
+        /// From the start of `first` to the end of `last`.
+        init(from first: SongSection, into last: SongSection) {
+            part = SongFocus.Part(
+                id: SectionID(), name: "\(first.name) into \(last.name)",
+                seconds: first.start...max(first.start, last.end))
+            title = "Loop From \(first.name) Into \(last.name)"
+            said = "from \(first.name) into \(last.name)"
+        }
+    }
+
+    /// The first stretch of the way back out from the section `id`, to
+    /// loop: what ``wayOut(from:before:)`` names first. Nil where it is.
+    public func firstWayOut(from id: SectionID) -> WayOutLoop? {
+        switch settingInTheForm(of: id) {
+        case nil:
+            return nil
+        case .inside(let around):
+            return around.first.map(WayOutLoop.init(allOf:))
+        case .across(let across):
+            guard let first = across.first, let last = across.last else { return nil }
+            return first.id == last.id
+                ? WayOutLoop(allOf: first) : WayOutLoop(from: first, into: last)
+        }
     }
 }
 
