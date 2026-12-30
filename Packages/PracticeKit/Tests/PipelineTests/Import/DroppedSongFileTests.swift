@@ -139,7 +139,8 @@ struct DroppedSongFileTests {
     }
 
     /// Asked again, a drop gives the songs it gave, never waiting for
-    /// reads it has given already.
+    /// reads it has given already: a wait that would never end, which
+    /// the limit ends, allowing for the whole target's run.
     @Test(.timeLimit(.minutes(5)))
     func askedAgainADropGivesTheSameSongs() async throws {
         // Arrange
@@ -158,7 +159,10 @@ struct DroppedSongFileTests {
     }
 
     /// A file lent only for the drop is gone moments after, before Import
-    /// reads it, so it is copied, named as it was.
+    /// reads it, so it is copied, named as it was: the app's own copy,
+    /// which goes only as the app quits. When the lent file goes is the
+    /// system's, so a lent file gone as its handler returns is the next
+    /// test's.
     @Test func aFileLentOnlyForTheDropIsCopiedForImportToRead() async throws {
         // Arrange
         let song = try Self.song()
@@ -166,15 +170,19 @@ struct DroppedSongFileTests {
         defer { try? DroppedSongFile.removeCopies() }
         let provider = NSItemProvider(contentsOf: song, contentType: .wav, openInPlace: false)
 
-        // Act: drop it, then wait out the file lent, which goes within
-        // moments
+        // Act: drop it
         let taken = await DroppedSongFile.reading([provider]).taken()
-        try await Task.sleep(for: .milliseconds(500))
 
-        // Assert
+        // Assert: copied, named as it was
         let dropped = try #require(taken.files.first)
         #expect(dropped.url.lastPathComponent == "Song One.wav")
         #expect(FileManager.default.contents(atPath: dropped.url.path) == Self.sound)
+
+        // Act: the app quits
+        try DroppedSongFile.removeCopies()
+
+        // Assert: the copy was the app's own
+        #expect(!FileManager.default.fileExists(atPath: dropped.url.path))
     }
 
     /// The lent file is copied while it is lent, however soon after it

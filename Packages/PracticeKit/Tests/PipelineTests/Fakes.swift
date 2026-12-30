@@ -427,6 +427,14 @@ final class Event: Sendable {
         }
     }
 
+    /// Waits until it happens, however long, as a double held until the
+    /// test lets it go does; throws `CancellationError` once the wait is
+    /// cancelled, as a sleep does.
+    func waitUntilItHappens() async throws {
+        await wait()
+        try Task.checkCancellation()
+    }
+
     /// Waits until it happens, or the wait is cancelled.
     private func wait() async {
         let id = UUID()

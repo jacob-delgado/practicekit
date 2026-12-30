@@ -78,14 +78,14 @@ final class ModelTransport: DownloadTransport {
         case .failure:
             throw URLError(.notConnectedToInternet)
         case .holdUntilCancelled:
-            try await Task.sleep(for: .seconds(3_600))
+            try await Event().waitUntilItHappens()
         case .halfThenHold:
             let half = TestModel.bytes.count / 2
             if offset < half {
                 try TestModel.bytes.prefix(half).dropFirst(Int(offset)).write(to: destination)
                 progress(Int64(half) - offset)
             }
-            try await Task.sleep(for: .seconds(3_600))
+            try await Event().waitUntilItHappens()
         }
     }
 }
@@ -122,7 +122,7 @@ final class SeparatorLoads: Sendable {
 /// throws, as the real one does.
 final class HeldSeparatorLoads: Sendable {
     private let count = Mutex(0)
-    private let goneAhead = Mutex(false)
+    private let goneAhead = Event()
     private let started = AsyncStream<Void>.makeStream()
     private let failure: (any Error)?
 
@@ -140,7 +140,7 @@ final class HeldSeparatorLoads: Sendable {
 
     /// Lets every load, held or to come, finish.
     func letGo() {
-        goneAhead.withLock { $0 = true }
+        goneAhead.happen()
     }
 
     /// Loads the model at `folder`, once let go: a ``FakeSeparator``.
@@ -148,9 +148,7 @@ final class HeldSeparatorLoads: Sendable {
     func load(_ folder: URL) async throws -> any StemSeparating {
         count.withLock { $0 += 1 }
         started.continuation.yield()
-        while !goneAhead.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await goneAhead.waitUntilItHappens()
         if let failure { throw failure }
         return FakeSeparator()
     }
@@ -160,7 +158,7 @@ final class HeldSeparatorLoads: Sendable {
 /// the separations begun and the most running at once.
 final class OverlapCountingSeparator: StemSeparating {
     private let counts = Mutex((begun: 0, running: 0, most: 0))
-    private let goneAhead = Mutex(false)
+    private let goneAhead = Event()
     private let started = AsyncStream<Void>.makeStream()
 
     /// The most separations that ran at once.
@@ -176,7 +174,7 @@ final class OverlapCountingSeparator: StemSeparating {
 
     /// Lets every separation, held or to come, finish.
     func letGo() {
-        goneAhead.withLock { $0 = true }
+        goneAhead.happen()
     }
 
     func separate(
@@ -189,9 +187,7 @@ final class OverlapCountingSeparator: StemSeparating {
         }
         defer { counts.withLock { $0.running -= 1 } }
         started.continuation.yield()
-        while !goneAhead.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        try await goneAhead.waitUntilItHappens()
         return try await FakeSeparator().separate(audio, progress: progress)
     }
 }

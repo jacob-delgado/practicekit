@@ -7,6 +7,11 @@ import Testing
 /// The import runner and the separation model: songs wait for it, the
 /// download is asked for, and a model that won't load is deleted if
 /// damaged.
+///
+/// Its tests wait on doubles held open and on observed states (`until`),
+/// a wait that never ends if what it waits for never comes: the limit
+/// ends it, allowing for the whole target's run, as every test of the
+/// target starts at once (`Packages/PracticeKit/CLAUDE.md`, *Tests*).
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct ImportRunnerModelTests {
@@ -293,10 +298,11 @@ struct ImportRunnerModelTests {
         first.add([try workspace.writeSong(named: "First.wav")])
         await separator.untilStarted()
 
-        // Act: another window's song reaches separating
+        // Act: another window's song reaches separating, where it waits
+        // its turn, and the first's separation ends
         second.add([try workspace.writeSong(named: "Second.wav")])
         await until { second.queue.items.first?.status.progress?.stage == .separating(0) }
-        try await Task.sleep(for: .milliseconds(200))
+        await until { second.waitsForAnotherImport }
         separator.letGo()
         await first.start()?.value
         await second.start()?.value
