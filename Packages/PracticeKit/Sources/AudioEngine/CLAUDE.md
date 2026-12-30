@@ -90,8 +90,9 @@ applies.
   manual rendering mode. A source's block runs on the thread that calls
   `renderOffline`, and the players are main-actor types, so in most
   tests that is the main actor, where the check passes. The song's runs
-  on a thread of its own in `RenderThreadTests`, which a block of the
-  main actor's would abort.
+  on a thread of its own in `RenderThreadTests`, and the tone's in
+  `ToneRenderThreadTests`, which a block of the main actor's would
+  abort.
 - **A device change is heard off the main actor and acted on there.**
   As the sound devices change under an engine (an audio interface
   plugged in or out), it stops itself and posts
@@ -574,7 +575,8 @@ recorded, never listed, played, changed or sent for anyone else.
   (`ThreadCrossingTests`), as the input and render threads cross them, and
   the song renders on a thread of the test's own, through the engine the
   test gave its player, while the main actor changes it
-  (`RenderThreadTests`). Nightly CI runs this module's tests under Thread
+  (`RenderThreadTests`), as the reference tone does while the main actor
+  plays and stops its sounds (`ToneRenderThreadTests`). Nightly CI runs this module's tests under Thread
   Sanitizer (`just test-tsan`, `.claude/rules/ci-cd.md`), which reports a
   read on one thread of what another writes unordered, and knows
   Synchronization's atomics and `Mutex`. It sees only code built with it:
@@ -608,7 +610,7 @@ other modules:
 | Loop marking (`[` and `]`), and the part a loop was set for | `LoopMarker` | `LoopMarkerTests` |
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
-| A reference tone's voice on the render thread: silent, ringing, or dying away under the next sound or a stop | `ToneVoices.Voice` | `ReferenceToneTests` |
+| A reference tone's voice on the render thread: silent, ringing, or dying away under the next sound or a stop | `ToneVoices.Voice` | `ReferenceToneTests`, `ToneRenderThreadTests` |
 | The looper in the rig, and the rig's stops it has seen; stopped out of it, its layers kept until Clear | `LooperEngagement` | `LooperEngagementTests` |
 | The metronome clicking or counting in, a lead-in by the settings it began with | `ClickState` (Metronome) | `ClickStateTests` |
 | Whose the metronome's click is: the person's or a step's, lent to a sound or not | `MetronomeOwner` (Metronome) | `MetronomeOwnerTests` |
