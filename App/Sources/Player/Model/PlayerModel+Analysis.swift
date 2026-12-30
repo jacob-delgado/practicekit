@@ -162,11 +162,12 @@ extension PlayerModel {
         }
     }
 
-    /// Keeps the tempo of the beats found as the song's, found, where
-    /// import found none: the song's tempo row, the bar and an export's
-    /// names then read one tempo, an estimate until a person confirms one.
+    /// Keeps the tempo of the beats found as the song's, found, where it
+    /// has no tempo at all, neither found nor given: the song's tempo row,
+    /// the bar and an export's names then read one tempo, an estimate
+    /// until a person confirms one.
     private func keep(foundTempo bpm: Double) {
-        guard song.tempo.foundBPM == nil else { return }
+        guard song.tempo.bpm == nil else { return }
         song = song.setting(\.tempo.foundBPM, to: bpm)
         let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s tempo")) {

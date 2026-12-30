@@ -34,14 +34,15 @@ extension Journal {
     }
 
     /// Keeps `bpm`, the tempo of the beats found in `song`'s drums as it
-    /// opens, as the tempo found in it, where import found none, so the
-    /// song has one tempo everywhere: an estimate until a person confirms
-    /// one. A tempo import found stays. Throws ``Failure/songUnknown`` for
-    /// a song not ready.
+    /// opens, as the tempo found in it, where it has no tempo at all, so
+    /// the song has one tempo everywhere: an estimate until a person
+    /// confirms one. A tempo import found stays, and so does one a person
+    /// gave a song with none found, which Song Tempo's choices are worked
+    /// out from. Throws ``Failure/songUnknown`` for a song not ready.
     public func keepFoundTempo(_ bpm: Double, ofSong song: SongID) throws {
         try write {
             let record = try record(of: song)
-            guard record.foundTempoBPM == nil else { return }
+            guard record.foundTempoBPM == nil, record.confirmedTempoBPM == nil else { return }
             record.foundTempoBPM = bpm
         }
     }
