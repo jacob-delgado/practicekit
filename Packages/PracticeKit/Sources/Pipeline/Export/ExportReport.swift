@@ -67,7 +67,7 @@ public struct ExportReport: Equatable, Sendable {
         case .fileUnreadable:
             notes.append(
                 "\(song)'s mixes don't have its artwork, as its artwork couldn't be read from "
-                    + "your library's disk.")
+                    + "your library's disk. Check that the disk is connected, then export again.")
         }
     }
 

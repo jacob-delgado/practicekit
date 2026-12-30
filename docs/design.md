@@ -4070,9 +4070,10 @@ suggestion the user takes is recorded.
   "No mixes were made.", never that every mix was there,
   naming the song, as the window may show another once the sheet
   closes; a cover whose file the disk wouldn't give, which
-  may be a picture, is said apart, with no advice ("Harbor Road's mixes
-  don't have its artwork, as its artwork couldn't be read from your
-  library's disk."); artwork chosen as the export runs that isn't a
+  may be a picture, is said apart, without the advice to choose artwork
+  ("Harbor Road's mixes don't have its artwork, as its artwork couldn't
+  be read from your library's disk. Check that the disk is connected,
+  then export again."); artwork chosen as the export runs that isn't a
   picture is said so too, the mixes keeping the artwork they were made
   with, and a mix made then that couldn't take artwork chosen meanwhile
   is dated as the artwork, so the next export gives it;

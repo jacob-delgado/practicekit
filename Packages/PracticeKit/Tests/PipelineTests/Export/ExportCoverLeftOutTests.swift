@@ -200,7 +200,8 @@ struct ExportCoverLeftOutTests {
                     + "sidebar, then Song › Choose Artwork…; the next export puts it on these "
                     + "mixes.",
                 "Morning Light's mixes don't have its artwork, as its artwork couldn't be "
-                    + "read from your library's disk.",
+                    + "read from your library's disk. Check that the disk is connected, then "
+                    + "export again.",
             ])
         #expect(!runner.run.offersExportAgain)
     }
@@ -236,6 +237,30 @@ struct ExportCoverLeftOutTests {
                     + "on the \(mixes.count) mixes made before it. To change it, choose Morning "
                     + "Tone in the sidebar, then Song › Choose Artwork…; the next export gives "
                     + "them the artwork."))
+    }
+
+    /// A new cover its disk won't give can't go on the mixes made before
+    /// it either: the sheet never promises it, and says why, with what to
+    /// do, as the disk may only be disconnected.
+    @Test func aNewCoverThatCantBeReadIsPromisedToNoMix() async throws {
+        // Arrange: every mix made an hour before a new cover, unreadable
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, mixes) = try await ExportRetagTests.newArtwork(after: .aac, in: workspace)
+        let cover = try #require(song.coverArt?.url)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0], ofItemAtPath: cover.path(percentEncoded: false))
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), options: Fixture.options(.aac))
+
+        // Assert
+        #expect(plan.filesGivenArtwork == 0)
+        #expect(
+            plan.sentence.hasSuffix(
+                "Morning Tone's new artwork couldn't be read from your library's disk, so it "
+                    + "can't go on the \(mixes.count) mixes made before it. Check that your "
+                    + "library's disk is connected, then export again."))
     }
 
     /// Exported all the same, with another song, those mixes are said to
