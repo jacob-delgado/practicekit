@@ -9,6 +9,8 @@ struct CoverArtView: View {
     let cover: CoverArtFile?
     let fallbackSymbol: String
     let size: CGFloat
+    /// How the symbol is drawn where there's no artwork to show.
+    var fallback: Fallback = .onATile
     @Environment(\.displayScale) private var displayScale
     @State private var image: CGImage?
 
@@ -17,7 +19,10 @@ struct CoverArtView: View {
             if let image {
                 Image(decorative: image, scale: displayScale).resizable().scaledToFill()
             } else {
-                fallback
+                switch fallback {
+                case .onATile: tile
+                case .alone: Image(systemName: fallbackSymbol)
+                }
             }
         }
         .frame(width: size, height: size)
@@ -26,8 +31,19 @@ struct CoverArtView: View {
         .task(id: Drawn(cover: cover, pixels: pixels)) { image = await thumbnail() }
     }
 
+    /// How a song with no artwork, or artwork that can't be read, is
+    /// drawn.
+    enum Fallback {
+        /// The symbol on a gray square, the artwork's shape and size.
+        case onATile
+        /// The symbol alone, in the style of what holds it: a sidebar
+        /// row's icon, which the system tints with the accent, and draws
+        /// white on the selection.
+        case alone
+    }
+
     /// The symbol on a gray square, the artwork's shape and size.
-    private var fallback: some View {
+    private var tile: some View {
         Rectangle()
             .fill(.quaternary)
             .overlay {

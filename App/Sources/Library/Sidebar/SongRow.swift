@@ -1,4 +1,5 @@
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// A song's row in the sidebar. A song that can't play says so: its icon
@@ -35,9 +36,14 @@ struct SongRow: View {
             #endif
         } icon: {
             // The crossed-out note at the sidebar's own symbol size, not
-            // shrunk into a cover's square.
+            // shrunk into a cover's square; with no artwork, the note
+            // alone, drawn as the system draws its rows' icons: on a gray
+            // tile it fell under a graphic's 3:1 on the light sidebar,
+            // 1.9:1, and on every selection, 1.1 to 1.3:1 (2026-12-30).
             if song.isPlayable {
-                CoverArtView(cover: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                CoverArtView(
+                    cover: song.coverArt, fallbackSymbol: "music.note", size: 18,
+                    fallback: .alone)
             } else {
                 Image(systemName: "music.note.slash").frame(width: 18)
             }
@@ -69,4 +75,32 @@ struct SongRow: View {
     .listStyle(.sidebar)
     // The sidebar's width at the window's first size.
     .frame(width: 240, height: 220)
+}
+
+/// The preview songs as the sidebar lists them, the first chosen, so a
+/// row on the selection shows: its note white, as the system draws a
+/// chosen row's icon. The sidebar takes its icons' tint and its
+/// selection from the Mac's accent, not `.tint`, so a UI run in the
+/// yellow or graphite accent shows them (App/CLAUDE.md, *Writing one*).
+private struct ChosenSongInTheSidebar: View {
+    @State private var chosen = PreviewLibrary.songs.first?.id
+
+    var body: some View {
+        List(selection: $chosen) {
+            Section("Songs") {
+                ForEach(PreviewLibrary.songs) { song in
+                    // In a stack of its own, the tag on it (App/CLAUDE.md,
+                    // Previews): a row of this file crashes the preview's
+                    // list otherwise.
+                    HStack { SongRow(song: song) }.tag(song.id)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .frame(width: 240, height: 220)
+    }
+}
+
+#Preview("A song chosen, no artwork") {
+    ChosenSongInTheSidebar()
 }
