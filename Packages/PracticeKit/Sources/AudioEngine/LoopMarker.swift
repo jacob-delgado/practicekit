@@ -104,6 +104,14 @@ public enum LoopMarker: Equatable, Sendable {
         }
     }
 
+    /// Whether it is the loop set over the part `part` and not changed
+    /// since: a step's set-up asks this rather than compare seconds, as
+    /// the part's bar before and after may be measured again once its
+    /// beats are found.
+    public func loops(part: SectionID) -> Bool {
+        if case .loopingPart(_, let looped) = self { looped == part } else { false }
+    }
+
     /// A loop's two edges.
     public enum Edge: Sendable {
         case start, end

@@ -25,8 +25,7 @@ struct FullSpeedGuitarOff: View {
     static let guitarOff = "The song's guitar is off. " + Stem.noGuitarSaid
 
     var body: some View {
-        let loop = part.map { LoopPart.loop(of: $0, on: player) }
-        let isLooped = loop.map { LoopPart.isLooping(player, over: $0) } ?? true
+        let isLooped = part.map { LoopPart.isLooping(player, part: $0) } ?? true
         if !player.isSetUpForTheTest || !isLooped {
             Button(title ?? part.map { "Set Up the \($0.name)" } ?? "Set Full Speed, Guitar Off") {
                 setUp(player, part)
@@ -225,8 +224,7 @@ struct LoopPart: View {
     let forgetPlayed: (PlayerModel) -> Void
 
     var body: some View {
-        let loop = Self.loop(of: part, on: player)
-        if !Self.isLooping(player, over: loop) || (bpm != nil && player.playingTempoBPM != bpm) {
+        if !Self.isLooping(player, part: part) || (bpm != nil && player.playingTempoBPM != bpm) {
             Button("Loop the \(part.name)" + (bpm.map { " at \($0) BPM" } ?? "")) {
                 player.loop(part)
                 if let bpm { player.play(atBPM: bpm) }
@@ -238,15 +236,18 @@ struct LoopPart: View {
         }
     }
 
-    /// The loop over `part` on `player` (``PartLoop``).
-    static func loop(of part: SongFocus.Part, on player: PlayerModel) -> ClosedRange<Double> {
-        player.partLoop(over: part).seconds
-    }
-
-    /// Whether `player` loops `range`, give or take what setting it
-    /// rounds; with no range, whether it loops nothing.
-    static func isLooping(_ player: PlayerModel, over range: ClosedRange<Double>?) -> Bool {
-        guard let loop = player.loop, let range else { return player.loop == nil && range == nil }
+    /// Whether `player` loops `part`, as looping it set, unchanged since:
+    /// by the part's identity (``LoopMarker/loops(part:)``), as the bars
+    /// around it are measured again once the song's beats are found; for
+    /// a part the song's sections don't hold, by the seconds its loop
+    /// spans, give or take what setting it rounds. With no part, whether
+    /// it loops nothing.
+    static func isLooping(_ player: PlayerModel, part: SongFocus.Part?) -> Bool {
+        guard let part else { return player.loop == nil }
+        if player.loopMarker.loops(part: part.id) { return true }
+        guard !player.sections.all.contains(where: { $0.id == part.id }), let loop = player.loop
+        else { return false }
+        let range = player.partLoop(over: part).seconds
         return abs(loop.lowerBound - range.lowerBound) < 0.01
             && abs(loop.upperBound - range.upperBound) < 0.01
     }
@@ -271,9 +272,8 @@ struct SetUpOnceMore: View {
     private var guitarOff: Bool { kind == .review }
 
     var body: some View {
-        let loop = part.map { LoopPart.loop(of: $0, on: player) }
         let isSet =
-            LoopPart.isLooping(player, over: loop)
+            LoopPart.isLooping(player, part: part)
             && (bpm == nil || player.playingTempoBPM == bpm)
             && (!guitarOff || player.guitarIsLeftOutAlone)
         if !isSet {

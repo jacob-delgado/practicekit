@@ -151,6 +151,9 @@ struct LoopMarkerTests {
     }
 
     /// The verse, the chorus and the bridge, the chorus 40 to 60 seconds.
+    /// A bar at 92 BPM in 4, in seconds: the leeway the player gives a
+    /// loop past a section's edges.
+    private static let bar = 2.6
     private static let chorus = SongSection(name: "Chorus", start: 40, end: 60)
     private static let sections = SongSections([
         SongSection(name: "Verse", start: 10, end: 40), chorus,
@@ -251,20 +254,50 @@ struct LoopMarkerTests {
         #expect(marker.sectionLooped(in: sections, leeway: 2)?.name == part)
     }
 
-    /// Any other change of a part's loop makes it the person's own: the
-    /// section under the playhead is the one playing again. Measured with
-    /// no bar of leeway, so the loop changed spans no section and only
-    /// the part's own loop could name the chorus at 38.75 s.
-    @Test(arguments: LoopChange.allCases)
-    func anyOtherChangeOfAPartsLoopForgetsThePart(change: LoopChange) throws {
+    /// Any other change of a part's loop makes it the person's own, which
+    /// still plays the part while it holds it to within a bar each side,
+    /// as the player measures it.
+    @Test(arguments: LoopChange.allCases.filter { $0 != .clear })
+    func aPartsLoopChangedWithinABarOfThePartStillPlaysIt(change: LoopChange) throws {
         // Arrange
         var marker = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
 
         // Act
         try change.apply(to: &marker)
 
-        // Assert: 38.75 s is inside the loop after every change but Clear
-        #expect(marker.section(playingAt: 38.75, in: Self.sections, leeway: 0)?.name == "Verse")
+        // Assert: the person's own, over the chorus still
+        #expect(!marker.loops(part: Self.chorus.id))
+        #expect(
+            marker.section(playingAt: 38.75, in: Self.sections, leeway: Self.bar)?.name
+                == "Chorus")
+    }
+
+    @Test func aPartsLoopMovedMoreThanABarOffPlaysTheSectionUnderThePlayhead() {
+        // Arrange
+        var marker = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
+
+        // Act: its start moved into the verse, past a bar before the chorus
+        marker.set(30...62)
+
+        // Assert
+        #expect(
+            marker.section(playingAt: 35, in: Self.sections, leeway: Self.bar)?.name == "Verse")
+    }
+
+    @Test(arguments: LoopChange.allCases)
+    func aPartsLoopIsThePartsUntilThePersonChangesIt(change: LoopChange) throws {
+        // Arrange: the chorus's loop, its bars measured before its beats
+        // were found, a moment off the loop measured after
+        let partsLoop = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
+        var changed = partsLoop
+
+        // Act
+        try change.apply(to: &changed)
+
+        // Assert
+        #expect(partsLoop.loops(part: Self.chorus.id))
+        #expect(!changed.loops(part: Self.chorus.id))
+        #expect(!LoopMarker.looping(38...62).loops(part: Self.chorus.id))
     }
 
     /// The loop changes a person makes: [, ], a nudge of either edge, a
