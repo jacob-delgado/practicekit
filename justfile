@@ -127,11 +127,14 @@ test: unit-tests test-scripts test-testshape
 build-unit-tests: project
     {{ xcodebuild }} build-for-testing -quiet -testPlan Unit
 
+# A test process alive fifteen minutes is stuck (the slowest target took nine on CI): its
+# threads are sampled into tmp/hang-samples, which CI keeps, and it is ended, so the run
+# fails then, saying where, not at the job's limit with nothing said (2026-12-30).
 [private]
 unit-tests: build-unit-tests
     mkdir -p tmp
     rm -rf {{ unit_results }}
-    {{ xcodebuild }} test-without-building -quiet -testPlan Unit -resultBundlePath {{ unit_results }}
+    scripts/sample-hung-app.sh "$(xcode-select -p)/Platforms/MacOSX.platform/Developer/Library/Xcode/Agents/xctest" tmp/hang-samples 900 & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; {{ xcodebuild }} test-without-building -quiet -testPlan Unit -resultBundlePath {{ unit_results }}
 
 # TestShape's own tests, which no test plan holds (.claude/rules/build-tooling.md)
 test-testshape:

@@ -164,6 +164,15 @@ jobs:
           path: tmp/crash-reports
           if-no-files-found: ignore
           retention-days: 7
+      # Where a unit test process hung, sampled before just unit-tests
+      # ended it: its result bundle, cut short, never says.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: unit-test-hang-samples
+          path: tmp/hang-samples
+          if-no-files-found: ignore
+          retention-days: 7
 
   # CodeQL's Swift scan follows the lint and unit tests onto the runner
   # they free, so the UI suite's parts and that job take the five macOS
