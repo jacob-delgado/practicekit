@@ -98,32 +98,47 @@ public struct ChosenArtwork: Sendable {
     /// cover would otherwise race to the disk, and leave the one undone.
     @MainActor
     public final class Writes {
-        private let artwork: ChosenArtwork
+        /// One cover written: `song`'s put in, or taken away for nil.
+        public typealias Write =
+            @Sendable (_ song: SongID, _ cover: Data?) async -> Result<
+                Change, SongImporter.ArtworkFailure
+            >
+
+        private let write: Write
         private var last: Task<Result<Change, SongImporter.ArtworkFailure>, Never>?
 
-        /// Writes `artwork`'s covers in turn.
-        public init(_ artwork: ChosenArtwork) {
-            self.artwork = artwork
-        }
-
-        /// Puts `cover` in as the cover of `song`, or takes it away for
-        /// nil (``ChosenArtwork/replaceCover(of:with:)``), once every
-        /// write asked before is done, whether it worked or not.
-        public func replaceCover(
-            of song: SongID, with cover: Data?
-        ) -> Task<Result<Change, SongImporter.ArtworkFailure>, Never> {
-            let before = last
-            let artwork = artwork
-            let write = Task { () -> Result<Change, SongImporter.ArtworkFailure> in
-                _ = await before?.value
+        /// Writes `artwork`'s covers in turn
+        /// (``ChosenArtwork/replaceCover(of:with:)``).
+        public convenience init(_ artwork: ChosenArtwork) {
+            self.init { song, cover in
                 do throws(SongImporter.ArtworkFailure) {
                     return .success(try await artwork.replaceCover(of: song, with: cover))
                 } catch {
                     return .failure(error)
                 }
             }
-            last = write
-            return write
+        }
+
+        /// Writes covers in turn by `write`: a test's, to hold one write
+        /// and see the next wait for it.
+        public init(writingBy write: @escaping Write) {
+            self.write = write
+        }
+
+        /// Puts `cover` in as the cover of `song`, or takes it away for
+        /// nil, once every write asked before is done, whether it worked
+        /// or not.
+        public func replaceCover(
+            of song: SongID, with cover: Data?
+        ) -> Task<Result<Change, SongImporter.ArtworkFailure>, Never> {
+            let before = last
+            let write = write
+            let written = Task { () -> Result<Change, SongImporter.ArtworkFailure> in
+                _ = await before?.value
+                return await write(song, cover)
+            }
+            last = written
+            return written
         }
     }
 
