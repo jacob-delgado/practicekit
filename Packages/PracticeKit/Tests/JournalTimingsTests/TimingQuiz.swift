@@ -5,8 +5,9 @@ import Quiz
 
 /// The Quiz screen (App/Sources/Quiz/QuizModel.swift) and the Journal
 /// page's quiz days (App/Sources/Journal/JournalModel.swift), as
-/// `QuizRecords` reads them: the open over a row a quiz day and the
-/// standings of the last 30 days, with those days' answers; the planner
+/// `QuizRecords` reads them: the open over the last 30 days' scores,
+/// standings and answers, then the days before, a span of days a turn,
+/// for the streak; the planner
 /// over a row a question and the newest days' answers.
 extension TimingScreens {
     /// The quiz's screens timed, in the table's order, for `scene`'s
@@ -17,7 +18,7 @@ extension TimingScreens {
                 try $0.one { try $0.journalMonthsQuizzes() }
             },
             Screen(name: "The quiz's open", scene: scene) {
-                try $0.one { try $0.quizOpen() }
+                try await $0.quizOpenAndStreak()
             },
             Screen(name: "The quiz planner", scene: scene) {
                 try $0.one { try $0.quizPlanner() }
@@ -29,22 +30,36 @@ extension TimingScreens {
         ]
     }
 
-    /// The Quiz screen's open (`refresh()`'s `load`): the days' scores
-    /// and the last 30 days' standings and answers (`summarize`), the
-    /// standings before today, and whether today's quiz was taken, each
-    /// read as values from a throwaway context, so the writing context
-    /// holds none.
-    func quizOpen() throws {
+    /// The Quiz screen's open, then its streak: the open in one turn,
+    /// and the scores before the last 30 days, which the streak needs, a
+    /// span of days a turn after it.
+    func quizOpenAndStreak() async throws -> Turns {
+        try await turns { between in
+            let (first, sums) = try quizOpen()
+            await between()
+            let earlier = try await journal.quizScores(of: person, before: first, between: between)
+            _ = QuizScoring.streak(
+                Dictionary((earlier + sums.days).map { ($0.day, $0.right) }, uniquingKeysWith: max),
+                today: DayNumber(now, in: calendar))
+        }
+    }
+
+    /// The Quiz screen's open (`refresh()`'s `load`): the last 30 days'
+    /// scores, standings and answers (`summarize`), the standings before
+    /// today, and whether today's quiz was taken, each read as values
+    /// from a throwaway context, so the writing context holds none.
+    /// Returns the first of the 30 days, and the sums read.
+    @discardableResult
+    func quizOpen() throws -> (first: DayNumber, sums: QuizSums) {
         let today = calendar.startOfDay(for: now)
         let start = calendar.date(byAdding: .day, value: -29, to: today) ?? today
-        let sums = try journal.quizSums(of: person, from: DayNumber(start, in: calendar))
+        let first = DayNumber(start, in: calendar)
+        let sums = try journal.quizSums(of: person, from: first)
         let recent = try quizRecords(during: DateInterval(start: start, end: .distantFuture))
-        _ = QuizScoring.streak(
-            Dictionary(sums.days.map { ($0.day, $0.right) }, uniquingKeysWith: max),
-            today: DayNumber(today, in: calendar))
         _ = QuizScoring.days(from: recent)
         _ = try journal.quizStandings(of: person, endingBefore: DayNumber(today, in: calendar))
         _ = try journal.quizDay(for: person, on: now, calendar: calendar)
+        return (first, sums)
     }
 
     /// The planner at today's quiz's start (`begin(for:in:at:)`): what

@@ -99,8 +99,18 @@ struct QuizSumsTests {
             })
     }
 
+    /// The days' scores `earlier` read before the sums' first day, and
+    /// the sums' own, which win where both have a day, oldest first.
+    private static func everyScore(
+        _ earlier: [QuizDayScore], _ sums: QuizSums
+    ) -> [QuizDayScore] {
+        Dictionary(earlier.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+            .merging(sums.days.map { ($0.day, $0) }) { _, sums in sums }
+            .values.sorted { $0.day < $1.day }
+    }
+
     @Test(arguments: 0..<UInt64(12))
-    func theSumsAreWhatTheQuizWorksOutFromEveryAnswer(seed: UInt64) throws {
+    func theSumsAreWhatTheQuizWorksOutFromEveryAnswer(seed: UInt64) async throws {
         // Arrange
         let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -110,11 +120,45 @@ struct QuizSumsTests {
 
         // Act
         let sums = try journal.quizSums(of: sam, from: first)
+        let earlier = try await journal.quizScores(of: sam, before: first)
 
         // Assert
-        #expect(sums.days == Self.scored(records))
+        #expect(Self.everyScore(earlier, sums) == Self.scored(records))
+        #expect(sums.dayCount == Self.scored(records).count)
         #expect(sums.standings == Self.rated(records, from: first))
         #expect(sums.now == QuizRating.standings(from: records))
+    }
+
+    /// The quiz's open reads its last 30 days at once, and the days
+    /// before them, for the streak, a span of days a slice: a decade of
+    /// daily quizzes read at once held the main actor past the bar.
+    @Test func theDaysBeforeTheFirstAreReadASpanOfDaysASlice() async throws {
+        // Arrange: ten days' quizzes, each ended
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in 0..<10 {
+            let quiz = try #require(
+                try journal.startQuiz(
+                    for: sam, at: Self.noon + Double(offset) * Self.dayLength,
+                    calendar: Self.calendar))
+            try journal.record(
+                QuizDay.Answer(
+                    order: 0, questionID: "q", topic: QuizTopic.allCases[0].rawValue, rank: 1,
+                    outcome: .right, choice: "C", seconds: 5),
+                in: quiz)
+            try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600)
+        }
+        var slices = 0
+
+        // Act
+        let sums = try journal.quizSums(of: sam, from: Self.day(8))
+        let earlier = try await journal.quizScores(
+            of: sam, before: Self.day(8), daysASlice: 3, between: { slices += 1 })
+
+        // Assert
+        #expect(sums.days.map(\.day) == [Self.day(8), Self.day(9)])
+        #expect(earlier.map(\.day) == (0..<8).map(Self.day))
+        #expect(slices == 3)
     }
 
     @Test(arguments: 0..<UInt64(12))
@@ -168,6 +212,7 @@ struct QuizSumsTests {
 
         // Assert
         #expect(sums.days.isEmpty)
+        #expect(sums.dayCount == 0)
         #expect(sums.standings.isEmpty)
         #expect(sums.now == QuizRating.standings(from: []))
     }

@@ -31,6 +31,11 @@ final class QuizModel {
     /// What the results and charts show, read once when the answers
     /// change rather than on every redraw (by ``summarize(_:now:)``).
     private(set) var summary = QuizSummary()
+    /// The scores of the days before those ``summary`` was read from,
+    /// for the streak.
+    @ObservationIgnored private var earlierScores = EarlierQuizScores.unread
+    /// The scores of the days ``summary`` was read from.
+    @ObservationIgnored private var recentScores: [QuizDayScore] = []
 
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
@@ -210,19 +215,23 @@ final class QuizModel {
         phase = .done(QuizResult(asked: run.asked))
     }
 
-    /// Reads `person`'s streak, last 30 days and rating charts as of
-    /// `now` into ``summary``: the days' scores and the standings at
-    /// their ends as the journal keeps them, and only the 30 days'
-    /// answers, for their points and time. Returns the sums read.
+    /// Reads `person`'s last 30 days and rating charts as of `now` into
+    /// ``summary``: the days' scores and the standings at their ends as
+    /// the journal keeps them, and only the 30 days' answers, for their
+    /// points and time; and counts the streak, from the days before the
+    /// 30 too (``countStreak(of:before:today:)``). Returns the sums read.
     @discardableResult
     private func summarize(_ person: Person, now: Date) throws -> QuizSums {
         let start =
             calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now)) ?? now
-        let sums = try journal.quizSums(of: person, from: DayNumber(start, in: calendar))
+        let first = DayNumber(start, in: calendar)
+        let sums = try journal.quizSums(of: person, from: first)
         let recent = try QuizRecords.answers(
             in: journal, for: person, during: DateInterval(start: start, end: .distantFuture))
         summary = QuizSummary(
-            sums, recentAnswers: recent, today: DayNumber(now, in: calendar), calendar: calendar)
+            sums, recentAnswers: recent, streak: summary.streak, calendar: calendar)
+        recentScores = sums.days
+        countStreak(of: person, before: first, today: DayNumber(now, in: calendar))
         return sums
     }
 
@@ -299,6 +308,63 @@ final class QuizModel {
     /// Every question by its id.
     static let bank = Dictionary(
         QuizBank.all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+}
+
+/// The streak, which counts the days before the 30 the open reads too,
+/// read after it (``EarlierQuizScores``).
+extension QuizModel {
+    /// Counts `person`'s streak as of `today` into ``summary``, from the
+    /// scores of the days before `first` and the recent ones: at once
+    /// when those days were read, else once a read of them ends, the
+    /// streak shown staying till then.
+    private func countStreak(of person: Person, before first: DayNumber, today: DayNumber) {
+        switch earlierScores {
+        case .read(let before, let scores) where before == first:
+            summary.streak = QuizSummary.streak(
+                earlier: scores, recent: recentScores, today: today)
+        case .reading(let before, _) where before == first:
+            break
+        case .unread, .reading, .read:
+            readEarlierScores(of: person, before: first)
+        }
+    }
+
+    /// Reads the scores of `person`'s days before `first`, a span of days
+    /// a turn, in place of a read under way, then counts the streak.
+    private func readEarlierScores(of person: Person, before first: DayNumber) {
+        if case .reading(_, let task) = earlierScores { task.cancel() }
+        let task = Task { [weak self, journal, problems] in
+            let readAgain: @MainActor () -> Void = { [weak self] in self?.refresh() }
+            let isRead = await problems.attempt(.notRead("your quiz streak"), beginAgain: readAgain)
+            {
+                do {
+                    let scores = try await journal.quizScores(of: person, before: first)
+                    self?.counted(scores, before: first)
+                } catch is CancellationError {
+                    // A newer read took over, or the person's removal
+                    // began: the streak shown stays.
+                }
+            }
+            if !isRead { self?.earlierScoresUnread(before: first) }
+        }
+        earlierScores = .reading(before: first, task: task)
+    }
+
+    /// Keeps `scores`, of the days before `first`, and counts the streak
+    /// from them, unless a read for another first day took over.
+    private func counted(_ scores: [QuizDayScore], before first: DayNumber) {
+        guard case .reading(let before, _) = earlierScores, before == first else { return }
+        earlierScores = .read(before: first, scores: scores)
+        summary.streak = QuizSummary.streak(
+            earlier: scores, recent: recentScores, today: DayNumber(.now, in: calendar))
+    }
+
+    /// Forgets the read of the days before `first`, which failed, so the
+    /// next summary reads them again.
+    private func earlierScoresUnread(before first: DayNumber) {
+        guard case .reading(let before, _) = earlierScores, before == first else { return }
+        earlierScores = .unread
+    }
 }
 
 /// Quizzes for previews: silent, on an in-memory journal.
