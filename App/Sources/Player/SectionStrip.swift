@@ -127,7 +127,8 @@ struct SectionBand: View {
         switch place.name {
         case .inside(let title): Text(title).padding(.horizontal, SectionBands.namePadding)
         case .letters(let letters):
-            Text(letters).padding(.horizontal, SectionBands.lettersPadding)
+            // Clipped by the band, not cut to "…": a letter at least.
+            Text(letters).fixedSize().padding(.horizontal, SectionBands.lettersPadding)
         case .after, .before: Color.clear
         }
     }

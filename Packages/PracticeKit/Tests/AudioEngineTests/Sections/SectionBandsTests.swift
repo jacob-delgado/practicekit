@@ -1,0 +1,82 @@
+import AudioEngine
+import CoreGraphics
+import PracticeVocabulary
+import Testing
+
+/// Where a narrow strip draws a song's bands: each keeps the narrowest
+/// band's length where a neighbor on its row can give it, and each says
+/// at least a letter.
+struct SectionBandsTests {
+    /// Where `sections`, one row of a 200-second song, are drawn on a
+    /// strip 200 points wide, a point a second, each letter 7 points.
+    private static func placing(_ sections: [SongSection]) -> [BandPlace] {
+        let placed = SectionBands.placing(
+            [sections], width: 200, duration: 200, title: \.name,
+            measure: { CGFloat($0.count * 7) })
+        return sections.compactMap { placed[$0.id] }
+    }
+
+    @Test func aShortBandKeepsItsLengthAndTheNextStartsLater() {
+        // Arrange: a 4-second intro before a verse 56 seconds long
+        let sections = [
+            SongSection(name: "Intro", start: 0, end: 4),
+            SongSection(name: "Verse", start: 4, end: 60),
+            SongSection(name: "Chorus", start: 60, end: 200),
+        ]
+
+        // Act
+        let placed = Self.placing(sections)
+
+        // Assert: the intro 24 points long, the verse from there to its end
+        #expect(placed.map(\.x) == [0, 24, 60])
+        #expect(placed.map(\.length) == [24, 36, 140])
+    }
+
+    @Test func theNextBandGivesUpOnlyWhatItHasPastTheNarrowest() {
+        // Arrange: a 4-second intro before a pre-chorus 30 seconds long
+        let sections = [
+            SongSection(name: "Intro", start: 0, end: 4),
+            SongSection(name: "Pre", start: 4, end: 34),
+            SongSection(name: "Verse", start: 34, end: 200),
+        ]
+
+        // Act
+        let placed = Self.placing(sections)
+
+        // Assert: the pre-chorus 24 points long, the intro the 10 left
+        #expect(placed.map(\.x) == [0, 10, 34])
+        #expect(placed.map(\.length) == [10, 24, 166])
+    }
+
+    @Test func aShortBandAtTheStripsEndStartsEarlier() {
+        // Arrange: a 10-second outro, the song's last
+        let sections = [
+            SongSection(name: "Verse", start: 0, end: 190),
+            SongSection(name: "Outro", start: 190, end: 200),
+        ]
+
+        // Act
+        let placed = Self.placing(sections)
+
+        // Assert: the outro 24 points long, ending at the strip's end
+        #expect(placed.map(\.x) == [0, 176])
+        #expect(placed.map(\.length) == [176, 24])
+    }
+
+    @Test func aBandWithNoRoomForALetterStillShowsItsFirst() throws {
+        // Arrange: a 4-second intro before a pre-chorus with nothing to
+        // give, and a verse with no room beside it for a flag
+        let sections = [
+            SongSection(name: "Intro", start: 0, end: 4),
+            SongSection(name: "Pre", start: 4, end: 28),
+            SongSection(name: "Verse", start: 28, end: 200),
+        ]
+
+        // Act
+        let intro = try #require(Self.placing(sections).first)
+
+        // Assert: its first letter, clipped to the band
+        #expect(intro.length == 4)
+        #expect(intro.name == .letters("I"))
+    }
+}
