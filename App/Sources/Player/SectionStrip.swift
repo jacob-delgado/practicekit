@@ -4,31 +4,27 @@ import PracticeVocabulary
 import SwiftUI
 
 /// The song's sections as labeled bands above the waveform, each at its
-/// place in the song. Click one to jump there; its menu loops, renames,
-/// confirms or removes it. A suggested section is dashed and ends in "?"
-/// until the person says it looks right. A section lying inside another,
-/// or across where two meet, sits whole on a row beneath the one around
-/// it (``SongSections/rows(eachAtLeast:)``): the strip takes a row more only while one
-/// does, growing downward, so the song's form keeps the top row.
+/// place in the song. Click one to play it from its start; its menu
+/// loops, renames, confirms or removes it. A suggested section is dashed
+/// and ends in "?" until the person says it looks right. A section lying
+/// inside another, or across where two meet, sits whole on a row beneath
+/// it (``SongSections/rows()``): where sections lie decides the rows, never
+/// how wide the strip is, so a song with nothing marked inside another
+/// has one row at every width.
 struct SectionStrip: View {
     let model: PlayerModel
     @Binding var renaming: SongSection?
 
     /// A row's height: a band, and the gap under it.
     static let rowHeight: CGFloat = 28
-    /// The narrowest a band is drawn, however short its section.
-    static let narrowestBand: CGFloat = 24
-
-    /// The strip's width, as laid out, for its height: its rows depend on
-    /// it, as a band too short for its name is drawn wider and may take a
-    /// row of its own.
-    @State private var width: CGFloat = 0
 
     var body: some View {
         let sections = model.sections
+        let rows = sections.rows()
         GeometryReader { geometry in
-            let placed = placing(
-                rows(of: sections, width: geometry.size.width), geometry.size.width)
+            let placed = SectionBands.placing(
+                rows, width: geometry.size.width, duration: model.durationSeconds
+            ) { Self.title(of: $0, rigSlot: model.rigSlot(of: $0)) }
             ForEach(Array(sections.all.enumerated()), id: \.element.id) { index, section in
                 if let place = placed[section.id] {
                     band(section, setting: sections.setting(of: section), at: place)
@@ -39,90 +35,28 @@ struct SectionStrip: View {
                 }
             }
         }
-        .frame(height: CGFloat(max(rows(of: sections, width: width).count, 1)) * Self.rowHeight)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .frame(height: CGFloat(max(rows.count, 1)) * Self.rowHeight)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sections")
     }
 
-    /// `sections` in the rows the strip draws them on at `width`
-    /// (``SongSections/rows(eachAtLeast:)``).
-    private func rows(of sections: SongSections, width: CGFloat) -> [[SongSection]] {
-        let duration = max(model.durationSeconds, 1)
-        return sections.rows(
-            eachAtLeast: width > 0 ? Double(Self.narrowestBand / width) * duration : 0)
-    }
-
-    /// Where a band is drawn: its row from the top, where it starts and
-    /// how long it is, and the room it has on its row, up to the next
-    /// band's start or the strip's end.
-    private struct Place {
-        let row: Int
-        let x: CGFloat
-        let length: CGFloat
-        let room: CGFloat
-    }
-
-    /// Where each section of `rows` is drawn on a strip `width` wide, by
-    /// its identity.
-    private func placing(_ rows: [[SongSection]], _ width: CGFloat) -> [SongSection.ID: Place] {
-        let duration = max(model.durationSeconds, 1)
-        var placed: [SongSection.ID: Place] = [:]
-        for (index, row) in rows.enumerated() {
-            let starts = row.map { width * $0.start / duration }
-            for (position, section) in row.enumerated() {
-                let next = position + 1 < row.count ? starts[position + 1] : width
-                let length = width * (section.end - section.start) / duration
-                placed[section.id] = Place(
-                    row: index, x: starts[position], length: max(Self.narrowestBand, length),
-                    room: next - starts[position])
-            }
-        }
-        return placed
-    }
-
     private func band(
-        _ section: SongSection, setting: SongSections.Setting?, at place: Place
+        _ section: SongSection, setting: SongSections.Setting?, at place: BandPlace
     ) -> some View {
         let isPlaying = model.currentSection?.id == section.id
         let title = Self.title(of: section, rigSlot: model.rigSlot(of: section))
-        let font = Font.callout.weight(isPlaying ? .semibold : .regular)
-        // A band too short for its name has it beside, where its row has
-        // room, so a part marked inside another is named, not "…".
-        let beside = Self.titleWidth(title) + 12 > place.length ? place.room - place.length - 4 : 0
-        let isNamedBeside = beside >= 32
         return Button {
             model.jump(to: section)
         } label: {
-            HStack(spacing: 4) {
-                Text(isNamedBeside ? "" : title)
-                    .font(font)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .frame(width: place.length, height: 24, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.accentColor.opacity(isPlaying ? 0.35 : 0.15))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(
-                                Color.accentColor,
-                                style: StrokeStyle(
-                                    lineWidth: 1, dash: section.isConfirmed ? [] : [4, 3])))
-                if isNamedBeside {
-                    Text(title).font(font).lineLimit(1)
-                        .frame(maxWidth: beside, alignment: .leading)
-                }
-            }
-            .contentShape(Rectangle())
+            SectionBand(section: section, place: place, isPlaying: isPlaying)
         }
         .buttonStyle(.plain)
-        .offset(x: place.x, y: CGFloat(place.row) * Self.rowHeight)
-        .help(Self.help(for: section, titled: title))
+        .offset(x: place.drawnX, y: CGFloat(place.row) * Self.rowHeight)
+        .help(Self.help(for: section, titled: title, setting: setting))
         .accessibilityLabel(
             Self.label(for: section, setting: setting, rigSlot: model.rigSlot(of: section))
         )
+        .accessibilityAddTraits(isPlaying ? .isSelected : [])
         .contextMenu { menu(section) }
     }
 
@@ -145,6 +79,67 @@ struct SectionStrip: View {
     }
 }
 
+/// A section's band, with its name inside it or in a flag beside it that
+/// the band runs on into, one shape: a name on bare strip beside an empty
+/// box read as a checkbox. Its outline, in the label color, dashed while
+/// suggested, is what shows it in any accent color; the accent fills it,
+/// strongest for the section playing, which is outlined thicker and named
+/// in semibold too, so the band playing shows by its shape, not its hue
+/// alone.
+struct SectionBand: View {
+    let section: SongSection
+    let place: BandPlace
+    let isPlaying: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if case .before(let title, let width) = place.name { flag(title, width: width) }
+            inside
+                .frame(width: place.length, height: 24, alignment: .leading)
+                .background(.tint.opacity(isPlaying ? 0.35 : 0.15))
+            if case .after(let title, let width) = place.name { flag(title, width: width) }
+        }
+        .font(.callout.weight(isPlaying ? .semibold : .regular))
+        .lineLimit(1)
+        .clipShape(.rect(cornerRadius: 6))
+        .overlay {
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(
+                    Color.primary.opacity(isPlaying ? 1 : Self.outlineOpacity),
+                    style: StrokeStyle(
+                        lineWidth: isPlaying ? 2 : 1, dash: section.isConfirmed ? [] : [4, 3]))
+        }
+        .contentShape(.rect)
+    }
+
+    /// The label color's share in a band's outline, but the band playing's:
+    /// measured in the previews' renders in the blue, yellow and graphite
+    /// accents, at least 4.4:1 against the window and 3.9:1 against the
+    /// band's fill in light, 5.8:1 and 4.2:1 in dark, past the 3:1 a mark
+    /// needs.
+    private static let outlineOpacity = 0.6
+
+    /// The name inside the band, or its letters: none where it's beside
+    /// it.
+    @ViewBuilder private var inside: some View {
+        switch place.name {
+        case .inside(let title): Text(title).padding(.horizontal, SectionBands.namePadding)
+        case .letters(let letters):
+            Text(letters).padding(.horizontal, SectionBands.lettersPadding)
+        case .after, .before: Color.clear
+        }
+    }
+
+    /// The name beside the band, `width` wide, on a fainter fill than the
+    /// band's own, so the band still shows how long its section lasts.
+    private func flag(_ title: String, width: CGFloat) -> some View {
+        Text(title)
+            .padding(.horizontal, SectionBands.namePadding)
+            .frame(width: width, height: 24, alignment: .leading)
+            .background(.tint.opacity(0.05))
+    }
+}
+
 extension SectionStrip {
     /// "Verse", "Chorus?" while suggested, and the rig in `rigSlot` when
     /// it plays one: "Solo · Rig B".
@@ -153,22 +148,19 @@ extension SectionStrip {
             + (rigSlot.map { " · Rig \($0.name)" } ?? "")
     }
 
-    /// How wide `title` is drawn in a band, at its widest, as the section
-    /// playing.
-    private static func titleWidth(_ title: String) -> CGFloat {
-        let size = NSFont.preferredFont(forTextStyle: .callout).pointSize
-        let font = NSFont.systemFont(ofSize: size, weight: .semibold)
-        return (title as NSString).size(withAttributes: [.font: font]).width
-    }
-
-    /// Its whole name, which a narrow band cuts off, its times and what a
-    /// click does, `title` as the band shows it; a suggestion's says first
-    /// that it's the app's guess, so two rows read as the app's guess and
-    /// the person's own.
-    static func help(for section: SongSection, titled title: String) -> String {
-        let times = "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
-        let guess = section.isConfirmed ? "" : "PracticeKit's guess at this part: "
-        return "\(guess)\(title), \(times): click to play from here"
+    /// Its whole name, which a narrow band cuts short, where it lies, its
+    /// times and what a click does, `title` as the band shows it; a
+    /// suggestion's says first that it's the app's guess, so two rows read
+    /// as the app's guess and the person's own: "Hard bar, in Chorus?, 0:52
+    /// to 0:56. Click to play from its start."
+    static func help(
+        for section: SongSection, titled title: String, setting: SongSections.Setting?
+    ) -> String {
+        let guess = section.isConfirmed ? "" : "PracticeKit's guess at this section: "
+        let lies = setting.map {
+            ", " + Self.lies($0, saying: "in") { $0.isConfirmed ? $0.name : $0.name + "?" }
+        }
+        return "\(guess)\(title)\(lies ?? ""), \(times(of: section)). Click to play from its start."
     }
 
     /// What VoiceOver reads: its name, whether it's suggested, in words,
@@ -353,6 +345,42 @@ struct NameSheet: View {
     SectionStrip(
         model: .preview(sections: PlayerModel.previewNestedSections), renaming: .constant(nil)
     )
+    .frame(width: 472)
+    .padding()
+}
+
+// A session's player, beside its steps: 321 points less its padding.
+#Preview("Parts inside and across others, in a session") {
+    SectionStrip(
+        model: .preview(sections: PlayerModel.previewNestedSections), renaming: .constant(nil)
+    )
+    .frame(width: 273)
+    .padding()
+}
+
+// The smallest window with the mixer open.
+#Preview("Parts inside and across others, the mixer open") {
+    SectionStrip(
+        model: .preview(sections: PlayerModel.previewNestedSections), renaming: .constant(nil)
+    )
+    .frame(width: 190)
+    .padding()
+}
+
+#Preview("The form alone, in a session") {
+    SectionStrip(model: .preview(), renaming: .constant(nil))
+        .frame(width: 273)
+        .padding()
+}
+
+// The accent colors as light as the window: the bands' outlines, in the
+// label color, still show them, and the band playing.
+#Preview("Parts inside others, yellow and graphite") {
+    let model = PlayerModel.preview(sections: PlayerModel.previewNestedSections)
+    return VStack(spacing: 16) {
+        SectionStrip(model: model, renaming: .constant(nil)).tint(.yellow)
+        SectionStrip(model: model, renaming: .constant(nil)).tint(.gray)
+    }
     .frame(width: 472)
     .padding()
 }

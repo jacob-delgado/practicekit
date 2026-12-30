@@ -98,6 +98,7 @@ struct NestedSectionsTests {
         sections.update(confirmed)
 
         // Assert
+        #expect(sections.all.first { $0.id == Self.chorus.id }?.isConfirmed == true)
         #expect(sections.rows().map { $0.map(\.id) } == before)
     }
 
@@ -128,18 +129,19 @@ struct NestedSectionsTests {
         #expect(Self.names(sections.rows()) == [["Solo"], ["Solo end"], ["Bend"]])
     }
 
-    @Test func partsDrawnWiderThanTheyLastDrawNoneOverAnother() {
-        // Arrange: two spots in the chorus, a second apart, each drawn
-        // at least three seconds wide on a narrow strip
-        var sections = Self.found
-        sections.save(SongSection(name: "Push", start: 50, end: 51), leeway: Self.bar)
-        sections.save(SongSection(name: "Bend", start: 52, end: 53), leeway: Self.bar)
+    @Test func aShortSectionOfTheFormSharesTheFormsRow() {
+        // Arrange: an eight-second intro before a verse, drawn wider than
+        // it lasts on a narrow strip
+        let sections = SongSections([
+            SongSection(name: "Intro", start: 0, end: 8, isConfirmed: false),
+            SongSection(name: "Verse", start: 8, end: 38, isConfirmed: false),
+        ])
 
         // Act
-        let rows = sections.rows(eachAtLeast: 3)
+        let rows = sections.rows()
 
-        // Assert
-        #expect(Self.names(rows) == [["Verse", "Chorus", "Verse"], ["Push"], ["Bend"]])
+        // Assert: one row, as neither lies inside the other
+        #expect(Self.names(rows) == [["Intro", "Verse"]])
     }
 
     @Test func theSectionPlayingIsTheInnermostSavedOne() {

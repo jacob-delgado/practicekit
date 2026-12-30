@@ -126,14 +126,11 @@ public struct SongSection: Equatable, Sendable, Identifiable {
         stretch.lowerBound < stretch.upperBound || end > stretch.upperBound
     }
 
-    /// Whether it and `other` share some of the song, each drawn at least
-    /// `shortest` seconds long: more than the moment where one ends as the
-    /// other starts.
-    fileprivate func overlaps(_ other: SongSection, eachAtLeast shortest: Double) -> Bool {
-        let drawnEnd = max(end, start + shortest)
-        let otherDrawnEnd = max(other.end, other.start + shortest)
-        return start < otherDrawnEnd - SongSections.tolerance
-            && other.start < drawnEnd - SongSections.tolerance
+    /// Whether it and `other` can be drawn on one row: they share no
+    /// more of the song than a quarter of the shorter, as a section saved
+    /// with a bar before it shares with the one before.
+    fileprivate func canShareARow(with other: SongSection) -> Bool {
+        shared(with: other) <= min(durationSeconds, other.durationSeconds) / 4
     }
 
     /// This section, a suggestion, with an edge moved to meet `saved`, the
@@ -162,7 +159,7 @@ public struct SongSection: Equatable, Sendable, Identifiable {
 /// A song's sections, ordered by where they start. One may lie inside
 /// another, as a hard bar marked in a chorus does, or across where two
 /// meet, as a spot leading into the chorus does: each stays whole, on a
-/// row of its own beneath the one around it (``rows(eachAtLeast:)``). Two questions
+/// row of its own beneath the one around it (``rows()``). Two questions
 /// of them name a section for everything else: the part practiced over a
 /// stretch of the song (``section(practicedOver:)``), and the section of
 /// the song's form at a moment (``formSection(at:)``).
@@ -290,28 +287,33 @@ public struct SongSections: Equatable, Sendable {
         return across.isEmpty ? nil : .across(across)
     }
 
-    /// The sections in rows, as the strip draws them, the top row first and
-    /// each row in song order. Each is whole, on the first row where it
-    /// overlaps none, the longer placed first: so a section keeps the row
-    /// above any part lying inside it or across its edge, however short,
-    /// nesting taking as many rows as it needs, and the song's form keeps
-    /// the top. Which are saved plays no part, so Looks Right moves none.
-    /// Each is taken to last at least `shortest` seconds, as a band too
-    /// short for its name is drawn wider, so no band is drawn over another.
-    public func rows(eachAtLeast shortest: Double = 0) -> [[SongSection]] {
-        let longestFirst = all.indices.sorted { first, second in
+    /// The sections in rows, as the strip draws them, the top row first
+    /// and each row in song order. Each is whole, beneath every section it
+    /// is marked in, inside or across the edge, and on the first such row
+    /// beside none it overlaps: so the longer of two that overlap keeps
+    /// the row above, and nesting takes as many rows as it needs. Only
+    /// where they lie moves a section: not how wide it is drawn, nor
+    /// whether it is saved, so Looks Right moves none, and two of the form
+    /// meeting by under a quarter of the shorter share a row, the band
+    /// drawn first clipped where the other starts.
+    public func rows() -> [[SongSection]] {
+        var rows: [[SongSection]] = []
+        var rowOf: [SectionID: Int] = [:]
+        let outerFirst = all.indices.sorted { first, second in
             let (one, other) = (all[first].durationSeconds, all[second].durationSeconds)
             return one != other ? one > other : first < second
         }
-        var rows: [[SongSection]] = []
-        for section in longestFirst.map({ all[$0] }) {
-            if let row = rows.firstIndex(where: { row in
-                !row.contains { $0.overlaps(section, eachAtLeast: shortest) }
-            }) {
-                rows[row].append(section)
-            } else {
-                rows.append([section])
+        for section in outerFirst.map({ all[$0] }) {
+            let beneath = all.filter { section.isNested(in: $0) }.compactMap { rowOf[$0.id] }
+            var row = (beneath.max() ?? -1) + 1
+            while row < rows.count,
+                rows[row].contains(where: { !$0.canShareARow(with: section) })
+            {
+                row += 1
             }
+            if row == rows.count { rows.append([]) }
+            rows[row].append(section)
+            rowOf[section.id] = row
         }
         return rows.map { $0.sorted(by: Self.inSongOrder) }
     }

@@ -107,9 +107,10 @@ final class SectionStripUITests: UITestCase {
         app.buttons["Clear Loop"].click()
         hardBar.click()
 
-        // Assert
+        // Assert: named, and VoiceOver hears it's the band playing
         XCTAssertTrue(app.groups["Section"].staticTexts["Hard bar"].appears(within: 5))
         XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(hardBar), in: app).appears(within: 5))
+        XCTAssertTrue(eventually(within: 5, for: "Hard bar selected") { hardBar.isSelected })
 
         // Act: the suggestion clicked where it shows
         suggestion.click()
