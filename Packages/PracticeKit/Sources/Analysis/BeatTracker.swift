@@ -12,13 +12,24 @@ public struct BeatGrid: Equatable, Sendable {
     /// downbeat or backbeat the band leans on stands above an offbeat.
     public let strengths: [Double]
 
-    /// The average tempo between the first and last beat.
+    /// The song's pulse: the median gap between one beat and the next, so
+    /// beats found at another pace, in an intro in free time or a
+    /// breakdown, don't move it as they would an average. Each beat falls
+    /// on an analysis frame, though, so a single gap is a frame out, 2 BPM
+    /// at 180: the gaps within ``pulseLeeway`` of the median are averaged.
     public var tempoBPM: Double? {
-        guard let first = beats.first, let last = beats.last, beats.count > 1, last > first else {
-            return nil
-        }
-        return 60 * Double(beats.count - 1) / (last - first)
+        let gaps = zip(beats.dropFirst(), beats).map { $0 - $1 }.sorted()
+        guard !gaps.isEmpty else { return nil }
+        let median = gaps[gaps.count / 2]
+        let pulse = gaps.filter { abs($0 - median) <= median * Self.pulseLeeway }
+        let period = pulse.reduce(0, +) / Double(pulse.count)
+        guard period > 0 else { return nil }
+        return 60 / period
     }
+
+    /// How far a gap may be from the median and still be the pulse: past
+    /// a frame either side at the fastest tempo, short of another pace.
+    static let pulseLeeway = 0.05
 }
 
 /// Finds the beats of a song by dynamic programming (Ellis, 2007): of all
