@@ -99,6 +99,7 @@ struct SectionBand: View {
             inside
                 .frame(width: place.length, height: 24, alignment: .leading)
                 .background(.tint.opacity(isPlaying ? 0.35 : 0.15))
+                .overlay(alignment: joinEdge) { join }
             if case .after(let title, let width) = place.name { flag(title, width: width) }
         }
         .font(.callout.weight(isPlaying ? .semibold : .regular))
@@ -106,12 +107,38 @@ struct SectionBand: View {
         .clipShape(.rect(cornerRadius: 6))
         .overlay {
             RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(
-                    Color.primary.opacity(isPlaying ? 1 : Self.outlineOpacity),
-                    style: StrokeStyle(
-                        lineWidth: isPlaying ? 2 : 1, dash: section.isConfirmed ? [] : [4, 3]))
+                .strokeBorder(outlineColor, style: outlineStyle)
         }
         .contentShape(.rect)
+    }
+
+    /// The outline's color: the label color, at full strength for the
+    /// band playing.
+    private var outlineColor: Color {
+        Color.primary.opacity(isPlaying ? 1 : Self.outlineOpacity)
+    }
+
+    /// The outline's line: thicker for the band playing, dashed while
+    /// suggested.
+    private var outlineStyle: StrokeStyle {
+        StrokeStyle(lineWidth: isPlaying ? 2 : 1, dash: section.isConfirmed ? [] : [4, 3])
+    }
+
+    /// Where the band meets its flag: its end, before a name after it, or
+    /// its start, after a name before it.
+    private var joinEdge: Alignment {
+        if case .before = place.name { .leading } else { .trailing }
+    }
+
+    /// A line in the outline's color and style where the band meets its
+    /// flag, where the section really starts or ends: the fills' step
+    /// there is the accent alone, about 1.1:1.
+    @ViewBuilder private var join: some View {
+        switch place.name {
+        case .after, .before:
+            JoinLine().stroke(outlineColor, style: outlineStyle).frame(width: 2, height: 24)
+        case .inside, .letters: EmptyView()
+        }
     }
 
     /// The label color's share in a band's outline, but the band playing's:
@@ -150,6 +177,16 @@ struct SectionBand: View {
         let size = NSFont.preferredFont(forTextStyle: .callout).pointSize
         let font = NSFont.systemFont(ofSize: size, weight: .semibold)
         return (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+    }
+}
+
+/// A line down the middle of its frame.
+private struct JoinLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        }
     }
 }
 
