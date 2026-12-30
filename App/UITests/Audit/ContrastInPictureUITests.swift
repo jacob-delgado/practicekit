@@ -163,6 +163,38 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertTrue(isLeftOut, "a control the picture can't measure is left out")
     }
 
+    /// A symbol in a gray at 3.3:1 on the inspector's material: left out,
+    /// as WCAG asks 3:1 of a graphic, where a control's label, text, drawn
+    /// the same is kept.
+    func testAGraphicAtThreeToOneOnAMaterialIsLeftOut() throws {
+        // Arrange
+        let symbol = try picture(ground: [0xECECEC, 0xEBECEC], glyph: 0x808080)
+
+        // Act
+        let isGraphicLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutOnMaterial(
+            framed: onAWholePoint, in: symbol)
+        let isControlLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
+            framed: onAWholePoint, in: symbol)
+
+        // Assert
+        XCTAssertTrue(isGraphicLeftOut, "a graphic at 3.3:1 is left out")
+        XCTAssertFalse(isControlLeftOut, "a control's label at 3.3:1 is kept")
+    }
+
+    /// A symbol in the secondary gray, 2.4:1, on the inspector's
+    /// material: kept.
+    func testAFaintGraphicOnAMaterialIsKept() throws {
+        // Arrange
+        let symbol = try picture(ground: [0xECECEC, 0xEBECEC], glyph: 0x9A9A9A)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutOnMaterial(
+            framed: onAWholePoint, in: symbol)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a faint graphic on a material is kept")
+    }
+
     func testATextOnAWholePointIsLeftToTheAudit() {
         // Act
         let misjudges = XCUIApplication.AuditFilter.misjudges(
