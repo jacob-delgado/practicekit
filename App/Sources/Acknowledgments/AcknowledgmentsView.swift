@@ -1,5 +1,6 @@
 import Acknowledgments
 import SwiftUI
+import os
 
 /// Help › Acknowledgments: each component PracticeKit ships or downloads,
 /// as its NOTICE lists it, with the full text of each of its licenses,
@@ -20,7 +21,33 @@ struct AcknowledgmentsWindow: View {
             }
         }
         .frame(minWidth: 880, minHeight: 420)
-        .task { reading = Result { try Acknowledgments.read(in: .main) } }
+        .task {
+            let read = Result { try Acknowledgments.read(in: .main) }
+            if case .failure(let error) = read { Self.log(error) }
+            reading = read
+        }
+    }
+
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "PracticeKit", category: "Acknowledgments")
+
+    /// Says why the texts couldn't be read, for whoever's NOTICE edit or
+    /// build broke them: a file by its place in the app, never by the
+    /// app's own path, which can name the person's home folder.
+    private static func log(_ error: any Error) {
+        switch error {
+        case AcknowledgmentsError.unreadable(let file):
+            let app = Bundle.main.bundleURL.path(percentEncoded: false)
+            let path = file.path(percentEncoded: false)
+            let inTheApp =
+                path.hasPrefix(app) ? String(path.dropFirst(app.count)) : file.lastPathComponent
+            logger.error("Acknowledgments: can't read \(inTheApp, privacy: .public)")
+        case AcknowledgmentsError.noComponents:
+            logger.error("Acknowledgments: the NOTICE lists no component")
+        default:
+            logger.error(
+                "Acknowledgments: \(String(describing: type(of: error)), privacy: .public)")
+        }
     }
 }
 
