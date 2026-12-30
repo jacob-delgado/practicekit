@@ -164,7 +164,9 @@ struct ColdRunSetUp: View {
             case .bandLeftOut:
                 Text(bandLeftOut).fixedSize(horizontal: false, vertical: true)
                 Button("Bring the Band Back") { turnGuitarOff(player) }
-                    .help("Hear drums, bass and vocals for this run, your mix kept as it is")
+                    .help(
+                        "A cold run tests you playing with the whole band: hear drums, bass and vocals for this run, your mix kept as it is"
+                    )
             case .off:
                 if let offSaid { Text(offSaid).fixedSize(horizontal: false, vertical: true) }
                 FullSpeedGuitarOff(player: player, title: "Set Up for the Cold Run", setUp: setUp)
