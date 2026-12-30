@@ -163,15 +163,21 @@ final class SectionLane {
     /// A song whose sections were never found gets suggested ones,
     /// unconfirmed ("Chorus?", dashed) until the person confirms or edits
     /// them, found once, as it first opens: a person who removed every one
-    /// keeps none. One found that the person has, or had and removed,
-    /// keeps its identity and their name, a bar of `leeway` either way
+    /// keeps none. Their edges, found on whole seconds, are moved by
+    /// `snap`, onto the bars where the beats were found. One found that
+    /// the person has, or had and removed, keeps its identity and their
+    /// name, a bar of `leeway` either way
     /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
-    func suggest(from stems: [Stem: AudioSamples], leeway: Double) async {
+    func suggest(
+        from stems: [Stem: AudioSamples], leeway: Double,
+        snapping snap: @escaping @Sendable ([SectionSuggestion]) -> [SectionSuggestion]
+    ) async {
         guard kept.isRead, !wereFound() else { return }
         let suggestions = await Task.detached(priority: .utility) {
-            SectionFinder.suggest(
-                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
-                layers: Stem.allCases.compactMap { stems[$0] })
+            snap(
+                SectionFinder.suggest(
+                    harmony: [stems[.bass], stems[.other]].compactMap { $0 },
+                    layers: Stem.allCases.compactMap { stems[$0] }))
         }.value
         let found = suggestions.map {
             SongSection(name: $0.name, start: $0.start, end: $0.end, isConfirmed: false)
