@@ -96,6 +96,12 @@ unpinned="$(repo unpinned)"
 mkdir -p "${unpinned}/Packages/Other"
 echo '.package(url: "https://github.com/acme/gadget.git", exact: "1.0.0"),' \
   >"${unpinned}/Packages/Other/Package.swift"
+wrapped_unpinned="$(repo wrapped-unpinned)"
+mkdir -p "${wrapped_unpinned}/Packages/Other"
+printf '%s\n' '.package(' '    url: "https://github.com/acme/gadget.git",' '    exact: "1.0.0"),' \
+  >"${wrapped_unpinned}/Packages/Other/Package.swift"
+loose_file="$(repo loose-file)"
+echo "int stb(void);" >"${loose_file}/Packages/Kit/ThirdParty/stb_image.h"
 new_vendored="$(repo new-vendored)"
 mkdir -p "${new_vendored}/Packages/Kit/ThirdParty/newcode/src"
 echo "int new(void);" >"${new_vendored}/Packages/Kit/ThirdParty/newcode/src/new.h"
@@ -218,6 +224,12 @@ expect_output fail "a pinned package listed at another version" \
 expect_output fail "a package with a remote dependency and nothing pinning it" \
   "Packages/Other/Package.swift depends on a remote package, but no Package.resolved beside it pins one" \
   gate "${unpinned}"
+expect_output fail "a remote dependency written over several lines, and nothing pinning it" \
+  "Packages/Other/Package.swift depends on a remote package, but no Package.resolved beside it pins one" \
+  gate "${wrapped_unpinned}"
+expect_output fail "a file of code directly in a ThirdParty/" \
+  "Packages/Kit/ThirdParty/stb_image.h is directly in ThirdParty/, where only README.md and license texts go" \
+  gate "${loose_file}"
 expect_output fail "vendored code the NOTICE doesn't name" \
   "Packages/Kit/ThirdParty/newcode is vendored code no NOTICE component names" gate "${new_vendored}"
 expect_exit pass "a folder git ignores in a ThirdParty/" gate "${ignored_vendored}"
