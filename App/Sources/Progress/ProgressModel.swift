@@ -409,8 +409,8 @@ extension ProgressModel {
     /// where each charted section starts, for those that share a name with
     /// another of their song's (a found song's choruses are all "Chorus"),
     /// and the way back out from each to the whole song, for its note,
-    /// through the sections it lies in, suggestions too, each named as the
-    /// chooser names a section ("all of Chorus (0:45)").
+    /// through the sections it lies in, suggestions too, each named as a
+    /// session's steps and the coach name it ("all of Chorus 2").
     func readSongSections() {
         let tempo = figures.tempo
         let lines = tempo.lines.filter { $0.sectionID != nil }
@@ -432,22 +432,9 @@ extension ProgressModel {
             }
             waysOut = lines.reduce(into: [:]) { waysOut, line in
                 guard let id = line.sectionID, let sections = songs[line.song] else { return }
-                waysOut[line] = Self.namedApart(sections).wayOut(from: id)
+                waysOut[line] = sections.numberedAsParts().wayOut(from: id)
             }
         }
-    }
-
-    /// `sections`, each whose name another shares named with where it
-    /// starts, as the chooser names them: "Chorus (0:45)".
-    private static func namedApart(_ sections: SongSections) -> SongSections {
-        let counts = Dictionary(sections.all.map { ($0.name, 1) }, uniquingKeysWith: +)
-        return SongSections(
-            sections.all.map { section in
-                guard counts[section.name, default: 0] > 1 else { return section }
-                var named = section
-                named.name = "\(section.name) (\(WaveformView.clock(section.start)))"
-                return named
-            })
     }
 }
 

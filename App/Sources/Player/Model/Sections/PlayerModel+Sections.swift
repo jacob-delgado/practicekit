@@ -161,16 +161,7 @@ extension PlayerModel: StepPlayer {
             })
     }
 
-    var songSections: SongSections {
-        let names = Dictionary(
-            songParts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        return SongSections(
-            sections.all.map { section in
-                var named = section
-                named.name = names[section.id] ?? section.name
-                return named
-            })
-    }
+    var songSections: SongSections { sections.numberedAsParts() }
 }
 
 extension HowPlayed {
