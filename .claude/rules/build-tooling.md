@@ -108,7 +108,11 @@ The reasons behind the project's settings, which its JSON can't hold.
 - **NOTICE, and the license texts it names**, are copied to
   `Contents/Resources/Licenses` at the paths it gives: LAME's LGPL and
   the MIT License ask that they go with every copy
-  (`scripts/check-release-app.sh` checks).
+  (`scripts/check-release-app.sh` checks). `scripts/check-notice.sh`
+  (`just lint-notice`, and on every commit) holds NOTICE to the
+  sources: each package a `Package.resolved` pins, each vendored folder
+  and each model the app downloads is a component of it, with its
+  SPDX license, supplier and source.
 - **LAME is embedded** in the app's Frameworks, as the dynamic library
   `Pipeline` links, where a person can replace it (LGPL).
 - **The app icon** is rendered from `App/Artwork/AppIcon.svg` by

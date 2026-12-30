@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+#
+# Fail unless the NOTICE lists everything the app's sources say it ships.
+#
+# Usage:
+#   scripts/check-notice.sh
+#
+# Reads the repository (NOTICE_ROOT, a seam for the test, or this one), as
+# git would commit it, and fails unless the NOTICE lists, as a component:
+# - every package a Package.resolved of the app's packages (Packages/*)
+#   pins, its Source line the pin's address and its version the pin's;
+#   and a package whose Package.swift names a remote package has a
+#   Package.resolved pinning it;
+# - every folder of vendored code in a ThirdParty/ of those packages, but
+#   licenses/ (license texts), named by its path in the component's lines;
+# - every model the app downloads (a ModelAsset's source), its Source line
+#   the model's repository and its lines naming the revision pinned.
+# It also fails unless every component gives its license as an SPDX
+# expression ("SPDX-License-Identifier: ..."), who supplies it ("Supplier:
+# ...") and where its source is ("Source: <URL>"), and unless each license
+# is an allowed one: MIT, BSD-2-Clause, BSD-3-Clause, Zlib or Apache-2.0,
+# or the LGPL for a component that ships as a library of its own, which
+# its lines name (<name>.framework). A license outside the list is
+# approved first (CLAUDE.md, Dependencies and secrets), then added here.
+# The built app is held to the NOTICE by check-release-app.sh.
+set -euo pipefail
+
+usage() {
+  sed -n '5,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+}
+
+if (($# > 0)); then
+  usage
+  exit 2
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/notice.sh
+source "${here}/lib/notice.sh"
+
+root="${NOTICE_ROOT:-$(cd "${here}/.." && pwd)}"
+readonly root notice="${root}/NOTICE"
+readonly allowed='^(MIT|BSD-2-Clause|BSD-3-Clause|Zlib|Apache-2[.]0)$'
+readonly lgpl='^LGPL-(2[.]0|2[.]1|3[.]0)-(only|or-later)$'
+
+if [[ ! -s "${notice}" ]]; then
+  echo "check-notice: no NOTICE at ${notice}" >&2
+  exit 2
+fi
+
+problems=0
+checked=0
+components="$(notice_components "${notice}")"
+readonly components
+
+# refuse prints why the NOTICE fails, and counts it.
+#   refuse <reason>
+refuse() {
+  echo "check-notice: $1" >&2
+  problems=$((problems + 1))
+}
+
+# check_license refuses a license expression with an identifier outside
+# the allowed list, or the LGPL for a component with no framework of its
+# own.
+#   check_license <name> <expression> <text>
+check_license() {
+  local name="$1" expression="$2" text="$3" identifier
+  for identifier in ${expression//[()]/ }; do
+    case "${identifier}" in
+      AND | OR) continue ;;
+      *) ;;
+    esac
+    if [[ "${identifier}" =~ ${lgpl} ]]; then
+      if ! grep -q -E '[A-Za-z0-9_-]+[.]framework' <<<"${text}"; then
+        refuse "${name} is under the LGPL but names no framework of its own (<name>.framework): the LGPL is allowed only for a library the app loads, which a person can replace"
+      fi
+    elif ! [[ "${identifier}" =~ ${allowed} ]]; then
+      refuse "${name} is under ${identifier}, which isn't an allowed license (MIT, BSD-2-Clause, BSD-3-Clause, Zlib, Apache-2.0; the LGPL for a library of its own): approve it first, then add it to check-notice.sh"
+    fi
+  done
+}
+
+# check_components refuses a component without its license, supplier or
+# source, or under a license not allowed.
+check_components() {
+  local name license supplier source text
+  while IFS="${notice_separator}" read -r name _ _ license supplier source text; do
+    checked=$((checked + 1))
+    [[ -n "${license}" ]] || refuse "${name} has no 'SPDX-License-Identifier:' line, its license as an SPDX expression"
+    [[ -n "${supplier}" ]] || refuse "${name} has no 'Supplier:' line, who supplies it"
+    [[ -n "${source}" ]] || refuse "${name} has no 'Source:' line, where its source is"
+    [[ -z "${license}" ]] || check_license "${name}" "${license}" "${text}"
+  done <<<"${components}"
+  if [[ -z "${components}" ]]; then
+    refuse "the NOTICE lists no component as '- <name> <version>', so none was checked"
+  fi
+}
+
+# check_pins refuses a package pinned that no component's Source names
+# at the version pinned, and a package with a remote dependency that
+# nothing pins.
+check_pins() {
+  local resolved address version revision listed manifest
+  while IFS="${notice_separator}" read -r resolved address version revision; do
+    [[ -n "${resolved}" ]] || continue
+    checked=$((checked + 1))
+    listed="$(awk -F"${notice_separator}" -v address="${address}" '$6 == address { print $1 " " $2 }' <<<"${components}")"
+    if [[ -z "${listed}" ]]; then
+      refuse "${resolved} pins ${address} ${version}, which no NOTICE component's Source names: list it (CLAUDE.md, Dependencies and secrets)"
+    elif [[ "${listed}" != *" ${version}" ]]; then
+      refuse "NOTICE lists ${listed}, but ${resolved} pins ${version}"
+    fi
+  done < <(resolved_pins "${root}")
+  while IFS= read -r manifest; do
+    if grep -q -E '[.]package[(][[:space:]]*url:' "${root}/${manifest}" \
+      && [[ ! -f "${root}/${manifest%Package.swift}Package.resolved" ]]; then
+      refuse "${manifest} depends on a remote package, but no Package.resolved beside it pins one"
+    fi
+  done < <(repository_files "${root}" 'Packages/*/Package.swift')
+}
+
+# check_vendored refuses a folder of vendored code no component names.
+check_vendored() {
+  local folder
+  while IFS= read -r folder; do
+    [[ -n "${folder}" ]] || continue
+    checked=$((checked + 1))
+    if ! awk -F"${notice_separator}" -v folder="${folder}/" 'index($7, folder) { found = 1 } END { exit !found }' \
+      <<<"${components}"; then
+      refuse "${folder} is vendored code no NOTICE component names: list it with that path"
+    fi
+  done < <(vendored_folders "${root}")
+}
+
+# check_models refuses a model the app downloads that no component's
+# Source and revision name.
+check_models() {
+  local url repository revision
+  while IFS= read -r url; do
+    [[ -n "${url}" ]] || continue
+    checked=$((checked + 1))
+    repository="$(model_repository "${url}")"
+    revision="$(model_revision "${url}")"
+    if ! awk -F"${notice_separator}" -v repository="${repository}" -v revision="${revision}" \
+      '$6 == repository && index($7, revision) { found = 1 } END { exit !found }' <<<"${components}"; then
+      refuse "the app downloads ${repository} at ${revision:-no pinned revision}, which no NOTICE component's Source and revision name (${url})"
+    fi
+  done < <(model_sources "${root}")
+}
+
+check_components
+shipped_before="${checked}"
+check_pins
+check_vendored
+check_models
+if ((checked == shipped_before)); then
+  refuse "found no package, vendored code or model the app ships, so nothing was checked"
+fi
+
+if ((problems > 0)); then
+  echo "check-notice: ${problems} problem(s) in ${notice}" >&2
+  exit 1
+fi
+echo "check-notice: NOTICE lists every package, vendored folder and model the app ships, each under an allowed license"
