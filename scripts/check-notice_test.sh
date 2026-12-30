@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 #
 # Tests for check-notice.sh, on small repositories made here: a package
-# pinning one remote package, vendored code of two licenses, a model the
-# app downloads, and a NOTICE that lists them, changed one way per case.
+# pinning one remote package, vendored code of two licenses, and a NOTICE
+# that lists them and a model the app downloads, changed one way per case.
+# That NOTICE lists every model the app's code downloads, and no other, is
+# SeparationTests' ModelNoticeTests' to check.
 #
 # Usage:
 #   scripts/check-notice_test.sh
@@ -40,17 +42,6 @@ notice() {
     "  Source: https://huggingface.co/acme/big-model" "$@" >"${root}/NOTICE"
 }
 
-# model writes the app's model list, its source at the revision given.
-#   model <root> <repository> <revision>
-model() {
-  mkdir -p "$1/Packages/Kit/Sources/Models"
-  printf '%s\n' "public struct ModelAsset {" "    public init(name: String, source: String, files: [String]) {}" \
-    "    public static let big = ModelAsset(" '        name: "big.aimodel",' \
-    "        source: \"https://huggingface.co/$2/resolve/\"" \
-    "            + \"$3/big.aimodel\"," "        files: [])" "}" \
-    >"$1/Packages/Kit/Sources/Models/ModelAsset.swift"
-}
-
 # repo makes a repository that ships what NOTICE lists, and prints its
 # root. Its files are left unstaged: the gate reads what git would commit.
 #   repo <name>
@@ -71,7 +62,6 @@ repo() {
   echo "int thing(void);" >"${root}/Packages/Lib/ThirdParty/libthing/thing.h"
   echo "// swift-tools-version: 6.2" >"${root}/Packages/Lib/Package.swift"
   echo "struct Lib {}" >"${root}/Packages/Lib/Sources/Lib/Lib.swift"
-  model "${root}" acme/big-model "${revision}"
   notice "${root}"
   echo "${root}"
 }
@@ -112,10 +102,6 @@ ignored_vendored="$(repo ignored-vendored)"
 mkdir -p "${ignored_vendored}/Packages/Kit/ThirdParty/build"
 echo "build/" >"${ignored_vendored}/Packages/Kit/ThirdParty/.gitignore"
 echo "scratch" >"${ignored_vendored}/Packages/Kit/ThirdParty/build/out.o"
-new_revision="$(repo new-revision)"
-model "${new_revision}" acme/big-model "${other_revision}"
-new_model="$(repo new-model)"
-model "${new_model}" acme/bigger-model "${revision}"
 not_allowed="$(repo not-allowed)"
 edit "${not_allowed}/NOTICE" '/^- Widget/,/^$/s/Identifier: MIT/Identifier: GPL-3.0-only/'
 # expression makes a repository whose Widget is under the expression
@@ -153,8 +139,6 @@ printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "repositoryURL" : "https://github.com/evil/evil.git",' \
   '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
   >"${old_resolved}/Packages/Kit/Package.resolved"
-moving_model="$(repo moving-model)"
-model "${moving_model}" acme/big-model main
 registry_pin="$(repo registry-pin)"
 printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
   '.package(id: "acme.gadget", exact: "1.0.0"),' >"${registry_pin}/Packages/Kit/Package.swift"
@@ -199,18 +183,10 @@ binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Framew
 unreadable_binary="$(repo unreadable-binary)"
 printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
   >"${unreadable_binary}/Packages/Kit/Package.swift"
-typed_model="$(repo typed-model)"
-printf '%s\n' "extension ModelAsset {" "    static let other: ModelAsset = .init(" \
-  '        name: "other.aimodel",' "        source: \"https://huggingface.co/acme/other-model/resolve/\"" \
-  "            + \"${revision}/other.aimodel\"," "        files: [])" "}" \
-  >"${typed_model}/Packages/Kit/Sources/Models/Other.swift"
-built_source="$(repo built-source)"
-printf '%s\n' "extension ModelAsset {" "    static let built = ModelAsset(" \
-  '        name: "built.aimodel",' "        source: \"https://huggingface.co/\\(owner)/resolve/\"" \
-  "            + \"${revision}/built.aimodel\"," "        files: [])" "}" \
-  >"${built_source}/Packages/Kit/Sources/Models/Built.swift"
-no_model="$(repo no-model)"
-rm "${no_model}/Packages/Kit/Sources/Models/ModelAsset.swift"
+no_revision="$(repo no-revision)"
+edit "${no_revision}/NOTICE" 's/^  At revision .*$/  At its latest revision./'
+two_revisions="$(repo two-revisions)"
+notice "${two_revisions}" "  Or at revision ${other_revision}."
 nothing_listed="$(repo nothing-listed)"
 echo "PracticeKit ships nothing of anyone else's." >"${nothing_listed}/NOTICE"
 nothing_shipped="${workdir}/nothing-shipped"
@@ -240,14 +216,6 @@ expect_output fail "a file of code directly in a ThirdParty/" \
 expect_output fail "vendored code the NOTICE doesn't name" \
   "Packages/Kit/ThirdParty/newcode is vendored code no NOTICE component names" gate "${new_vendored}"
 expect_exit pass "a folder git ignores in a ThirdParty/" gate "${ignored_vendored}"
-expect_output fail "a model at a revision the NOTICE doesn't name" \
-  "the app downloads https://huggingface.co/acme/big-model at ${other_revision}, which no NOTICE component's Source and revision name" \
-  gate "${new_revision}"
-expect_output fail "a model from a repository the NOTICE doesn't name" \
-  "the app downloads https://huggingface.co/acme/bigger-model at ${revision}" gate "${new_model}"
-expect_output fail "a model at no pinned revision" \
-  "the app downloads https://huggingface.co/acme/big-model at no pinned revision: pin it" \
-  gate "${moving_model}"
 expect_output fail "a registry package's pin, which has no location" \
   "acme.gadget is pinned with no location" gate "${registry_pin}"
 expect_output fail "a pin without its location" "widget is pinned with no location" \
@@ -275,13 +243,10 @@ expect_output fail "a binary target in the repository the NOTICE doesn't name" \
 expect_output fail "a manifest naming a binary target that SwiftPM can't read" \
   "Packages/Kit/Package.swift names binaryTarget, but SwiftPM can't evaluate it" \
   gate "${unreadable_binary}"
-expect_output fail "a model declared with its type, '.init(', from a repository the NOTICE doesn't name" \
-  "the app downloads https://huggingface.co/acme/other-model at ${revision}" gate "${typed_model}"
-expect_output fail "a model whose source isn't string literals" \
-  "Packages/Kit/Sources/Models/Built.swift makes a ModelAsset whose source isn't string literals joined by +" \
-  gate "${built_source}"
-expect_output fail "no model found, though the app downloads one" \
-  "found no model the app downloads (a ModelAsset in the packages' sources)" gate "${no_model}"
+expect_output fail "a model whose lines name no revision" \
+  "the model from https://huggingface.co/acme/big-model names no one revision" gate "${no_revision}"
+expect_output fail "a model whose lines name two revisions" \
+  "the model from https://huggingface.co/acme/big-model names no one revision" gate "${two_revisions}"
 expect_output fail "a license outside the allowed list" \
   "Widget is under GPL-3.0-only, which isn't an allowed license" gate "${not_allowed}"
 for broken in trailing-and no-operator open-parenthesis leading-or star; do
@@ -309,7 +274,7 @@ expect_output fail "a Package.resolved whose pins can't be read" \
 expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
   gate "${nothing_listed}"
 expect_output fail "a repository with nothing to hold the NOTICE to" \
-  "found no package, vendored code or model the app ships, so nothing was checked" \
+  "found no package or vendored code the app ships, so nothing was checked" \
   gate "${nothing_shipped}"
 
 finish_tests

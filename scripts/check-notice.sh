@@ -19,10 +19,10 @@
 #   licenses/ (license texts), named by its path in the component's lines;
 #   and nothing directly in a ThirdParty/ but its README.md, a .gitignore
 #   and license texts;
-# - every model the app downloads (a ModelAsset's source, its address
-#   string literals joined by +), its Source line the model's repository
-#   and its lines naming the revision its address pins, which it must;
-#   and at least one model, as the app downloads its separation model.
+# - every model it lists (a component whose Source is on huggingface.co)
+#   naming one revision, the commit the app downloads it at; that it
+#   lists every model the app downloads is SeparationTests'
+#   ModelNoticeTests' to check.
 # It also fails unless every component the app ships gives its version,
 # and every component its license as an SPDX expression, identifiers
 # joined by AND or OR ("SPDX-License-Identifier: ..."), who supplies it
@@ -240,36 +240,23 @@ check_vendored() {
   done <<<"${folders}"
 }
 
-# check_models refuses a model the app downloads that no component's
-# Source and revision name, a model whose source can't be read, and
-# finding none: the app downloads its separation model, so a reader that
-# finds no model has missed it.
+# check_models refuses a model the NOTICE lists (a component whose
+# Source is on huggingface.co) whose lines name no one revision, the
+# commit the app downloads it at, which the SBOM names it at. That the
+# NOTICE lists every model the app downloads, at the commit its address
+# pins, is SeparationTests' ModelNoticeTests' to check: the compiler
+# holds every model to ModelAsset.swift, which no reader here could.
 check_models() {
-  local places file url repository revision
-  places="$(model_sources "${root}")"
+  local listed source revision
+  listed="$(notice_models "${notice}")"
   models=""
-  if [[ -z "${places}" ]]; then
-    refuse "found no model the app downloads (a ModelAsset in the packages' sources), though it downloads its separation model: if it no longer does, take this floor out of check-notice.sh"
-    return 0
-  fi
-  while IFS="${notice_separator}" read -r file url; do
-    checked=$((checked + 1))
-    if [[ -z "${url}" ]]; then
-      refuse "${file} makes a ModelAsset whose source isn't string literals joined by +, which the gate can't read: write its address so"
-      continue
-    fi
-    repository="$(model_repository "${url}")"
-    revision="$(model_revision "${url}")"
-    models+="${repository}"$'\n'
+  while IFS="${notice_separator}" read -r source revision; do
+    [[ -n "${source}" ]] || continue
+    models+="${source}"$'\n'
     if [[ -z "${revision}" ]]; then
-      refuse "the app downloads ${repository} at no pinned revision: pin it, a commit of 40 hexadecimal digits in its address (${url})"
-      continue
+      refuse "the model from ${source} names no one revision, the commit (40 hexadecimal digits) the app downloads it at, which the SBOM names it at"
     fi
-    if ! awk -F"${notice_separator}" -v repository="${repository}" -v revision="${revision}" \
-      '$6 == repository && index($7, revision) { found = 1 } END { exit !found }' <<<"${components}"; then
-      refuse "the app downloads ${repository} at ${revision}, which no NOTICE component's Source and revision name (${url})"
-    fi
-  done <<<"${places}"
+  done <<<"${listed}"
 }
 
 # check_versions refuses a component the app ships with no version: the
@@ -313,11 +300,11 @@ check_models
 check_versions
 check_license_texts
 if ((checked == shipped_before)); then
-  refuse "found no package, vendored code or model the app ships, so nothing was checked"
+  refuse "found no package or vendored code the app ships, so nothing was checked"
 fi
 
 if ((problems > 0)); then
   echo "check-notice: ${problems} problem(s) in ${notice}" >&2
   exit 1
 fi
-echo "check-notice: NOTICE lists every package, vendored folder and model the app ships, each under an allowed license"
+echo "check-notice: NOTICE lists every package and vendored folder the app ships, each under an allowed license, and each model at one revision"

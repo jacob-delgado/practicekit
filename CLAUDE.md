@@ -428,9 +428,10 @@ Simple-UX principles that hold everywhere:
   enforces the deny list on pull requests. Every bundled component and
   downloaded model goes in NOTICE in the same change, with its license
   as an SPDX expression, its supplier and its source: `just lint-notice`
-  refuses a pinned package, vendored folder or model NOTICE doesn't
-  list, and a license outside its allowed list (MIT, BSD, zlib, Apache
-  2.0; the LGPL for a library of its own), which grows only by approval.
+  refuses a pinned package or vendored folder NOTICE doesn't list, and
+  a license outside its allowed list (MIT, BSD, zlib, Apache 2.0; the
+  LGPL for a library of its own), which grows only by approval; a unit
+  test, `ModelNoticeTests`, refuses a model it doesn't list.
 - **Week-long age gate.** Never adopt a version published less than 7 days
   ago (mise enforces it for tools; check a Swift package's tag date by hand).
   A known-CVE fix overrides the cooldown; name the advisory in the commit.
