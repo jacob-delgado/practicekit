@@ -3928,7 +3928,10 @@ suggestion the user takes is recorded.
   looked up online) are given the new artwork, their sound left as it
   was, counted as made and said apart, as a rename is ("Puts the new
   artwork on 12 mixes made before their song's artwork changed. Their
-  sound doesn't change."); a mix made after it is left alone. Its end
+  sound doesn't change."); a mix made after it is left alone. Artwork
+  chosen or found as the export runs reaches the mixes it made too, as
+  each song's cover is read as the export reaches it and again once its
+  mixes are made. Its end
   says so ("Put the new artwork on 12 mixes."), and names a mix that
   couldn't take it, with what to do ("Harbor Road's mix “Harbor Road -
   1.m4a” still has its old artwork, as it couldn't be changed. Choose

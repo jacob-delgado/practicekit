@@ -129,10 +129,12 @@ public struct SongExporter: Sendable {
         self.trashItem = trashItem
     }
 
-    /// Makes every pending variant of `song`, reporting how many are done of
-    /// how many, and returns the files made, after giving the mixes made
-    /// before its artwork changed the new artwork
-    /// (``Options/madeBeforeTheArtwork(of:)``). Cancelling stops between files
+    /// Makes every pending variant of `listed`, a song as the library
+    /// listed it, its cover read again from its folder, reporting how many
+    /// are done of how many, and returns the files made, after giving the
+    /// mixes made before its artwork changed the new artwork
+    /// (``Options/madeBeforeTheArtwork(of:)``), and every mix it made the
+    /// artwork chosen or found as it ran. Cancelling stops between files
     /// and returns those already made, which stay. Throws
     /// ``Failure/songGone`` when the song's folder is gone, and
     /// ``Failure/songChanged`` when its tracks are made again as they are
@@ -140,17 +142,21 @@ public struct SongExporter: Sendable {
     /// ``Interrupted``, saying how far it got; the mixes made from tracks
     /// made again meanwhile are put in the Trash, never kept as the song's.
     public func export(
-        _ song: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
+        _ listed: Song, progress: @escaping @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws -> Made {
-        guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
+        guard FileManager.default.fileExists(atPath: listed.folder.path(percentEncoded: false))
         else { throw Failure.songGone }
+        // Its cover as its folder holds it now: one chosen or found since
+        // the library listed it, or since an export of many songs began.
+        let song = listed.withCoverAsSaved()
         let tags = MixTags(song)
         let renamed = try await retag(tags)
-        let artwork = try await giveArtwork(tags)
+        var artwork = await giveArtwork(tags, to: try madeBeforeTheArtwork(of: song))
         let variants = try options.pending(for: song)
         guard !variants.isEmpty else {
+            artwork += await artworkChanged(since: song, on: renamed)
             return Made(
-                files: [], total: 0, renamed: renamed,
+                files: [], total: 0, renamed: renamed.map(\.file),
                 coverLeftOut: tags.leavesCoverOut(of: renamed.count, as: options.format),
                 givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
         }
@@ -179,8 +185,10 @@ public struct SongExporter: Sendable {
             throw interrupted(song, made: made, of: variants.count, from: tracks, by: error)
         }
         progress(made.count, variants.count)
+        artwork += await artworkChanged(
+            since: song, on: renamed + zip(variants, made).map { ($0, $1) })
         return Made(
-            files: made, total: variants.count, renamed: renamed,
+            files: made, total: variants.count, renamed: renamed.map(\.file),
             coverLeftOut: tags.leavesCoverOut(
                 of: made.count + renamed.count, as: options.format),
             givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
@@ -189,11 +197,12 @@ public struct SongExporter: Sendable {
     /// Renames and retags each mix of the song `tags` tags made for a
     /// tempo it no longer has (``Options/retagged(for:)``) for the one it
     /// has, its audio left as it is, then removes the earlier name.
-    /// Returns where they went; stopped, it returns those renamed so far.
-    private func retag(_ tags: MixTags) async throws -> [URL] {
+    /// Returns where they went, by variant; stopped, it returns those
+    /// renamed so far.
+    private func retag(_ tags: MixTags) async throws -> [(variant: ExportVariant, file: URL)] {
         let song = tags.song
         let mixes = SongFolder.mixes(in: song.folder)
-        var renamed: [URL] = []
+        var renamed: [(variant: ExportVariant, file: URL)] = []
         for (variant, name) in try options.retagged(for: song) {
             guard !Task.isCancelled else { break }
             let earlier = mixes.appending(path: name)
@@ -203,7 +212,7 @@ public struct SongExporter: Sendable {
                     fileExtension: options.format.fileExtension))
             try await retag(earlier, as: final, variant: variant, tags: tags)
             try FileManager.default.removeItem(at: earlier)
-            renamed.append(final)
+            renamed.append((variant, final))
         }
         return renamed
     }
@@ -347,7 +356,9 @@ extension SongExporter {
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
                 plan.add(renamed: try songOptions.retagged(for: song).count)
-                plan.add(givenArtwork: try songOptions.madeBeforeTheArtwork(of: song).count)
+                plan.add(
+                    givenArtwork: try songOptions.madeBeforeTheArtwork(of: song.withCoverAsSaved())
+                        .count)
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
