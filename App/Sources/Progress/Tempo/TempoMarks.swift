@@ -110,9 +110,11 @@ struct TempoMarks: ChartContent {
 enum TempoSeries {
     /// The song's tempo, warm and cold: the system's blue, never the
     /// accent, which the person picks: a yellow one reads about 1.5:1 on
-    /// the window, under the 3:1 a mark needs, and a graphite one is the
-    /// gray of a miss. Measured in the previews' renders, the blue holds
-    /// 3.5:1 against the window in light and 5.2:1 in dark.
+    /// white, under the 3:1 a mark needs, and a graphite one is the gray
+    /// of a miss. Measured in the previews' renders, the blue holds 3.5:1
+    /// on the chart's white (#FFFFFF) in light and 5.2:1 on #1E1E1E in
+    /// dark, but only 3.0:1 on the window's gray (#ECECEC): moved off the
+    /// white, it needs measuring again.
     nonisolated static let tempoColor = Color.blue
 
     /// The line's name, as the legend says it.
