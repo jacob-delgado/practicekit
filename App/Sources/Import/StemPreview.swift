@@ -220,7 +220,9 @@ extension StemPreviewView {
     }
 }
 
-/// A small waveform: one bar per peak, mirrored about the middle.
+/// A small waveform: one bar per peak, mirrored about the middle, in the
+/// gray the player's waveform draws, not the accent, which the person
+/// picks: a yellow shape all but vanished on the sheet.
 private struct MiniWaveform: View {
     let peaks: [Float]
 
@@ -234,7 +236,7 @@ private struct MiniWaveform: View {
                     x: CGFloat(index) * width, y: (size.height - height) / 2,
                     width: max(1, width - 0.5),
                     height: height)
-                context.fill(Path(bar), with: .color(.accentColor.opacity(0.8)))
+                context.fill(Path(bar), with: .color(.secondary))
             }
         }
     }
