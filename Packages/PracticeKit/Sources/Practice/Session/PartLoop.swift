@@ -47,16 +47,16 @@ public struct PartLoop: Equatable, Sendable {
         seconds = start...max(start, songEnd)
         // A part exactly a bar in has that whole bar before it.
         comesIn =
-            partStart <= 0
+            partStart <= Self.barGrain
             ? .atTheSongsStart
             : partStart < barBefore - Self.barGrain ? .fromTheSongsStart : .fromTheBarBefore
     }
 
-    /// How far a bar measured from the beats found may be off, in
-    /// seconds: each beat falls on the beat finder's grain, about 6 ms, so
-    /// a bar is good to about a hundredth of a second. This allows a few,
-    /// still under a 32nd note at any tempo a song is played, and a start
-    /// read back from a file.
+    /// How far a bar measured from the beats found, or a part's start, may
+    /// be off, in seconds: each beat falls on the beat finder's grain,
+    /// about 6 ms, so a bar is good to about a hundredth of a second. This
+    /// allows a few, still under a 32nd note at the tempos songs are
+    /// played, and a start read back from a file.
     private static let barGrain = 0.03
 
     /// Where a run over it comes into the part, said: "from the start",
