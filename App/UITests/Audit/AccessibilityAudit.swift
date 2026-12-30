@@ -24,9 +24,9 @@ extension XCUIApplication {
     ///   whatever is behind the window: inside the sidebar, whose rows draw
     ///   in the system's vibrant label colors, which AppKit keeps readable
     ///   over whatever is behind the window (what the app adds there, a
-    ///   badge or a count, is measured in its preview's renders, not yet
-    ///   by the picture); on what the system draws there itself, an
-    ///   alert's sheet (which AppKit describes as "alert"), where the audit
+    ///   badge or a count, is measured in its preview's renders until the
+    ///   picture judges the sidebar, issue #728); on what the system draws
+    ///   there itself, an alert's sheet (which AppKit describes as "alert"), where the audit
     ///   failed a message at 7.8:1 as drawn (2026-12-24), and a window's
     ///   title, which AppKit draws in the title bar, on its material, in
     ///   the system's own gray: the audit failed Settings' "General" and

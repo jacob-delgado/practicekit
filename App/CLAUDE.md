@@ -818,7 +818,8 @@ The root's binding references apply; these are the decisions already made:
   measured, are its check. And so does the sidebar, whose rows draw in
   the system's vibrant label colors, which AppKit keeps readable over
   whatever is behind the window; what the app adds there, a badge or a
-  count, is measured in its preview's renders, not yet by the picture.
+  count, is measured in its preview's renders until the picture judges
+  the sidebar too (#728).
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
