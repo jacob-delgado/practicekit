@@ -2,6 +2,7 @@ import AudioEngine
 import Journal
 import Library
 import Pipeline
+import Practice
 import PracticeVocabulary
 import SongTempo
 import SwiftUI
@@ -40,6 +41,7 @@ struct MainWindow: View {
     @MainActor private static var tunedThisLaunch = false
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.appearsActive) private var isInFront
     @Environment(MetronomeModel.self) private var metronome
     /// The preferences of whoever practices: the app's one model.
     private let preferences: PreferencesModel
@@ -424,14 +426,31 @@ extension MainWindow {
 
     private func performOnSession(_ action: ControlAction) {
         switch action {
-        case .clean: session?.record(.clean)
-        case .miss: session?.record(.miss)
+        case .clean: mark(.clean)
+        case .miss: mark(.miss)
         case .previousStep: session?.previous()
         case .nextStep: session?.next()
         // A pedal can't click a dialog: its first press asks, a second stops.
         case .stopSession:
             if session?.isAskingToStop == true { session?.stop() } else { session?.askToStop() }
         default: break
+        }
+    }
+
+    /// Clean or Miss as its key would do it: the session's while it takes
+    /// the key, else, on the Theory page in the window in front, the
+    /// flash card's Return and Not Yet.
+    private func mark(_ rep: Rep) {
+        let cardTakesIt =
+            session?.canMark(rep) != true && isInFront && sidebarSelection.wrappedValue == .learn
+            && !SheetInFront.isShowingNow
+        guard cardTakesIt else {
+            session?.record(rep)
+            return
+        }
+        switch rep {
+        case .clean: learn.pressReturn()
+        case .miss: learn.answer(knewIt: false)
         }
     }
 

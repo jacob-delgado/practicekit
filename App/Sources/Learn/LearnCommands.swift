@@ -23,10 +23,10 @@ struct LearnCommands: Commands {
             // a session takes their keys.
             Button(returnTitle) {
                 guard !Self.isSheetInFront else { return }
-                pressReturn()
+                theory?.pressReturn()
             }
             .keyboardShortcut(keys.takesReturn ? KeyboardShortcut(.return, modifiers: []) : nil)
-            .disabled(!canPressReturn)
+            .disabled(theory?.canPressReturn != true)
             Button("Not Yet") {
                 guard !Self.isSheetInFront else { return }
                 theory?.answer(knewIt: false)
@@ -86,25 +86,6 @@ extension LearnCommands {
         case .allAsked: "Go Again"
         case .unread: "Try Again"
         case .question, nil: "Show Answer"
-        }
-    }
-
-    private var canPressReturn: Bool {
-        switch theory?.deal.face {
-        case .question, .answer, .unread, .allAsked: true
-        case .empty: theory?.deck == .due
-        case nil: false
-        }
-    }
-
-    private func pressReturn() {
-        guard let theory else { return }
-        switch theory.deal.face {
-        case .answer: theory.answer(knewIt: true)
-        case .question: theory.showAnswer()
-        case .empty: theory.takeDueWayOn()
-        case .allAsked: theory.dealAgain()
-        case .unread: theory.readCardsAgain()
         }
     }
 }
