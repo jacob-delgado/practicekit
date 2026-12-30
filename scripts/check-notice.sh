@@ -285,6 +285,24 @@ check_versions() {
   done <<<"${components}"
 }
 
+# check_license_texts refuses a component the app ships that names no
+# license text in it (In the app: Licenses/<folder>/<file>): the app's
+# Acknowledgments window shows a component only with its texts, and
+# check-release-app.sh finds the texts it names. A model ships no text.
+check_license_texts() {
+  local name source text paths
+  while IFS="${notice_separator}" read -r name _ _ _ _ source text; do
+    [[ -n "${name}" ]] || continue
+    if grep -q -x -F -- "${source}" <<<"${models}"; then
+      continue
+    fi
+    paths="$(notice_license_paths <<<"${text}")"
+    if [[ -z "${paths}" ]]; then
+      refuse "${name} names no license text in the app ('In the app: Licenses/<folder>/<file>'), which the Acknowledgments window shows it with"
+    fi
+  done <<<"${components}"
+}
+
 models=""
 check_components
 shipped_before="${checked}"
@@ -293,6 +311,7 @@ check_binary_targets
 check_vendored
 check_models
 check_versions
+check_license_texts
 if ((checked == shipped_before)); then
   refuse "found no package, vendored code or model the app ships, so nothing was checked"
 fi

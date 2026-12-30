@@ -25,11 +25,14 @@ notice() {
   shift
   printf '%s\n' "PracticeKit" "Copyright (c) 2026 Someone" "" \
     "- Widget 2.0.0 (acme/widget)" "  Copyright (c) Acme. MIT License." \
+    "  In the app: Licenses/widget/LICENSE." \
     "  SPDX-License-Identifier: MIT" "  Supplier: Acme" "  Source: https://github.com/acme/widget" \
     "" "- Fast Math 1.0" "  Vendored in" "  Packages/Kit/ThirdParty/fastmath/." \
+    "  In the app: Licenses/fastmath/LICENSE." \
     "  SPDX-License-Identifier: (BSD-3-Clause OR Zlib)" "  Supplier: Fast People" \
     "  Source: https://example.com/fastmath" \
     "" "- Thing 3.1" "  Vendored in Packages/Lib/ThirdParty/libthing/, built as Thing.framework." \
+    "  In the app: Licenses/Thing/COPYING and Licenses/Thing/LGPL-2.1.txt." \
     "  SPDX-License-Identifier: LGPL-2.0-or-later AND LGPL-2.1-or-later" \
     "  Supplier: Thing Project" "  Source: https://thing.example.org" \
     "" "Models downloaded at run time:" "" "- Big Model (weights)" \
@@ -140,6 +143,8 @@ no_license="$(repo no-license)"
 edit "${no_license}/NOTICE" '/^- Widget/,/^$/{/SPDX-License-Identifier/d;}'
 no_supplier="$(repo no-supplier)"
 edit "${no_supplier}/NOTICE" '/^- Fast Math/,/^$/{/Supplier:/d;}'
+no_license_text="$(repo no-license-text)"
+edit "${no_license_text}/NOTICE" '/^- Fast Math/,/^$/{/In the app:/d;}'
 no_source="$(repo no-source)"
 # shellcheck disable=SC2016 # sed's $, the last line, not bash's
 edit "${no_source}/NOTICE" '/^- Big Model/,${/Source:/d;}'
@@ -297,6 +302,8 @@ expect_output fail "a component without its supplier" "Fast Math has no 'Supplie
   gate "${no_supplier}"
 expect_output fail "a component without its source" "Big Model has no 'Source:' line" \
   gate "${no_source}"
+expect_output fail "a component the app ships without its license text in the app" \
+  "Fast Math names no license text in the app" gate "${no_license_text}"
 expect_output fail "a Package.resolved whose pins can't be read" \
   "Packages/Kit/Package.resolved has pins jq can't read" gate "${old_resolved}"
 expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
