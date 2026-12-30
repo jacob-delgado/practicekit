@@ -30,6 +30,7 @@ let package = Package(
         .library(name: "SongTempo", targets: ["SongTempo"]),
         .library(name: "Coaching", targets: ["Coaching"]),
         .library(name: "Updates", targets: ["Updates"]),
+        .library(name: "Acknowledgements", targets: ["Acknowledgements"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -163,6 +164,8 @@ let package = Package(
             dependencies: ["SongTempo", "Library", "Journal", "Practice", "PracticeVocabulary"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
         .testTarget(name: "UpdatesTests", dependencies: ["Updates"]),
+        .target(name: "Acknowledgements"),
+        .testTarget(name: "AcknowledgementsTests", dependencies: ["Acknowledgements"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
