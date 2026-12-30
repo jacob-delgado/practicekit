@@ -188,24 +188,20 @@ struct NestedSectionsTests {
         #expect(playing?.name == "Chorus")
     }
 
-    @Test func nextAndPreviousStepThroughEveryStartAcrossRows() {
+    @Test func withNoBandNamedNextAndPreviousGoByStartsAcrossRows() {
         // Arrange: Hard bar inside the chorus, and its first bars
         var sections = Self.found
         sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
         sections.save(SongSection(name: "Way in", start: 45, end: 49), leeway: Self.bar)
 
         // Act
-        let back = sections.section(startingBefore: 53)
-        let backAgain = sections.section(startingBefore: 51)
-        let next = sections.section(startingAfter: 40)
-        let nextAgain = sections.section(startingAfter: 45)
+        let next = sections.section(after: nil, at: 40)
+        let back = sections.section(before: nil, at: 60)
 
         // Assert: in song order across the rows, the longer first where
         // two start together
-        #expect(back?.name == "Hard bar")
-        #expect(backAgain?.name == "Chorus")
         #expect(next?.name == "Chorus")
-        #expect(nextAgain?.name == "Hard bar")
+        #expect(back?.name == "Hard bar")
         #expect(
             sections.all.map(\.name) == ["Verse", "Chorus", "Way in", "Hard bar", "Verse"])
     }
@@ -236,6 +232,41 @@ struct NestedSectionsTests {
 
         // Assert
         #expect(under == ["Hard bar", "Chorus"])
+    }
+
+    @Test func nextAndPreviousReachEveryBandTwoSharingAStartIncluded() throws {
+        // Arrange: the chorus, its first bars, and a hard bar in it
+        var sections = Self.found
+        sections.save(SongSection(name: "Way in", start: 45, end: 49), leeway: Self.bar)
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        let chorus = try #require(sections.all.first { $0.id == Self.chorus.id })
+        let wayIn = try #require(sections.all.first { $0.name == "Way in" })
+
+        // Act
+        let next = sections.section(after: chorus, at: 45)
+        let nextAgain = sections.section(after: wayIn, at: 45.5)
+        let back = sections.section(before: wayIn, at: 45)
+
+        // Assert: band by band, the longer first where two start together
+        #expect(next?.name == "Way in")
+        #expect(nextAgain?.name == "Hard bar")
+        #expect(back?.name == "Chorus")
+    }
+
+    @Test func previousGoesBackToTheBandPlayingThenToTheOneBefore() throws {
+        // Arrange: the chorus's first bars, and a hard bar in it
+        var sections = Self.found
+        sections.save(SongSection(name: "Way in", start: 45, end: 49), leeway: Self.bar)
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        let hardBar = try #require(sections.all.first { $0.name == "Hard bar" })
+
+        // Act
+        let fromInside = sections.section(before: hardBar, at: 54)
+        let fromItsStart = sections.section(before: hardBar, at: 52)
+
+        // Assert
+        #expect(fromInside?.name == "Hard bar")
+        #expect(fromItsStart?.name == "Way in")
     }
 
     @Test func aPartNamesEachSectionItLiesInsideTheInnermostFirst() throws {

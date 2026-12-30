@@ -15,7 +15,11 @@ final class SectionStripUITests: UITestCase {
     /// A section saved before the suggestions come, inside the first of
     /// them, has a row of its own beneath them once they do: whole and
     /// clickable, never drawn under one (which once made LoopUITests'
-    /// `testALoopSavedAsASectionAppearsAboveTheWaveform` flake).
+    /// `testALoopSavedAsASectionAppearsAboveTheWaveform` flake). Saved
+    /// a second in, it most likely comes first, as the beats and then the
+    /// sections are found after the song opens; should the suggestions
+    /// come first, Bridge must stay clear of them all the same. A click
+    /// on the suggestion it lies in, starting with it, names that one.
     @MainActor
     func testASectionSavedBeforeTheSuggestionsStaysClickable() throws {
         // Arrange: the opening second looped and saved as Bridge at once
@@ -55,6 +59,23 @@ final class SectionStripUITests: UITestCase {
         // Assert: Bridge's, from its start
         XCTAssertTrue(app.groups["Section"].staticTexts["Bridge"].appears(within: 5))
         XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(bridge), in: app).exists)
+
+        // Act: the first suggestion clicked, which starts with Bridge
+        let first = try XCTUnwrap(
+            suggestions.allElementsBoundByIndex.first {
+                Self.secondsOf($0) == Self.secondsOf(bridge)
+            })
+        first.click()
+
+        // Assert: the band clicked is the one named, not Bridge inside it
+        let firstTitle = "\(Self.name(of: first))?"
+        XCTAssertTrue(app.groups["Section"].staticTexts[firstTitle].appears(within: 5))
+
+        // Act: Next Section
+        app.typeKey(.rightArrow, modifierFlags: [.command, .option])
+
+        // Assert: Bridge, the band starting with it, is next
+        XCTAssertTrue(app.groups["Section"].staticTexts["Bridge"].appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -135,6 +156,13 @@ extension SectionStripUITests {
             NSPredicate(
                 format: "label CONTAINS ' (suggested), ' AND NOT label BEGINSWITH %@", "\(saved), ")
         )
+    }
+
+    /// A suggestion's name, as its band reads it first: "Verse" of
+    /// "Verse (suggested), 0:16 to 0:32".
+    @MainActor
+    private static func name(of band: XCUIElement) -> String {
+        band.label.components(separatedBy: " (suggested), ").first ?? band.label
     }
 
     /// The second a section's band says it starts at ("Verse (suggested),

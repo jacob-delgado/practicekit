@@ -127,6 +127,47 @@ struct SongPlaceTests {
         #expect(place.section == Self.chorus)
     }
 
+    /// "Chorus?" from 0:45, and "Into Chorus", saved, across its start.
+    private static func chorusWithAWayInAcrossItsStart() -> SongPlace {
+        let place = SongPlace()
+        place.follow(
+            SongSections([
+                SongSection(name: "Into Chorus", start: 43, end: 47),
+                Self.foundChorus,
+            ]), rigs: SectionRigs())
+        return place
+    }
+
+    private static let foundChorus = SongSection(
+        name: "Chorus", start: 45, end: 75, isConfirmed: false)
+
+    @Test func aBandChosenIsTheSectionPlayingWhileTheSongIsInIt() {
+        // Arrange: at the chorus's start, as a click on it plays from there
+        let place = Self.chorusWithAWayInAcrossItsStart()
+        place.move(to: 45)
+
+        // Act
+        place.choose(Self.foundChorus.id)
+        place.move(to: 46)
+
+        // Assert: the chorus, not the saved way in across its start
+        #expect(place.section == Self.foundChorus)
+    }
+
+    @Test func aBandChosenIsLetGoOnceTheSongLeavesIt() {
+        // Arrange: the chorus chosen
+        let place = Self.chorusWithAWayInAcrossItsStart()
+        place.move(to: 45)
+        place.choose(Self.foundChorus.id)
+
+        // Act: back into the way in, before the chorus
+        place.move(to: 44)
+        place.move(to: 46)
+
+        // Assert: the way in plays as it did before the choice
+        #expect(place.section?.name == "Into Chorus")
+    }
+
     @Test func sectionsChangedWhereTheSongStandsAreFollowed() {
         // Arrange
         let place = Self.verseThenChorus()
