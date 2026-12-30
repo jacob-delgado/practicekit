@@ -17,9 +17,17 @@ final class CoachUITests: UITestCase {
         app.buttons["Clean"].click()
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
+        // Song A's tempo, estimated from its beats at 120 once they are
+        // found: a tenth of it. Help offered before then would slow down
+        // by a share of its full speed (`SlowDownShareTests`).
+        let tempoFound = "(?s)Step .*\\b120,? BPM.*"
+        XCTAssertTrue(
+            app.groups["PlayerBar"].descendants(matching: .any).matching(
+                NSPredicate(
+                    format: "label MATCHES %@ OR value MATCHES %@", tempoFound, tempoFound)
+            ).firstMatch.appears(within: 30), "the song's tempo found")
         app.buttons["I'm Stuck"].click()
-        // Song A's tempo isn't known: a share of its full speed, not a BPM
-        let slowDown = app.buttons["Try: Slow down 10%."]
+        let slowDown = app.buttons["Try: Slow down 12 BPM."]
         XCTAssertTrue(slowDown.appears(within: 5))
 
         // Act: Slow Down
