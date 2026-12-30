@@ -60,6 +60,10 @@ final class LearnModel {
     private(set) var cardMoves = 0
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
+    /// The lesson the person chose, by ID, kept as the page is left and
+    /// opened again (Today and back, Try Again), so a read never moves
+    /// them off it; nil until they choose one, the path's next shown.
+    @ObservationIgnored private var chosenLessonID: String?
     /// How many times the songs' likely keys were asked for again, by Try
     /// Again after a read that failed: the page reads them on each.
     private(set) var keysAskedFor = 0
@@ -189,10 +193,13 @@ final class LearnModel {
         }
     }
 
-    /// Opens the path on its first lesson not done, whose chapter the page
-    /// opens on only for a person who never left it on Keys or Modes.
+    /// Opens the path on the lesson the person chose, or with none chosen
+    /// on its first lesson not done, whose chapter the page opens on only
+    /// for a person who never left it on Keys or Modes.
     private func openPath() {
-        lessonIndex = lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
+        lessonIndex =
+            chosenLessonID.flatMap { id in lessons.firstIndex { $0.id == id } }
+            ?? lessons.firstIndex { !lessonsDone.contains($0.id) } ?? 0
     }
 
     // MARK: Key and fretboard
@@ -278,6 +285,7 @@ final class LearnModel {
     func chooseLesson(_ index: Int) {
         guard lessons.indices.contains(index) else { return }
         lessonIndex = index
+        chosenLessonID = lessons[index].id
         showView(lessons[index].chapter)
     }
 

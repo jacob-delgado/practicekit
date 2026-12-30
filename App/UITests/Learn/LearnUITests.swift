@@ -249,11 +249,19 @@ final class LearnUITests: UITestCase {
 
         // Assert: its task, on the person's own songs
         let rests = "the chord it rests on"
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", rests, rests)
-            ).firstMatch.appears(within: 5),
-            "the lesson that finds a song's key")
+        let task = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", rests, rests)
+        ).firstMatch
+        XCTAssertTrue(task.appears(within: 5), "the lesson that finds a song's key")
+
+        // Act: Today, then back to the page
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(task.disappears(within: 5), "the page left")
+        app.outlines["Songs"].staticTexts["Theory and Cards"].click()
+
+        // Assert: lesson 9 still chosen, not the path's next
+        XCTAssertTrue(task.appears(within: 5), "the lesson chosen kept")
+        XCTAssertTrue(songsKey.isSelected, "lesson 9's row chosen")
     }
 
     @MainActor
