@@ -203,30 +203,38 @@ One-time setup, in the repository's settings:
      its upload and the check, and its tag can't move. Delete the
      release, find out how its assets changed, and ship the fix as the
      next version.
-7. **Rules**: a tag ruleset for `v*` that restricts creations, updates
-   and deletions and blocks force pushes, with the GitHub Actions app as
-   its only bypass, because `scripts/release/push-release-tag.sh` pushes
-   the tag with the workflow's token. A tag never moves or goes away, and
-   one pushed by hand is refused: a release starts only from
-   release-please.
-   - **What the bypass reaches**: every workflow run's token with
-     `contents: write`, including a workflow someone with write access
-     pushes on any branch. `verify-release-ref.sh` still refuses to
-     release such a tag unless its commit edits release.yml, and the
-     `release` environment still waits for your approval before
-     anything is signed for Sparkle. A tag squatted on the next version
-     makes `push-release-tag.sh` exit without releasing. A release
-     GitHub App of the repository's own, its key in the `release`
-     environment, would be a tighter bypass.
-   - **Check it**: `git tag v9.9.9-test && git push origin v9.9.9-test`
-     must be refused ("Repository rule violations"); then `git tag -d
-     v9.9.9-test`. If the push succeeds, the ruleset isn't working:
-     remove the tag (`git push origin :refs/tags/v9.9.9-test`) and fix
-     it. The first real release tests the bypass: if its tag job fails
-     with "Repository rule violations", fix the bypass and re-run the
-     tag job, which looks for the tag first.
-   - **What it costs**: a tag can't move, so when a release fails for a
-     reason in the code, the fix ships as the next version.
+7. **Rules**: a tag ruleset for `v*`, "release tags", that restricts
+   updates and deletions and blocks force pushes, with no bypass: no one,
+   the workflows included, can move a release's tag or delete it.
+   Creations stay open, because `scripts/release/push-release-tag.sh`
+   creates the tag with the workflow's token, and a ruleset of a personal
+   account can't name GitHub Actions as its bypass (GitHub answers 422,
+   "Actor GitHub Actions integration must be part of the ruleset source
+   or owner organization").
+   - **What open creations reach**: anyone with write access, or a
+     workflow run's token with `contents: write`, can push a new `v*`
+     tag. `verify-release-ref.sh` refuses to release one that isn't
+     release-please's release commit on `main`, unless its commit edits
+     release.yml, and the `release` environment still waits for your
+     approval before anything is signed for Sparkle. A tag pushed on the
+     next version can't be removed: `push-release-tag.sh` finds it and
+     releases nothing, and that version is skipped, the next release
+     named past it with a `Release-As:` footer.
+   - **If creations must close too**: a deploy key, or a GitHub App of
+     the repository's own, held in the `release` environment, as the
+     ruleset's bypass in place of GitHub Actions, with
+     `push-release-tag.sh` pushing as it, and the creation rule added.
+     Untried: confirm GitHub accepts the bypass before adding the rule.
+   - **Check it** by reading it back: `gh api
+     repos/{owner}/{repo}/rulesets --jq '.[] | select(.target == "tag")
+     | .id'`, then `gh api repos/{owner}/{repo}/rulesets/<id> --jq
+     '{enforcement, conditions, rules: [.rules[].type], bypass_actors}'`
+     shows it active on `refs/tags/v*`, with update, deletion and
+     non_fast_forward and no bypass. Never test it by pushing a `v*` tag:
+     that tag could never be removed.
+   - **What it costs**: a release's tag can't move or go away, so when a
+     release fails, for a reason in the code or in the run, its fix ships
+     as the next version, as an immutable release's must anyway.
 
 Releases are signed ad hoc until a Developer ID is set up (#14), so the first
 launch needs Open Anyway in System Settings > Privacy & Security.
