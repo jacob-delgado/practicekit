@@ -5,7 +5,6 @@ import Testing
 
 struct CoverArtFinderTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
-    private static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00])
 
     /// A library of: "Has Art" (cover.jpg), "No Artist" (no tags), "Found"
     /// (Apple has it) and "Missing" (Apple doesn't).
@@ -21,8 +20,12 @@ struct CoverArtFinderTests {
         return library
     }
 
-    /// A finder whose Apple knows only "Found", counting the searches.
-    private static func finder(asked: Asked, status: Int = 200) -> CoverArtFinder {
+    /// A finder whose Apple knows only "Found", its cover `artwork`, a
+    /// picture unless given, counting the searches.
+    private static func finder(
+        asked: Asked, status: Int = 200, artwork: Data? = nil
+    ) throws -> CoverArtFinder {
+        let jpeg = try artwork ?? TestPicture.make(as: .jpeg, width: 600, height: 600)
         let lookup = CoverArtLookup(userAgent: "PracticeKit test") { request in
             let isSearch = request.url?.host() == "itunes.apple.com"
             let term =
@@ -51,7 +54,7 @@ struct CoverArtFinderTests {
         let songs = try library.songs()
 
         // Act
-        let given = await Self.finder(asked: asked).findMissing(
+        let given = try await Self.finder(asked: asked).findMissing(
             in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
 
         // Assert: the one Apple lacks is said to be not found
@@ -69,14 +72,14 @@ struct CoverArtFinderTests {
         defer { library.remove() }
         let (first, noted) = (Asked(), Noted())
         let songs = try library.songs()
-        await Self.finder(asked: first).findMissing(
+        try await Self.finder(asked: first).findMissing(
             in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
         let notFoundAt = Dictionary(uniqueKeysWithValues: noted.songs.map { ($0, Self.noon) })
         let second = Asked()
 
         // Act: the next day, with the library read again
         let now = try library.songs()
-        await Self.finder(asked: second).findMissing(
+        try await Self.finder(asked: second).findMissing(
             in: now, notFoundAt: notFoundAt, at: Self.noon.addingTimeInterval(86_400))
 
         // Assert
@@ -91,13 +94,30 @@ struct CoverArtFinderTests {
         let songs = try library.songs()
 
         // Act
-        let given = await Self.finder(asked: asked, status: 429).findMissing(
+        let given = try await Self.finder(asked: asked, status: 429).findMissing(
             in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
 
         // Assert: asked once, then stopped, and nothing noted as missing
         #expect(asked.terms.count == 1)
         #expect(given == 0)
         #expect(noted.songs.isEmpty)
+    }
+
+    /// A cover found online is made again before it is kept, as a picture
+    /// a person chooses is: nothing it carries beside the picture is kept.
+    @Test(arguments: TestPicture.Hidden.allCases)
+    func aCoverFoundOnlineKeepsNothingBesideThePicture(hidden: TestPicture.Hidden) async throws {
+        // Arrange
+        let library = try Self.library()
+        defer { library.remove() }
+        let finder = try Self.finder(asked: Asked(), artwork: try TestPicture.hiding(hidden))
+
+        // Act
+        await finder.findMissing(in: try library.songs(), notFoundAt: [:], at: Self.noon)
+
+        // Assert
+        let found = try #require(try library.songs().first { $0.name == "Found" }?.coverArt)
+        #expect(try Data(contentsOf: found.url).range(of: TestPicture.secret) == nil)
     }
 }
 
