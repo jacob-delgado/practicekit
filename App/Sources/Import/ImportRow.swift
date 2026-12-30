@@ -297,7 +297,10 @@ struct ImportRow: View {
         default: AnyShapeStyle(.secondary)
         }
     }
+}
 
+/// What the row says of where its import stands.
+extension ImportRow {
     private var statusText: String {
         switch item.status {
         case .waiting where separator.keepsSongsWaiting:
