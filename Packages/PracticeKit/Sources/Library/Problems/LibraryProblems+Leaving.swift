@@ -20,23 +20,34 @@ extension LibraryProblems {
     }
 
     /// Whether leaving the library now would lose a change: a save that
-    /// failed and waits for Try Again, anyone's. A read that failed loses
-    /// nothing, as the next launch reads again; nor does a change refused
-    /// and not made, or work that isn't a save, which Try Again would only
-    /// begin again.
-    public var wouldLoseSaves: Bool { failed.contains(where: \.isFailedSave) }
+    /// failed and waits for Try Again, anyone's, or one begun again that
+    /// hasn't begun yet. A read that failed loses nothing, as the next
+    /// launch reads again; nor does a change refused and not made, or work
+    /// that isn't a save, which Try Again would only begin again.
+    public var wouldLoseSaves: Bool { !unsaved.isEmpty }
+
+    /// The saves that failed, and those begun again that haven't begun:
+    /// one whose caller has gone never will, and stays lost, never
+    /// unsaid.
+    private var unsaved: [Failed] {
+        failed.filter(\.isFailedSave)
+            + begunAgainSaves.sorted { $0.firstFailed < $1.firstFailed }
+    }
 
     /// Tries every save that failed again, anyone's, put away or not, as
     /// leaving does before it asks: one that fails again is said again,
     /// beginning "Still", as the question names it, or waits on for its
-    /// owner. Returns whether nothing would be lost now.
+    /// owner. One its caller begins again (a long write) is begun, as Try
+    /// Again begins it, and ends later: leaving waits for the journal's
+    /// long writes before it asks. Returns whether nothing would be lost
+    /// now.
     public func saveBeforeLeaving() -> Bool {
         let unsaved = failed.filter(\.isFailedSave)
         failed.removeAll(where: \.isFailedSave)
         var worked = false
         for item in unsaved {
             guard case .atOnce(let work) = item.work else {
-                keep(item)
+                if case .begunAgain(let begin) = item.work { beginAgain(item, begin) }
                 continue
             }
             if attempt(item.problem, work, retrying: item) {
@@ -56,7 +67,7 @@ extension LibraryProblems {
     /// quit now, these changes are lost. Check…", each by the failure it
     /// is, kept through every try. Nil with none.
     public func lost(by leaving: Leaving) -> LeavingQuestion.Lost? {
-        let unsaved = failed.filter(\.isFailedSave)
+        let unsaved = unsaved
         guard !unsaved.isEmpty else { return nil }
         let plain = unsaved.filter(\.isPlainSave)
         // A save that saved part of its work is said as the notice says it.

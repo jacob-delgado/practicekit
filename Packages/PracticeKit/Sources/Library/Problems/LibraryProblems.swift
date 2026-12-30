@@ -403,12 +403,21 @@ public final class LibraryProblems {
             switch item.work {
             case .atOnce(let work):
                 if attempt(item.problem, work, retrying: item) { worked = true }
-            case .begunAgain(let begin):
-                begunAgain[item.problem] = item
-                begin()
+            case .begunAgain(let begin): beginAgain(item, begin)
             }
         }
     }
+
+    /// Begins `item`'s work anew through its caller, with `begin`: until
+    /// it begins, it is kept, so a caller gone, which begins nothing,
+    /// leaves it lost, never unsaid (``wouldLoseSaves``).
+    func beginAgain(_ item: Failed, _ begin: @MainActor () -> Void) {
+        begunAgain[item.problem] = item
+        begin()
+    }
+
+    /// The saves begun again through their callers that haven't begun.
+    var begunAgainSaves: [Failed] { begunAgain.values.filter(\.isFailedSave) }
 
     /// Whether what is said can be put away: not while nobody practices
     /// as the people couldn't be read, since its Try Again is the way to

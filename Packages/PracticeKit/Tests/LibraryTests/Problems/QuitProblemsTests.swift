@@ -324,3 +324,96 @@ struct QuitProblemsTests {
         #expect(after?.ids == before?.ids)
     }
 }
+
+/// Saves begun again through their caller, as the marking of a loop's
+/// runs as a section's is, its spans a write each: leaving begins them
+/// as Try Again does, and names one lost only once it fails again, or
+/// when it never began, its caller gone.
+extension QuitProblemsTests {
+    /// A save begun again through its caller: it fails while `fails`
+    /// says so, and begins nothing again once `isGone`.
+    @MainActor
+    private final class Marking {
+        let problems: LibraryProblems
+        var fails = true
+        var isGone = false
+        private(set) var tries = 0
+        private var latest: Task<Bool, Never>?
+
+        init(problems: LibraryProblems) {
+            self.problems = problems
+        }
+
+        func mark() {
+            latest = Task {
+                await problems.attempt(.notSaved("your runs as Chorus's"), beginAgain: markAgain) {
+                    await Task.yield()
+                    tries += 1
+                    if fails { throw Failure() }
+                }
+            }
+        }
+
+        private func markAgain() {
+            guard !isGone else { return }
+            mark()
+        }
+
+        func finished() async {
+            _ = await latest?.value
+        }
+    }
+
+    @Test func leavingBeginsASaveBegunAgainAndLosesNothingOnceItWorks() async {
+        // Arrange: a marking that failed, its drive back
+        let marking = Marking(problems: problems)
+        marking.mark()
+        await marking.finished()
+        marking.fails = false
+
+        // Act
+        _ = problems.saveBeforeLeaving()
+        await marking.finished()
+
+        // Assert
+        #expect(marking.tries == 2)
+        #expect(problems.lost(by: .quitting) == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    @Test func aSaveBegunAgainAsLeavingThatFailsAgainIsLostAsStill() async {
+        // Arrange
+        let marking = Marking(problems: problems)
+        marking.mark()
+        await marking.finished()
+
+        // Act
+        _ = problems.saveBeforeLeaving()
+        await marking.finished()
+
+        // Assert
+        #expect(marking.tries == 2)
+        #expect(
+            problems.lost(by: .quitting)?.said.hasPrefix(
+                "Still couldn't save your runs as Chorus's. If you quit now") == true)
+    }
+
+    /// Try Again whose caller is gone begins nothing: the save isn't
+    /// made, so leaving still names it, never letting it go unsaid.
+    @Test func aSaveTriedAgainWhoseCallerIsGoneIsStillLostAtQuit() async {
+        // Arrange
+        let marking = Marking(problems: problems)
+        marking.mark()
+        await marking.finished()
+        marking.isGone = true
+
+        // Act
+        problems.tryAgain()
+        _ = problems.saveBeforeLeaving()
+
+        // Assert
+        #expect(marking.tries == 1)
+        #expect(problems.wouldLoseSaves)
+        #expect(problems.lost(by: .quitting)?.said.hasPrefix("Couldn't save your runs") == true)
+    }
+}
