@@ -2,11 +2,11 @@ import XCTest
 
 /// How the audit reads the element an issue names from XCTest's description
 /// of it, which settles most issues without looking the element up, and
-/// which display a window is measured on, and how a text the audit
-/// misjudges is measured in the window's picture. The app isn't launched
-/// for those: the description, the displays' frames and the picture's
-/// pixels are all there is to read. And that the audit measures contrast
-/// at all, which takes one launch.
+/// which display a window is measured on (how a text's contrast is judged
+/// in the window's picture is `ContrastInPictureUITests`'). The app isn't
+/// launched for those: the description and the displays' frames are all
+/// there is to read. And that the audit measures contrast at all, which
+/// takes one launch.
 final class AccessibilityAuditUITests: UITestCase {
     /// The audit fails a text too faint to read (`UITestFaintText`):
     /// contrast went unchecked on Retina screens while every audit passed,
@@ -100,150 +100,6 @@ final class AccessibilityAuditUITests: UITestCase {
 
         // Assert
         XCTAssertNil(display, "no display holds the window")
-    }
-
-    /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
-    /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
-    /// material's dither takes them.
-    private func picture(ground: [UInt32], glyph: UInt32) throws -> WindowPicture {
-        try picture(
-            (0..<800).map { index in index % 5 == 0 ? glyph : ground[index % 5 % ground.count] },
-            width: 40)
-    }
-
-    /// A window at (100, 100) drawn at 2x, `width` pixels wide, its
-    /// pixels `colors`, 0xRRGGBB in sRGB, row by row from the top.
-    private func picture(_ colors: [UInt32], width: Int) throws -> WindowPicture {
-        var bytes = colors.flatMap { color -> [UInt8] in
-            [UInt8(color >> 16 & 0xFF), UInt8(color >> 8 & 0xFF), UInt8(color & 0xFF), 0xFF]
-        }
-        let height = colors.count / width
-        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
-        let image = try bytes.withUnsafeMutableBytes { buffer in
-            let context = try XCTUnwrap(
-                CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width * 4, space: space,
-                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
-            return try XCTUnwrap(context.makeImage())
-        }
-        return WindowPicture(
-            image: image,
-            window: CGRect(x: 100, y: 100, width: Double(width) / 2, height: Double(height) / 2))
-    }
-
-    /// A text's frame, its top off a whole point, as the step's countdown's
-    /// sat where the audit failed it.
-    private let offAWholePoint = CGRect(x: 105, y: 102.5, width: 10, height: 4)
-
-    /// The step's countdown as the audit failed it at a half point: its
-    /// glyphs #DFDFDF on its card's #2B2C2E, 10.5:1.
-    func testAReadableTextOffAWholePointIsLeftOut() throws {
-        // Arrange
-        let countdown = try picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
-
-        // Act
-        let contrast = countdown.contrast(of: offAWholePoint)
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
-            framed: offAWholePoint, in: countdown)
-
-        // Assert
-        XCTAssertEqual(contrast ?? 0, 10.49, accuracy: 0.01, "the glyphs against their ground")
-        XCTAssertTrue(isMisjudged, "a readable text off a whole point is left out")
-    }
-
-    /// A gray too faint to read on a dark window, 1.2:1, as the canary's
-    /// (`UITestFaintText`): off a whole point, still a failure.
-    func testAFaintTextOffAWholePointIsKept() throws {
-        // Arrange
-        let faint = try picture(ground: [0x1E1E1E], glyph: 0x2F2F2F)
-
-        // Act
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
-            framed: offAWholePoint, in: faint)
-
-        // Assert
-        XCTAssertFalse(isMisjudged, "a faint text off a whole point is kept")
-    }
-
-    func testATextOnAWholePointIsLeftToTheAudit() {
-        // Act
-        let misjudges = XCUIApplication.AuditFilter.misjudges(
-            offAWholePoint.offsetBy(dx: 0, dy: 0.5))
-
-        // Assert
-        XCTAssertFalse(misjudges, "on a whole point, the audit's verdict stands")
-    }
-
-    func testATextPastThePictureIsLeftToTheAudit() throws {
-        // Arrange
-        let countdown = try picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
-
-        // Act
-        let contrast = countdown.contrast(of: offAWholePoint.offsetBy(dx: 10, dy: 0))
-
-        // Assert
-        XCTAssertNil(contrast, "a text the picture doesn't hold all of isn't measured")
-    }
-
-    /// A material dithers its ground over colors a level apart, each of
-    /// them showing more than the glyphs: the Settings window's title bar,
-    /// its title #A3A4A6, 5.9:1. The ground's colors aren't taken for the
-    /// text's.
-    func testADitheredGroundIsNotTakenForTheText() throws {
-        // Arrange
-        let titleBar = try picture(ground: [0x28282A, 0x27282A], glyph: 0xA3A4A6)
-
-        // Act
-        let contrast = titleBar.contrast(of: offAWholePoint)
-
-        // Assert
-        XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
-    }
-
-    /// A white window, and in the text's frame (`offAWholePoint`, pixels
-    /// 10 to 29 across and 5 to 12 down) a square of `square` in its first
-    /// seven columns, more pixels than the text's, as a cover or an icon
-    /// beside a name draws one, and the text's strokes in a fainter gray,
-    /// #C0C0C0, 1.8:1, every third column from the twentieth.
-    private func faintText(beside square: UInt32) throws -> WindowPicture {
-        try picture(
-            (0..<800).map { index in
-                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard (5..<13).contains(row) else { return 0xFFFFFF }
-                if (10..<17).contains(column) { return square }
-                if (20..<30).contains(column), column % 3 == 2 { return 0xC0C0C0 }
-                return 0xFFFFFF
-            },
-            width: 40)
-    }
-
-    /// A faint name beside a dark gray square: every pixel of the name is
-    /// a mix of the window's white and the square's gray, so only that
-    /// its gray is drawn solid tells it from the square's edges.
-    func testAFaintTextBesideAMoreNumerousGraySquareIsKept() throws {
-        // Arrange
-        let picture = try faintText(beside: 0x202020)
-
-        // Act
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
-            framed: offAWholePoint, in: picture)
-
-        // Assert
-        XCTAssertFalse(isMisjudged, "the square's 16:1 isn't the faint text's")
-    }
-
-    /// A faint name beside a dark red square, as a song's cover can be.
-    func testAFaintTextBesideAMoreNumerousColoredSquareIsKept() throws {
-        // Arrange
-        let picture = try faintText(beside: 0x5A1E1E)
-
-        // Act
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
-            framed: offAWholePoint, in: picture)
-
-        // Assert
-        XCTAssertFalse(isMisjudged, "the square's 12.8:1 isn't the faint text's")
     }
 
     /// A main window, 800 by 600 points, its page scrolling under the
