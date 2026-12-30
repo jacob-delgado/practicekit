@@ -4,16 +4,17 @@ import SwiftUI
 
 /// The alerts for a take whose screen went as it was saved.
 extension PlayerModel {
-    /// Says in an alert that the take recorded along with the song `name`
-    /// couldn't be saved, for `error`, its screen gone: with what to do,
+    /// Says in an alert that the take recorded along with `song` couldn't
+    /// be saved, for `error`, its screen gone: with what to do,
     /// and a button that does the first of it, when there is one, the
     /// default before OK, as the HIG keeps OK for an alert that only
     /// informs.
-    static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
+    static func sayTakeNotSaved(_ error: any Error, recordedWith song: Song) {
         guard !(error is TakeGoneWithItsSong) else {
-            sayTakeGoneWithItsSong(recordedWith: name)
+            sayTakeGoneWithItsSong(recordedWith: song.name, id: song.id)
             return
         }
+        let name = song.name
         let failure = error as? LibraryProblems.TakeFolderFailure ?? .other
         let alert = NSAlert()
         alert.messageText = takeNotSavedTitle
@@ -30,18 +31,22 @@ extension PlayerModel {
         }
     }
 
-    /// Says in an alert that the take recorded along with the song `name`
-    /// went to the Trash with it, unlisted for now: its sound was saved
-    /// into the song's folder as the folder went, so it is there, and its
-    /// row waits for the song to come back while the app runs
-    /// (``TakeRows/Outcome/songGone``). Recording it again isn't asked
-    /// for, as nothing was lost.
-    private static func sayTakeGoneWithItsSong(recordedWith name: String) {
+    /// Says in an alert that the take recorded along with the song
+    /// `name`, `id`, went to the Trash with it, unlisted for now: its
+    /// sound was saved into the song's folder as the folder went, so it
+    /// is there, and its row waits for the song to come back while the
+    /// app runs (``TakeRows/Outcome/songGone``). Put Back, the default,
+    /// puts the song back, through the windows, which list the Trash
+    /// (``Notification/Name/songAskedBack``); Cancel leaves it there.
+    /// Recording it again isn't asked for, as nothing was lost.
+    static func sayTakeGoneWithItsSong(recordedWith name: String, id: Song.ID) {
         let alert = NSAlert()
         alert.messageText = takeGoneTitle
         alert.informativeText = takeGone(recordedWith: name)
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+        alert.addButton(withTitle: takeGonePutBack)
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        NotificationCenter.default.post(name: .songAskedBack, object: id)
     }
 }
 
@@ -51,6 +56,8 @@ extension PlayerModel {
     static let takeNotSavedTitle = "Couldn't Save the Take"
     /// The title of the alert a take gone with its song shows.
     static let takeGoneTitle = "The take went to the Trash with its song."
+    /// Its default button, which puts the song back.
+    static let takeGonePutBack = "Put Back"
 
     /// A take recorded along with the song `name` not saved, for
     /// `failure`, and what to do.
@@ -70,11 +77,12 @@ extension PlayerModel {
     }
 
     /// A take recorded along with the song `name`, saved as the song
-    /// went to the Trash, listed if the song comes back before Quit.
+    /// went to the Trash, listed if the song comes back before Quit: Put
+    /// Back does it now.
     static func takeGone(recordedWith name: String) -> String {
         "The take recorded along with “\(name)” was saved in its song's folder as the song "
-            + "went to the Trash. Put the song back before you quit, and the take is listed "
-            + "with the rest. Its recording is in that folder's takes folder, in the Trash."
+            + "went to the Trash. Click Put Back to bring the song back, and the take is listed "
+            + "with the rest. Or put it back later from the sidebar's Trash, before you quit."
     }
 }
 
@@ -104,6 +112,7 @@ extension PlayerModel {
     #Preview("A take gone to the Trash with its song") {
         AlertWords(
             title: PlayerModel.takeGoneTitle,
-            message: PlayerModel.takeGone(recordedWith: "Harbor Road"), buttons: ["OK"])
+            message: PlayerModel.takeGone(recordedWith: "Harbor Road"),
+            buttons: [PlayerModel.takeGonePutBack, "Cancel"])
     }
 #endif

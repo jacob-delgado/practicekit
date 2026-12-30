@@ -202,6 +202,17 @@ struct LibraryCommands: Commands {
                         // Not moved: the test finds no Trash, and fails there.
                     }
                 }
+                // What a take saved as its song went to the Trash says,
+                // which a test can't time: Song B's, once it is there.
+                Button("Say Song B's Take Went to the Trash With It") {
+                    guard let song = library?.trashed.first(where: { $0.title == "Song B" }) else {
+                        return
+                    }
+                    // After the menu closes, as a take's save says it.
+                    Task {
+                        PlayerModel.sayTakeGoneWithItsSong(recordedWith: song.title, id: song.id)
+                    }
+                }
                 // What Choose Artwork…'s panel gives, which a test can't
                 // pick in it: a picture, and a song file without artwork.
                 Button("Choose a Picture as the Artwork") {

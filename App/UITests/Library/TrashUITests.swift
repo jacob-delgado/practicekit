@@ -276,6 +276,47 @@ final class TrashUITests: UITestCase {
         item.click()
     }
 
+    /// A take saved as its song went to the Trash says so in an alert
+    /// whose Put Back, the default, puts the song back, which no other
+    /// command does from outside a window: Cancel leaves it in the Trash,
+    /// and Put Back lists it again. What the alert says is its preview's.
+    @MainActor
+    func testATakeGoneWithItsSongOffersToPutTheSongBack() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].appears(within: 10))
+        moveSongBToTheTrash(app)
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "in the Trash")
+        let alert = app.dialogs.firstMatch
+
+        // Act: the take's alert, then Cancel
+        sayTheTakeWentToTheTrash(app)
+        XCTAssertTrue(alert.appears(within: 5), "the take's alert shown")
+        XCTAssertTrue(alert.buttons["Put Back"].exists, "Put Back offered")
+        alert.buttons["Cancel"].click()
+
+        // Assert: still in the Trash
+        XCTAssertTrue(alert.disappears(within: 5), "the alert closed")
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "Cancel leaves it in the Trash")
+
+        // Act: the alert again, then Put Back, its default, by Return
+        sayTheTakeWentToTheTrash(app)
+        XCTAssertTrue(alert.appears(within: 5), "the take's alert shown again")
+        alert.typeKey(.return, modifierFlags: [])
+
+        // Assert: put back
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "Put Back puts it back")
+        XCTAssertTrue(
+            app.outlines["Songs"].staticTexts["Song B"].appears(within: 10), "Song B listed again")
+    }
+
+    /// What a take saved as Song B went to the Trash says, shown.
+    @MainActor
+    private func sayTheTakeWentToTheTrash(_ app: XCUIApplication) {
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Say Song B's Take Went to the Trash With It"].click()
+    }
+
     /// Moves Song B to the Trash from its row's menu, confirming.
     @MainActor
     private func moveSongBToTheTrash(

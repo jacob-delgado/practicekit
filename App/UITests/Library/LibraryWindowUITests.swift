@@ -218,7 +218,7 @@ final class LibraryWindowUITests: UITestCase {
             "Review This Week's Report From a Copy", "Take In a Reply to This Week's Report",
             "Let the Practice History Update", "Let the Library Be Read", "Pedal: Clean",
             "Pedal: Miss", "Key Repeat: K", "Key Repeat: Return",
-            "Move Song B to the Trash in Finder",
+            "Move Song B to the Trash in Finder", "Say Song B's Take Went to the Trash With It",
             "Choose a Picture as the Artwork", "Choose a Song File Without Artwork as the Artwork",
         ]
 
