@@ -28,6 +28,24 @@ struct SongTempoFoundTests {
         #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(foundBPM: 119.6))
     }
 
+    /// A song a person gave a tempo, none having been found, keeps theirs
+    /// alone: the tempos Song Tempo offers are worked out from it, never
+    /// from beats found since.
+    @Test func aSongAPersonGaveATempoKeepsNoTempoFound() throws {
+        // Arrange: none found, and 46 set
+        let journal = try Journal.inMemory()
+        let song = SongID()
+        try journal.begin(Self.found(song))
+        try journal.finish(song)
+        try journal.confirmTempo(46, ofSong: song)
+
+        // Act: opened again, its beats at 92
+        try journal.keepFoundTempo(92, ofSong: song)
+
+        // Assert
+        #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(confirmedBPM: 46))
+    }
+
     /// The beats' tempo is kept only where none was found: the tempo
     /// import found stays, and a person's confirmed tempo stays its full
     /// speed.
