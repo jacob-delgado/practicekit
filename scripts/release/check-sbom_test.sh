@@ -87,6 +87,11 @@ expect_output fail "a SHA-256 that isn't one" "Widget's SHA256 checksum, abc, is
   check "$(broken short-sum '.packages[1].checksums = [{algorithm: "SHA256", checksumValue: "abc"}]')"
 expect_output fail "a file's SHA-1 that isn't one" "./Contents/Frameworks/Widget.framework/Widget's SHA1 checksum" \
   check "$(broken short-file-sum '.files[0].checksums[0].checksumValue = "0123"')"
+expect_output fail "a file without its SHA-1" \
+  "./Contents/Frameworks/Widget.framework/Widget has no SHA1 checksum" \
+  check "$(broken no-file-sha1 'del(.files[0].checksums[0])')"
+expect_output fail "a file without its path in the app" "SPDXRef-File-Widget has no fileName" \
+  check "$(broken no-file-name '.files[0].fileName = "Widget"')"
 expect_output fail "two packages with one SPDXID" "SPDXRef-Package-Widget is the SPDXID of 2 elements" \
   check "$(broken same-id '.packages += [.packages[1] | .name = "Widget Two"]')"
 expect_output fail "a relationship to an element the SBOM doesn't hold" \

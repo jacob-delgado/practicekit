@@ -15,18 +15,26 @@ readonly script="${here}/make-sbom.sh"
 source "${here}/../lib/testing.sh"
 
 readonly revision=0123456789abcdef0123456789abcdef01234567
+readonly pin=89abcdef0123456789abcdef0123456789abcdef
+readonly fast_sum=1111111111111111111111111111111111111111111111111111111111111111
+readonly thing_sum=2222222222222222222222222222222222222222222222222222222222222222
 readonly root="${workdir}/repository"
 readonly app="${workdir}/Test.app"
 readonly dmg="${workdir}/Test-1.2.3.dmg"
 readonly sbom="${workdir}/sbom.json"
 
-mkdir -p "${root}/Packages/Kit/Sources/Models" "${app}/Contents/MacOS" \
+mkdir -p "${root}/Packages/Kit/Sources/Models" "${root}/Packages/Kit/ThirdParty" "${app}/Contents/MacOS" \
   "${app}/Contents/Frameworks/Thing.framework/Versions/A" "${app}/Contents/Resources/Licenses"
 git -C "${root}" init -q
 printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
   '      "location" : "https://github.com/acme/widget.git",' \
-  '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    }' '  ],' '  "version" : 3' '}' \
+  "      \"state\" : { \"revision\" : \"${pin}\", \"version\" : \"2.0.0\" }" '    }' '  ],' '  "version" : 3' '}' \
   >"${root}/Packages/Kit/Package.resolved"
+printf '%s\n' "# Third-party code" "" "| Component | Version | License | Source | Tarball SHA-256 |" \
+  "| --- | --- | --- | --- | --- |" \
+  "| Fast Math | 1.0 | BSD-3-Clause | [Fast-People/Fast-Math](https://github.com/Fast-People/Fast-Math/archive/refs/tags/1.0.tar.gz) | \`${fast_sum}\` |" \
+  "| Thing | 3.1 | LGPL | [thing-3.1.tar.gz](https://downloads.example.org/thing/thing-3.1.tar.gz) | \`${thing_sum}\` |" \
+  >"${root}/Packages/Kit/ThirdParty/README.md"
 printf '%s\n' "public static let big = ModelAsset(" \
   "    source: \"https://huggingface.co/acme/big-model/resolve/\"" \
   "        + \"${revision}/big.aimodel\"," "    files: [])" \
@@ -44,7 +52,7 @@ printf '%s\n' "PracticeKit" "Copyright (c) 2026 Some One" "Licensed under the MI
   "  Source: https://github.com/acme/widget" "" \
   "- Fast Math 1.0" "  SPDX-License-Identifier: BSD-3-Clause" "  Supplier: Fast People" \
   "  Source: https://github.com/Fast-People/Fast-Math" "" \
-  "- Thing 3.1 (thing.example.org)" "  Built as Thing.framework." \
+  "- Thing 3.1 (thing.example.org)" "  Built as Thing.framework. PracticeKit's Thing is modified." \
   "  SPDX-License-Identifier: LGPL-2.0-or-later AND LGPL-2.1-or-later" "  Supplier: Thing Project" \
   "  Source: https://downloads.example.org/thing/thing-3.1.tar.gz" "" \
   "Models downloaded at run time:" "" "- Big Model (weights)" "  At revision ${revision}." \
@@ -104,12 +112,28 @@ expect_exit pass "a Swift package pinned: its version, license, supplier and Swi
     and .externalRefs == [{\"referenceCategory\": \"PACKAGE-MANAGER\", \"referenceType\": \"purl\",
       \"referenceLocator\": \"pkg:swift/github.com/acme/widget@2.0.0\"}]"
 expect_exit pass "a Swift package the app contains" related CONTAINS Widget
+expect_exit pass "a Swift package: the revision Package.resolved pins" holds \
+  "$(package Widget) | (.sourceInfo | test(\"${pin}\")) and (has(\"checksums\") | not)"
 expect_exit pass "vendored code from GitHub: a GitHub purl, lowercase" holds \
   "$(package "Fast Math") | .externalRefs[0].referenceLocator == \"pkg:github/fast-people/fast-math@1.0\""
-expect_exit pass "a library of its own: its license and its framework's SHA-256" holds \
+expect_exit pass "vendored code: the tarball its README pins, and that tarball's SHA-256" holds \
+  "$(package "Fast Math") | .downloadLocation == \"https://github.com/Fast-People/Fast-Math/archive/refs/tags/1.0.tar.gz\"
+    and .checksums == [{\"algorithm\": \"SHA256\", \"checksumValue\": \"${fast_sum}\"}]"
+expect_exit pass "a library of its own: its license, its tarball's SHA-256, and modified" holds \
   "$(package Thing) | .licenseDeclared == \"LGPL-2.0-or-later AND LGPL-2.1-or-later\"
-    and .checksums == [{\"algorithm\": \"SHA256\",
-      \"checksumValue\": \"$(sha256 "${app}/Contents/Frameworks/Thing.framework/Versions/A/Thing")\"}]"
+    and .checksums == [{\"algorithm\": \"SHA256\", \"checksumValue\": \"${thing_sum}\"}]
+    and (.sourceInfo | test(\"modified\"; \"i\"))"
+expect_exit pass "the library's binary in the app: a file, its SHA-1 and SHA-256" holds \
+  ".files == [{\"SPDXID\": \"SPDXRef-File-Thing\",
+    \"fileName\": \"./Contents/Frameworks/Thing.framework/Versions/A/Thing\",
+    \"checksums\": [{\"algorithm\": \"SHA1\", \"checksumValue\": \"$(shasum -a 1 "${app}/Contents/Frameworks/Thing.framework/Versions/A/Thing" | cut -d' ' -f1)\"},
+      {\"algorithm\": \"SHA256\", \"checksumValue\": \"$(sha256 "${app}/Contents/Frameworks/Thing.framework/Versions/A/Thing")\"}],
+    \"licenseConcluded\": \"LGPL-2.0-or-later AND LGPL-2.1-or-later\", \"copyrightText\": \"NOASSERTION\"}]"
+expect_exit pass "the library generates the file, and the app contains it" holds \
+  'any(.relationships[]; .spdxElementId == "SPDXRef-Package-Thing" and .relationshipType == "GENERATES"
+      and .relatedSpdxElement == "SPDXRef-File-Thing")
+    and any(.relationships[]; .spdxElementId == "SPDXRef-PracticeKit" and .relationshipType == "CONTAINS"
+      and .relatedSpdxElement == "SPDXRef-File-Thing")'
 expect_exit pass "a source elsewhere: a generic purl with where it downloads from" holds \
   "$(package Thing) | .externalRefs[0].referenceLocator
     == \"pkg:generic/thing@3.1?download_url=https%3A%2F%2Fdownloads.example.org%2Fthing%2Fthing-3.1.tar.gz\""
@@ -121,7 +145,7 @@ expect_exit pass "the model is a dependency, not contained" related DEPENDS_ON "
 expect_exit fail "the model isn't contained" related CONTAINS "Big Model"
 # shellcheck disable=SC2016 # jq's $ids, not bash's
 expect_exit pass "every relationship names packages the SBOM holds" holds \
-  '[.packages[].SPDXID] as $ids | all(.relationships[];
+  '[(.packages + .files)[].SPDXID] as $ids | all(.relationships[];
     (.spdxElementId | IN($ids[], "SPDXRef-DOCUMENT")) and (.relatedSpdxElement | IN($ids[])))'
 
 expect_exit pass "makes an SBOM of the app alone" make
