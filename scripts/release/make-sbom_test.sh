@@ -60,6 +60,9 @@ printf '%s\n' "PracticeKit" "Copyright (c) 2026 Some One" "Licensed under the MI
   "  Source: https://huggingface.co/acme/big-model" \
   >"${app}/Contents/Resources/Licenses/NOTICE"
 echo "a disk image" >"${dmg}"
+git -C "${root}" -c user.name=Test -c user.email=test@example.com commit -q --allow-empty -m "A commit"
+commit="$(git -C "${root}" rev-parse --short=12 HEAD)"
+readonly commit
 
 # sha256 prints a file's SHA-256.
 #   sha256 <file>
@@ -99,6 +102,10 @@ expect_exit pass "an SPDX 2.3 document under CC0 that describes PracticeKit" hol
     and (.creationInfo.created | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$"))
     and (.creationInfo.creators | length > 0)
     and (.documentNamespace | startswith("https://github.com/acme/kit/"))'
+expect_exit pass "made by this script at the commit it ran from, for the copyright holder" holds \
+  ".creationInfo.creators == [\"Tool: practicekit-make-sbom-${commit}\", \"Person: Some One\"]"
+expect_exit pass "PracticeKit's copyright, as the NOTICE gives it" holds \
+  "$(package PracticeKit) | .copyrightText == \"Copyright (c) 2026 Some One\""
 expect_exit pass "PracticeKit at its version, MIT, its supplier and the disk image's SHA-256" holds \
   "$(package PracticeKit) | .versionInfo == \"1.2.3\" and .licenseDeclared == \"MIT\"
     and .supplier == \"Person: Some One\"
@@ -151,6 +158,14 @@ expect_exit pass "every relationship names packages the SBOM holds" holds \
 expect_exit pass "makes an SBOM of the app alone" make
 expect_exit pass "without the disk image, PracticeKit has no checksum" holds \
   "$(package PracticeKit) | has(\"checksums\") | not"
+
+no_commit="${workdir}/no-commit"
+cp -R "${root}" "${no_commit}"
+rm -rf "${no_commit}/.git"
+git -C "${no_commit}" init -q
+expect_output fail "a repository with no commit to name the tool's version by" \
+  "make-sbom: ${no_commit} has no commit to name this script's version by" \
+  env SBOM_ROOT="${no_commit}" "${script}" "${app}" acme/kit
 
 old_resolved="${workdir}/old-resolved"
 cp -R "${root}" "${old_resolved}"
