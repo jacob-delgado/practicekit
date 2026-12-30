@@ -3613,6 +3613,9 @@ suggestion the user takes is recorded.
   Finished* takes it, and the row offers *Choose Artwork…*, which asks
   for a picture or a song file in a panel as Song › Choose Artwork…
   does, and points to *Look up missing artwork* in Settings › General.
+  The button dims while another song's artwork is asked for, and for
+  a song no longer in the library; once the song has artwork, the row
+  says so ("The new tracks are in, and it has artwork now.").
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice

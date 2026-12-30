@@ -523,9 +523,9 @@ extension MainWindow {
             )
             .waitsForPracticeHistory(practiceHistory, page: "Journal")
         case .importSongs:
-            ImportView(model: imports) { id in
-                library.songs.first { $0.id == id }.map(artwork.ask)
-            }
+            ImportView(
+                model: imports, songs: library.songs, canChooseArtwork: artwork.canAsk,
+                chooseArtwork: artwork.ask)
         case .song, .trashed, nil:
             songScreen
         }

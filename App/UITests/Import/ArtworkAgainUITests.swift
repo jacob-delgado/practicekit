@@ -49,7 +49,8 @@ final class ArtworkAgainUITests: UITestCase {
     /// A song whose artwork wasn't saved with its new tracks, whose file
     /// has lost its cover since: Save Artwork Again says the file has
     /// none, and its row offers Choose Artwork…, which asks for the song
-    /// in the panel Song › Choose Artwork… opens. The only check of the
+    /// in the panel Song › Choose Artwork… opens; with a picture chosen
+    /// since, the row says the song has artwork. The only check of the
     /// row's button reaching `SongArtwork.ask(for:)`;
     /// `ImportQueueTests.onlyASongWhoseFileHadNoArtworkOffersChoosingIt`
     /// pins which rows offer it.
@@ -102,5 +103,20 @@ final class ArtworkAgainUITests: UITestCase {
         // Assert: closed, the row still offering it
         XCTAssertTrue(panel.disappears(within: 5), "Cancel closes the panel")
         XCTAssertTrue(choose.exists, "Choose Artwork… still offered")
+
+        // Act: a picture chosen for New Song from its own page, then
+        // back to Import
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["New Song"].click()
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Choose a Picture as the Artwork"].click()
+        sidebar.staticTexts["Import"].click()
+
+        // Assert: the row says it has artwork now, not to give it some
+        XCTAssertTrue(
+            queue.staticTexts["The new tracks are in, and it has artwork now."].appears(
+                within: 10),
+            "the row says it has artwork")
+        XCTAssertFalse(none.exists, "the row no longer says the file had none")
     }
 }
