@@ -111,6 +111,20 @@ extension Journal {
         return Set(records.map(\.songID))
     }
 
+    /// Of `songs`, those the journal notes in the Trash, each at the
+    /// folder it went to, whether or not the Trash still holds it: which
+    /// it does is ``TrashedSong/stillHeld(_:)``'s to say, away from the
+    /// main actor.
+    func inTrash(_ songs: Set<SongID>) throws -> [TrashedSong] {
+        try songs.compactMap { song in
+            guard let record = try existingRecord(of: song),
+                case .inTrash(let folder) = record.state
+            else { return nil }
+            return TrashedSong(
+                id: song, title: record.title, since: record.stateChangedAt, folder: folder)
+        }
+    }
+
     /// Notes that `song`'s folder is back in the library at `date`: it is
     /// listed again. Throws ``Failure/songNotInTrash`` for a song not in
     /// the Trash, and ``Failure/songUnknown`` for one the journal has no

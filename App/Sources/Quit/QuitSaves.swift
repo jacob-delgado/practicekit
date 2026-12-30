@@ -220,7 +220,9 @@ final class QuitSaves {
         let drive = library.location.folder
         let takesWait = !(takeRows?.waiting.isEmpty ?? true)
         let isRetried = problems.wouldLoseSaves || !notKept.isEmpty || takesWait
-        let driveAnswers = isRetried ? await LibraryDrive.answers(at: drive) : true
+        let looksInTheTrash = !(takeRows?.waitingForSongs.isEmpty ?? true)
+        let driveAnswers =
+            isRetried || looksInTheTrash ? await LibraryDrive.answers(at: drive) : true
         if isRetried, driveAnswers {
             _ = problems.saveBeforeLeaving()
             for review in notKept { review.retry() }
@@ -231,12 +233,13 @@ final class QuitSaves {
             await longWritesEnded?()
         }
         let songs = songsToImport()
+        let takesInTheTrash = await takesWaitingForSongsInTheTrash(lookingIfAnswers: driveAnswers)
         return LeavingQuestion(
             leaving,
             notSaved: problems.lost(by: leaving),
             takesSaving: takesSaving,
             takesWaiting: Self.songs(of: takeRows?.waiting ?? []),
-            takesWaitingForSongs: Self.songs(of: takeRows?.waitingForSongs ?? []),
+            takesWaitingForSongs: Self.songs(of: takesInTheTrash),
             replies: open.compactMap(\.lostAtQuitByReply),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
@@ -247,6 +250,27 @@ final class QuitSaves {
             // written to it.
             everythingElseIsSaved: driveAnswers,
             phase: phase)
+    }
+
+    /// The takes waiting for songs the Trash still holds, which Put Back
+    /// can still list, as the library's drive answers: on one that
+    /// doesn't (`answers` false), every take waiting for its song, as
+    /// looking in its Trash would hang, and nothing says the songs are
+    /// gone.
+    private func takesWaitingForSongsInTheTrash(
+        lookingIfAnswers answers: Bool
+    ) async
+        -> [SavedTake]
+    {
+        guard let takeRows else { return [] }
+        guard answers else { return takeRows.waitingForSongs }
+        do {
+            return try await takeRows.waitingForSongsStillInTheTrash()
+        } catch {
+            // The journal couldn't say where their songs went: asked
+            // about, as nothing says the songs are gone.
+            return takeRows.waitingForSongs
+        }
     }
 
     /// The title of the song each of `takes` was recorded along with, by
