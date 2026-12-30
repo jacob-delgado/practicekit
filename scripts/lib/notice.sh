@@ -8,11 +8,12 @@
 #   source "${here}/lib/notice.sh"
 #
 # Each reader prints one line a thing, its fields separated by the ASCII
-# unit separator (US, \037, `$'\037'` in bash), which no field holds: a
-# tab, as whitespace, would let `read` run two fields together where one
-# is empty. The
-# repository readers take the repository's root and read the files git
-# would commit (tracked, or new and not ignored), as the gates do. A
+# unit separator (US, \037, `$'\037'` in bash), which no field can hold:
+# the NOTICE's reader refuses a control character but a tab, and a JSON
+# record's (`record_fields`) one anywhere. A tab, as whitespace, would
+# let `read` run two fields together where one is empty. The repository
+# readers take the repository's root and read the files git would
+# commit (tracked, or new and not ignored), as the gates do. A
 # reader that can't read what it reads fails, saying why, as its caller
 # (its script's name first), so a caller reads it whole first, where
 # `set -e` stops on its failure (`pins="$(resolved_pins "${root}")"`),
@@ -20,6 +21,11 @@
 
 # notice_separator is the separator between a reader's fields.
 readonly notice_separator=$'\037'
+
+# notice_controls matches a control character but a tab, which the
+# NOTICE's reader reads as a space: the separator among them, which in a
+# line of the NOTICE would make what follows it the next field.
+readonly notice_controls=$'[\001-\010\013-\037\177]'
 
 # notice_components prints each component a NOTICE lists, with what its
 # lines say of it:
@@ -29,9 +35,15 @@ readonly notice_separator=$'\037'
 # over the indented lines below it. Three of those a machine reads:
 # "SPDX-License-Identifier: <expression>", "Supplier: <name>" and
 # "Source: <URL>". The text is the component's lines joined by spaces,
-# so a path wrapped at a space is still whole.
+# so a path wrapped at a space is still whole. A NOTICE holding a control
+# character but a tab is refused, as it could forge a component's fields.
 #   notice_components <notice>
 notice_components() {
+  local control
+  if control="$(LC_ALL=C grep -n -m 1 "${notice_controls}" "$1")"; then
+    echo "$(basename "$0" .sh): line ${control%%:*} of $1 holds a control character, which could forge a component's fields: remove it" >&2
+    return 1
+  fi
   awk -v US="${notice_separator}" '
     function flush() {
       if (name != "") {
