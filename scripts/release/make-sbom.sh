@@ -20,7 +20,8 @@
 # and supplier as the NOTICE gives them, its source as where it downloads
 # from, and a purl: a Swift package the repository pins
 # (Packages/*/Package.resolved) by pkg:swift, a model the app downloads
-# (a ModelAsset's source) by pkg:huggingface at its revision, other
+# (a component sourced on huggingface.co, notice_models) by
+# pkg:huggingface at the one revision its lines name, other
 # GitHub code by pkg:github, and anything else by pkg:generic with its
 # download address. A checksum is
 # always of what its element names: vendored code's package downloads
@@ -31,7 +32,7 @@
 # the revision Package.resolved pins; a component the NOTICE says is
 # modified says so. PracticeKit CONTAINS each component and file but
 # a model, which it DEPENDS_ON, downloaded at run time. The repository
-# read for pins and models is this one, or SBOM_ROOT's, the test's seam.
+# read for pins is this one, or SBOM_ROOT's, the test's seam.
 # The SBOM goes through check-sbom.sh, which fails one that doesn't hold
 # what this promises (an empty version, a malformed license, two
 # components with one SPDXID). Both run the jq JQ names, if it names one.
@@ -160,15 +161,17 @@ tarball() {
 #   component <name> <version> <license> <supplier> <source> <text>
 component() {
   local name="$1" version="$2" license="$3" supplier="$4" source="$5" text="$6"
-  local kind=vendored download="$5" sum="" source_info="" binary pin found
+  local kind=vendored download="$5" sum="" source_info="" binary pin found model
   pin="$(awk -F"${notice_separator}" -v address="${source}" '$2 == address { print $1 " at revision " $3; exit }' \
     <<<"${pinned}")"
+  model="$(awk -F"${notice_separator}" -v address="${source}" '$1 == address { print "model" FS $2; exit }' \
+    <<<"${models}")"
   if [[ -n "${pin}" ]]; then
     kind=swift
     source_info="Pinned by ${pin}."
-  elif grep -q -x -F -- "${source}" <<<"${models}"; then
+  elif [[ -n "${model}" ]]; then
     kind=model
-    version="$(grep -o -E '[0-9a-f]{40}' <<<"${text}" | head -n 1 || true)"
+    version="${model#*"${notice_separator}"}"
   else
     found="$(tarball "${name}" "${version}")"
     if [[ -n "${found}" ]]; then
@@ -216,9 +219,7 @@ component() {
 pinned="$(resolved_pins "${root}" | cut -d "${notice_separator}" -f 1,2,4)"
 readmes="$(repository_files "${root}" 'Packages/*/ThirdParty/README.md')"
 app_path="$(realpath "${app}")"
-models="$(model_sources "${root}" | while IFS="${notice_separator}" read -r _ url; do
-  [[ -z "${url}" ]] || model_repository "${url}"
-done)"
+models="$(notice_models "${notice}")"
 readonly pinned models readmes app_path
 copyright="$(grep -m 1 -E '^Copyright \([cC]\) [0-9-]+ .+$' "${notice}" || true)"
 holder="$(sed -E 's/^Copyright \([cC]\) [0-9-]+ //' <<<"${copyright}")"

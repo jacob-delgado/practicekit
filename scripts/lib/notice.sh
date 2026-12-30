@@ -85,6 +85,29 @@ notice_license_paths() {
   grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' || (($? == 1))
 }
 
+# notice_models prints each model the NOTICE lists, a component whose
+# Source is on huggingface.co, where the app's models are published:
+#   source, revision
+# its revision the one commit, 40 lowercase hexadecimal digits standing
+# alone, its lines name, or nothing when they name none or several.
+# SeparationTests' ModelNoticeTests holds these to the models the app
+# downloads (ModelAsset.all), each at the commit its address pins.
+#   notice_models <notice>
+notice_models() {
+  local listing name source text revisions revision
+  listing="$(notice_components "$1")" || return 1
+  while IFS="${notice_separator}" read -r name _ _ _ _ source text; do
+    [[ -n "${name}" && "${source}" == "https://huggingface.co/"* ]] || continue
+    revisions="$(grep -o -E '[0-9A-Za-z]+' <<<"${text}" | grep -x -E '[0-9a-f]{40}' | sort -u)" \
+      || (($? == 1)) || return 1
+    revision=""
+    if [[ -n "${revisions}" && "${revisions}" != *$'\n'* ]]; then
+      revision="${revisions}"
+    fi
+    printf '%s%s%s\n' "${source}" "${notice_separator}" "${revision}"
+  done <<<"${listing}"
+}
+
 # repository_files lists the files under a repository that git would
 # commit: tracked, or new and not ignored.
 #   repository_files <root> [pathspec...]
@@ -136,66 +159,4 @@ resolved_pins() {
 vendored_folders() {
   repository_files "$1" 'Packages/*/ThirdParty/*/*' \
     | awk -F/ 'NF > 4 && $4 != "licenses" { print $1 "/" $2 "/" $3 "/" $4 }' | sort -u
-}
-
-# model_sources prints each place the packages' sources make a
-# ModelAsset, a model the app downloads: the file, and the source's
-# address, its string literals joined, or nothing when the source isn't
-# string literals alone joined by + (an interpolation, a name), which no
-# reader could check. A place is `ModelAsset(`, `ModelAsset.init(` or
-# `: ModelAsset = .init(`, line breaks anywhere, and `Self(`, `Self.init(`
-# or `: Self = .init(` in a file that declares or extends ModelAsset; its
-# source is what follows `source:`, up to `files:`.
-#   file, address
-#   model_sources <root>
-model_sources() {
-  local base="$1" files file status=0
-  files="$(git -C "${base}" grep --untracked -l -E 'ModelAsset' -- 'Packages/*/Sources/*.swift')" || status=$?
-  ((status <= 1)) || return 1
-  while IFS= read -r file; do
-    [[ -n "${file}" ]] || continue
-    awk -v file="${file}" -v US="${notice_separator}" '
-      { text = text " " $0 }
-      END {
-        place = ":[[:space:]]*ModelAsset[[:space:]]*=[[:space:]]*[.]init[(]|ModelAsset[[:space:]]*([.]init)?[(]"
-        if (text ~ /(struct|extension)[[:space:]]+ModelAsset[^A-Za-z0-9_.]/) {
-          place = place "|:[[:space:]]*Self[[:space:]]*=[[:space:]]*[.]init[(]|Self([.]init)?[(]"
-        }
-        while (match(text, place)) {
-          text = substr(text, RSTART + RLENGTH)
-          arguments = text
-          if (match(arguments, place)) arguments = substr(arguments, 1, RSTART - 1)
-          print file US address(arguments)
-        }
-      }
-      function address(arguments,    from, to, rest, url) {
-        from = index(arguments, "source:")
-        to = index(arguments, "files:")
-        if (from == 0 || to < from) return ""
-        rest = substr(arguments, from + 7, to - from - 7)
-        url = ""
-        while (match(rest, /"[^"]*"/)) {
-          if (substr(rest, 1, RSTART - 1) !~ /^[[:space:]+]*$/) return ""
-          url = url substr(rest, RSTART + 1, RLENGTH - 2)
-          rest = substr(rest, RSTART + RLENGTH)
-        }
-        if (rest !~ /^[[:space:],]*$/ || url ~ /[\\]/) return ""
-        return url
-      }
-    ' "${base}/${file}" || return 1
-  done <<<"${files}"
-}
-
-# model_repository prints the repository a model's address is under, its
-# host and its first two path parts: https://<host>/<owner>/<name>.
-#   model_repository <url>
-model_repository() {
-  sed -E 's#^(https?://[^/]+/[^/]+/[^/]+).*#\1#' <<<"$1"
-}
-
-# model_revision prints the commit a model's address pins, its first
-# path part of 40 hexadecimal digits, or nothing.
-#   model_revision <url>
-model_revision() {
-  grep -o -E '/[0-9a-f]{40}(/|$)' <<<"$1" | head -n 1 | tr -d '/' || true
 }

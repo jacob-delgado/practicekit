@@ -110,9 +110,10 @@ The reasons behind the project's settings, which its JSON can't hold.
   the MIT License ask that they go with every copy
   (`scripts/check-release-app.sh` checks). `scripts/check-notice.sh`
   (`just lint-notice`, and on every commit) holds NOTICE to the
-  sources: each package a `Package.resolved` pins, each vendored folder
-  and each model the app downloads is a component of it, with its
-  SPDX license, supplier and source.
+  sources: each package a `Package.resolved` pins and each vendored
+  folder is a component of it, with its SPDX license, supplier and
+  source. `ModelNoticeTests` holds it to each model the app downloads
+  (`ModelAsset.all`: only `ModelAsset.swift` can make one).
 - **LAME is embedded** in the app's Frameworks, as the dynamic library
   `Pipeline` links, where a person can replace it (LGPL).
 - **The app icon** is rendered from `App/Artwork/AppIcon.svg` by

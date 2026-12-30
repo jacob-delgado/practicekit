@@ -12,8 +12,8 @@ import Synchronization
 enum TestModel {
     static let bytes = Data((0..<4_096).map { UInt8($0 % 251) })
 
-    static let asset = ModelAsset(
-        name: "test.aimodel", source: "https://example.invalid/test.aimodel",
+    static let asset = ModelAsset.standIn(
+        named: "test.aimodel",
         files: [
             .init(
                 path: "main.bin", size: Int64(bytes.count),

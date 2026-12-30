@@ -23,7 +23,7 @@ readonly app="${workdir}/Test.app"
 readonly dmg="${workdir}/Test-1.2.3.dmg"
 readonly sbom="${workdir}/sbom.json"
 
-mkdir -p "${root}/Packages/Kit/Sources/Models" "${root}/Packages/Kit/ThirdParty" "${app}/Contents/MacOS" \
+mkdir -p "${root}/Packages/Kit/ThirdParty" "${app}/Contents/MacOS" \
   "${app}/Contents/Frameworks/Thing.framework/Versions/A" "${app}/Contents/Resources/Licenses"
 git -C "${root}" init -q
 printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
@@ -35,10 +35,6 @@ printf '%s\n' "# Third-party code" "" "| Component | Version | License | Source 
   "| Fast Math | 1.0 | BSD-3-Clause | [Fast-People/Fast-Math](https://github.com/Fast-People/Fast-Math/archive/refs/tags/1.0.tar.gz) | \`${fast_sum}\` |" \
   "| Thing | 3.1 | LGPL | [thing-3.1.tar.gz](https://downloads.example.org/thing/thing-3.1.tar.gz) | \`${thing_sum}\` |" \
   >"${root}/Packages/Kit/ThirdParty/README.md"
-printf '%s\n' "public static let big = ModelAsset(" \
-  "    source: \"https://huggingface.co/acme/big-model/resolve/\"" \
-  "        + \"${revision}/big.aimodel\"," "    files: [])" \
-  >"${root}/Packages/Kit/Sources/Models/ModelAsset.swift"
 plutil -create xml1 "${app}/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string Test "${app}/Contents/Info.plist"
 plutil -insert CFBundleShortVersionString -string 1.2.3 "${app}/Contents/Info.plist"

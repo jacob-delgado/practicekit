@@ -67,8 +67,8 @@ import PracticeVocabulary
             return SeparationModel(
                 store: transport.map { ModelStore(root: root, transport: $0) }
                     ?? ModelStore(root: root),
-                asset: ModelAsset(
-                    name: "stand-in.aimodel", source: "https://example.invalid",
+                asset: ModelAsset.standIn(
+                    named: "stand-in.aimodel",
                     files: transport == nil
                         ? [] : [.init(path: "model.bin", size: 1_000_000, sha256: "")])
             ) { [firstLoadFails = FirstLoadFails()] _ in

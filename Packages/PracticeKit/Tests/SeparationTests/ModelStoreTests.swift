@@ -63,8 +63,8 @@ struct ModelStoreTests {
     }
 
     private static func asset(weightsChecksum: String = sha256(weights)) -> ModelAsset {
-        ModelAsset(
-            name: "test.aimodel", source: "https://example.com/models/test.aimodel",
+        ModelAsset.standIn(
+            named: "test.aimodel",
             files: [
                 .init(path: "metadata.json", size: Int64(metadata.count), sha256: sha256(metadata)),
                 .init(path: "main.mlirb", size: Int64(weights.count), sha256: weightsChecksum),
