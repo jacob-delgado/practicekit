@@ -292,14 +292,14 @@ jobs:
           if-no-files-found: error
 
   # Creates the release with every asset in one call (published releases
-  # take no more uploads), then publishes the appcast, so the feed never
-  # points at a release that does not exist yet.
+  # take no more uploads). The appcast waits two jobs, so the feed never
+  # points at a release that doesn't exist yet, or isn't locked.
   publish:
     needs: sign-attest
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # create the release; push the appcast to gh-pages
+      contents: write # create the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -339,14 +339,60 @@ jobs:
           gh release create "${TAG}" release-assets/* --verify-tag --generate-notes \
             --notes-file "${notes}" --title "PracticeKit ${version}" "${prerelease[@]}"
 
+  # Release immutability (CONTRIBUTING.md, *Releasing*) locks a published
+  # release's assets and tag. Checked as soon as the release exists and
+  # before the appcast offers it, so an update is never offered from a
+  # release that can still change, nor one whose assets aren't the files
+  # this run verified: GitHub records each asset's SHA-256 as it's
+  # uploaded. Reading needs no write: GitHub's token can read the
+  # release's lock, though not the repository's setting, which needs an
+  # admin. On a failure the run says how to recover
+  # (scripts/release/check-locked-release.sh).
+  check-locked:
+    needs: [sign-attest, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # read the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+
+      - name: Check the release is locked with the assets built
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          ASSET_SUMS: ${{ needs.sign-attest.outputs.sums }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPOSITORY}/releases/tags/${TAG}" \
+            | bash scripts/release/check-locked-release.sh "${ASSET_SUMS}"
+
+  # Offers the update to everyone running the app, so only once the
+  # release is locked with the assets built. An appcast gh-pages already
+  # holds, from an earlier attempt of the run, is left as it is.
+  appcast:
+    needs: [sign-attest, check-locked]
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the appcast to gh-pages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !contains(github.ref_name, '-') }}
         with:
           name: appcast
           path: appcast
 
       - name: Publish the appcast on GitHub Pages
-        if: ${{ !contains(github.ref_name, '-') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPCAST_SUM: ${{ needs.sign-attest.outputs.appcast }}
@@ -369,24 +415,9 @@ jobs:
           git clean -fdxq
           cp "${RUNNER_TEMP}/appcast.xml" appcast.xml
           git add appcast.xml
+          if git diff --cached --quiet; then
+            echo "gh-pages already offers ${TAG}."
+            exit 0
+          fi
           git commit -qm "Appcast: ${TAG}"
           git push origin HEAD:refs/heads/gh-pages
-
-      # Release immutability (CONTRIBUTING.md, *Releasing*) locks a
-      # published release's assets and tag. Checked last, once the update
-      # is offered, so a release without the lock is still whole, and the
-      # run says it isn't locked. GitHub's token can read the release's
-      # lock, but not the repository's setting, which needs an admin.
-      - name: Check the release is locked
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          immutable="$(gh api "repos/${REPOSITORY}/releases/tags/${TAG}" --jq '.immutable')"
-          if [[ "${immutable}" != "true" ]]; then
-            echo "::error::${TAG} is published, but its assets and tag can still change: turn on release immutability (CONTRIBUTING.md, Releasing)."
-            exit 1
-          fi
-          echo "${TAG} is immutable: its assets and tag are locked."

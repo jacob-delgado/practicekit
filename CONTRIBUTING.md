@@ -189,7 +189,20 @@ One-time setup, in the repository's settings:
    published release's assets and tag can then never change, so a stolen
    token can't swap the disk image or move the tag to other code; a
    release that goes out wrong is withdrawn and the next version ships.
-   `release.yml`'s last step fails a release GitHub could still change.
+   As soon as a release is published, and before the appcast offers it,
+   `release.yml` checks that GitHub locked it, with the assets the run
+   built (`scripts/release/check-locked-release.sh`). When that check
+   fails, nobody has been offered the release, and the run says what to
+   do:
+   - **Not locked** (the setting was off): turn the setting on, delete
+     the release, which keeps its tag (`gh release delete vX.Y.Z
+     --yes`), and re-run the run's `publish` job. It publishes the
+     release again, locked, from the files the run verified, and re-runs
+     the jobs after it, which check it and offer it.
+   - **Locked with other assets**: something changed the release between
+     its upload and the check, and its tag can't move. Delete the
+     release, find out how its assets changed, and ship the fix as the
+     next version.
 7. **Rules**: a tag ruleset for `v*` that restricts creations, updates
    and deletions and blocks force pushes, with the GitHub Actions app as
    its only bypass, because `scripts/release/push-release-tag.sh` pushes
