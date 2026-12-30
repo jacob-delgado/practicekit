@@ -737,15 +737,16 @@ The root's binding references apply; these are the decisions already made:
     or covered by a popover, a menu or a window in front, decided by
     the element's frame alone; a sheet is drawn over the bar, so its
     text there is checked), on the system's translucent materials
-    where it depends on the window behind (the sidebar, a popover's own
-    window, an alert's sheet, the inspector column and the bottom bar's
-    display, whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and
-    10.1:1 as drawn, but not the rest of the bar, which passed; and a
-    window's title, which AppKit draws in its title bar, the audit
-    failing Settings' "General" and "Pedals" at 5.9:1 as drawn and
-    passing the other tabs' titles alike), a text off a whole point
-    that the window's picture draws readably (below), or anywhere on a
-    1x screen like CI's, where small text antialiases to gray.
+    where it depends on the window behind (the sidebar; an alert's
+    sheet, whose message the audit failed at 7.8:1 as drawn; the bottom
+    bar's display, at 10.1:1, but not the rest of the bar, which
+    passed; and a window's title, which AppKit draws in its title bar,
+    the audit failing Settings' "General" and "Pedals" at 5.9:1 as
+    drawn and passing the other tabs' titles alike), what the window's
+    picture draws readably in a popover's own window and the inspector
+    column (below), a text off a whole point that the picture draws
+    readably (below), or anywhere on a 1x screen like CI's, where small
+    text antialiases to gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
@@ -790,18 +791,27 @@ The root's binding references apply; these are the decisions already made:
   leave it out only on the same evidence, its pixels alike where it
   passes and where it fails.
 
-  **The app's own text on a material is measured, not left out.** Of
-  the materials the list above leaves out, a popover's own window and
-  the inspector column hold text the app draws: a text there the audit
-  fails is judged by the window's picture, as a text off a whole point
-  is, and kept under 4.5:1 or where the picture can't measure it (a
-  popover running past the window's frame). So a `.secondary` caption
-  added to the mixer fails. What the system draws stays left out: a
-  window's title and an alert's sheet. So does a control or a graphic
-  on those materials, and the bar's display, which VoiceOver reads as
-  one text of its words and its strip together: the picture can't
-  measure either as one text, so their previews' renders, measured, are
-  their check, as the strip's are.
+  **The app's own text on a material is measured, not left out.** A
+  popover's own window and the inspector column hold what the app
+  draws, on the system's material, where the audit failed text that
+  reads well (a heading at 7.2:1, the mixer's footer at 12.5:1). What
+  the audit fails there is judged by the window's picture, as a text
+  off a whole point is. A text is kept under 4.5:1, or inside the
+  window where the picture can't tell it from what's beside it (an
+  icon, a cover); so a `.secondary` caption added to the mixer fails.
+  A control or a graphic is kept under 4.5:1, as a borderless button's
+  faint label measures; one the picture can't measure, a bezel or a
+  track and its knob around its label, is left to its preview's
+  renders. A text past the window's frame, as a popover's can run, is
+  left out as any such text is: the picture holds only the window.
+  What the system draws stays left out: a window's title and an
+  alert's sheet. So does the bar's display, one element whose frame
+  holds its words, its figures, its strip and its own ground, which
+  the picture can't measure as one text: its previews' renders,
+  measured, are its check. And so does the sidebar, whose rows draw in
+  the system's vibrant label colors, which AppKit keeps readable over
+  whatever is behind the window; what the app adds there, a badge or a
+  count, is measured in its preview's renders, not yet by the picture.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so

@@ -1,9 +1,10 @@
 import XCTest
 
-/// How the audit's filter judges a text's contrast in the window's
-/// picture (``WindowPicture``): a text the audit misjudges, off a whole
-/// point, and a text of the app's own on a material of the system's. The
-/// app isn't launched: the picture's pixels are all there is to read.
+/// How the audit's filter judges contrast in the window's picture
+/// (``WindowPicture``): a text the audit misjudges, off a whole point, and
+/// a text, a control or a graphic of the app's own on a material of the
+/// system's. The app isn't launched: the picture's pixels are all there is
+/// to read.
 final class ContrastInPictureUITests: UITestCase {
     /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
     /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
@@ -101,18 +102,65 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isLeftOut, "a faint text on a material is kept")
     }
 
-    /// A popover's text running past the window's picture, which can't
-    /// measure it: kept, as nothing shows it reads well.
-    func testATextOnAMaterialThePictureCantMeasureIsKept() throws {
+    /// The system's accent blue, as an icon or a slider's track draws it.
+    private let accentBlue: UInt32 = 0x007AFF
+
+    /// A popover's heading beside its icon in the accent blue, more
+    /// pixels than the heading's: the picture can't tell which is the
+    /// text, so the heading is kept, as nothing shows it reads well.
+    func testATextOnAMaterialBesideAnIconIsKept() throws {
         // Arrange
-        let footer = try picture(ground: [0xECECEC, 0xEBECEC], glyph: 0x262626)
+        let heading = try text(0x262626, beside: accentBlue, at: onAWholePoint)
 
         // Act
+        let contrast = heading.contrast(of: onAWholePoint)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutOnMaterial(
-            framed: onAWholePoint.offsetBy(dx: 10, dy: 0), in: footer)
+            framed: onAWholePoint, in: heading)
 
         // Assert
+        XCTAssertNil(contrast, "the picture can't measure it")
         XCTAssertFalse(isLeftOut, "a text the picture can't measure is kept")
+    }
+
+    /// A borderless button's label in the secondary gray, 2.4:1, on the
+    /// inspector's material: measured, and kept.
+    func testAFaintControlOnAMaterialIsKept() throws {
+        // Arrange
+        let button = try picture(ground: [0xECECEC, 0xEBECEC], glyph: 0x9A9A9A)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
+            framed: onAWholePoint, in: button)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a faint control on a material is kept")
+    }
+
+    /// A borderless button's label in the primary color, 12.5:1: left out.
+    func testAReadableControlOnAMaterialIsLeftOut() throws {
+        // Arrange
+        let button = try picture(ground: [0xECECEC, 0xEBECEC], glyph: 0x262626)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
+            framed: onAWholePoint, in: button)
+
+        // Assert
+        XCTAssertTrue(isLeftOut, "a readable control on a material is left out")
+    }
+
+    /// A control the picture can't measure, its label beside a bezel or a
+    /// knob of more pixels: left to its preview's renders.
+    func testAControlOnAMaterialThePictureCantMeasureIsLeftOut() throws {
+        // Arrange
+        let slider = try text(0x262626, beside: accentBlue, at: onAWholePoint)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
+            framed: onAWholePoint, in: slider)
+
+        // Assert
+        XCTAssertTrue(isLeftOut, "a control the picture can't measure is left out")
     }
 
     func testATextOnAWholePointIsLeftToTheAudit() {
@@ -150,21 +198,31 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
     }
 
-    /// A white window, and in the text's frame (`offAWholePoint`, pixels
-    /// 10 to 29 across and 5 to 12 down) a square of `square` in its first
-    /// seven columns, more pixels than the text's, as a cover or an icon
-    /// beside a name draws one, and the text's strokes in a fainter gray,
-    /// #C0C0C0, 1.8:1, every third column from the twentieth.
-    private func faintText(beside square: UInt32) throws -> WindowPicture {
-        try picture(
+    /// A white window, and in the text's `frame` (`offAWholePoint`,
+    /// pixels 10 to 29 across and 5 to 12 down; `onAWholePoint`, rows 4 to
+    /// 11) a square of `square` in its first seven columns, more pixels
+    /// than the text's, as a cover or an icon beside a name draws one, and
+    /// the text's strokes in `glyph` every third column from the twentieth.
+    private func text(
+        _ glyph: UInt32, beside square: UInt32, at frame: CGRect
+    ) throws
+        -> WindowPicture
+    {
+        let rows = Int((frame.minY - 100) * 2)..<Int((frame.maxY - 100) * 2)
+        return try picture(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard (5..<13).contains(row) else { return 0xFFFFFF }
+                guard rows.contains(row) else { return 0xFFFFFF }
                 if (10..<17).contains(column) { return square }
-                if (20..<30).contains(column), column % 3 == 2 { return 0xC0C0C0 }
+                if (20..<30).contains(column), column % 3 == 2 { return glyph }
                 return 0xFFFFFF
             },
             width: 40)
+    }
+
+    /// A faint name, #C0C0C0, 1.8:1, beside `square`, off a whole point.
+    private func faintText(beside square: UInt32) throws -> WindowPicture {
+        try text(0xC0C0C0, beside: square, at: offAWholePoint)
     }
 
     /// A faint name beside a dark gray square: every pixel of the name is

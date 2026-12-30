@@ -21,8 +21,11 @@ extension XCUIApplication {
     ///   shows it and what covers it, never by the element's type, its
     ///   words or the screen it's on.
     /// - Contrast on the system's translucent materials, where it depends on
-    ///   whatever is behind the window: inside the sidebar, whose rows use the
-    ///   system's label colors; on what the system draws there itself, an
+    ///   whatever is behind the window: inside the sidebar, whose rows draw
+    ///   in the system's vibrant label colors, which AppKit keeps readable
+    ///   over whatever is behind the window (what the app adds there, a
+    ///   badge or a count, is measured in its preview's renders, not yet
+    ///   by the picture); on what the system draws there itself, an
     ///   alert's sheet (which AppKit describes as "alert"), where the audit
     ///   failed a message at 7.8:1 as drawn (2026-12-24), and a window's
     ///   title, which AppKit draws in the title bar, on its material, in
@@ -32,17 +35,23 @@ extension XCUIApplication {
     ///   dithered ground as drawn, and passed every one of them three days
     ///   before. And on the materials where the app draws, a popover's own
     ///   window and the inspector column (its content identified
-    ///   "Inspector"), a text the window's picture draws at 4.5:1 or more,
-    ///   and a control or graphic, which the picture can't measure as one
-    ///   text: the audit failed text there that reads well, the chords
-    ///   popover's heading at 7.2:1 and the mixer's footer at 12.5:1
-    ///   (2026-12-24), which passed over an opaque background tried for
-    ///   the check. A text there the picture measures under 4.5:1, or
-    ///   can't measure, stays a failure (`isLeftOutOnMaterial(framed:in:)`),
-    ///   so a faint caption added to the mixer fails. And the bottom bar's
-    ///   display (identified "BarDisplay"), on the bar's material, which
-    ///   VoiceOver reads as one text of its words and its strip together,
-    ///   so the picture can't measure it as one: the audit failed it while
+    ///   "Inspector"), what the window's picture draws at 4.5:1 or more:
+    ///   the audit failed text there that reads well, the chords popover's
+    ///   heading at 7.2:1 and the mixer's footer at 12.5:1 (2026-12-24),
+    ///   which passed over an opaque background tried for the check. A
+    ///   text there the picture measures under 4.5:1, or can't tell from
+    ///   what's beside it (an icon, a cover), stays a failure
+    ///   (`isLeftOutOnMaterial(framed:in:)`), so a faint caption added to
+    ///   the mixer fails (`UITestFaintText`). A control or graphic there
+    ///   the picture measures under 4.5:1 stays one too; one it can't
+    ///   measure, a bezel or a track and its knob around the label, is left
+    ///   to its preview's renders (`isControlLeftOutOnMaterial(framed:in:)`).
+    ///   A text running past the window, as a popover's can, is left out
+    ///   as any such text is: the picture holds only the window. And the
+    ///   bottom bar's display (identified "BarDisplay"), on the bar's
+    ///   material, one element whose frame holds its two lines of words,
+    ///   its figures, its strip and its own rounded ground, so the
+    ///   picture can't measure it as one text: the audit failed it while
     ///   the strip was hollow or short, its words at 10.1:1 and the strip
     ///   at 5.7:1 as drawn (2026-12-25), where the material's dither held
     ///   more pixels than either, and passed every one of those states
@@ -377,11 +386,25 @@ extension XCUIApplication {
 
         /// Whether a text of the app's own framed `frame`, on a material of
         /// the system's (a popover's window, the inspector), is left out of
-        /// the audit: when `picture`, the
-        /// window's, draws it at 4.5:1 or more. No when the picture can't
-        /// measure it: nothing shows it reads well.
+        /// the audit: when `picture`, the window's, draws it at 4.5:1 or
+        /// more. No when the picture can't tell it from what's beside it
+        /// (an icon, a cover): nothing shows it reads well. One past the
+        /// window's frame never comes here: it is left out as any such
+        /// text is.
         static func isLeftOutOnMaterial(framed frame: CGRect, in picture: WindowPicture) -> Bool {
             drawsReadably(framed: frame, in: picture)
+        }
+
+        /// Whether a control or a graphic of the app's own framed `frame`,
+        /// on a material of the system's, is left out of the audit: unless
+        /// `picture` measures it under 4.5:1, as a borderless button's
+        /// faint label measures. One it can't measure, a bezel or a track
+        /// and its knob around the label, is left to its preview's renders.
+        static func isControlLeftOutOnMaterial(
+            framed frame: CGRect, in picture: WindowPicture
+        ) -> Bool {
+            guard let contrast = picture.contrast(of: frame) else { return true }
+            return contrast >= readable
         }
 
         /// Whether `picture` draws the text framed `frame` at 4.5:1 or
@@ -393,13 +416,15 @@ extension XCUIApplication {
 
         /// Whether `element`, on a material where the app draws, is left
         /// out: a text the window's picture draws readably; a control or
-        /// graphic; or the bar's display, one text to VoiceOver of its words
-        /// and its strip together. The picture can't measure those last as
-        /// one text, and their previews' renders, measured, are their check.
+        /// graphic it draws readably or can't measure; or the bar's
+        /// display, whose frame holds several texts, its strip and its own
+        /// ground, which the picture can't measure as one text.
         @MainActor
         private func isLeftOutOnMaterial(_ element: any XCUIElementSnapshot) -> Bool {
-            element.elementType != .staticText || element.identifier == Self.barDisplay
-                || Self.isLeftOutOnMaterial(framed: element.frame, in: picture)
+            if element.identifier == Self.barDisplay { return true }
+            return element.elementType == .staticText
+                ? Self.isLeftOutOnMaterial(framed: element.frame, in: picture)
+                : Self.isControlLeftOutOnMaterial(framed: element.frame, in: picture)
         }
 
         /// Whether `element` is a text the audit misjudges that the window's
