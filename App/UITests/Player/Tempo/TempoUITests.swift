@@ -32,6 +32,34 @@ final class TempoUITests: UITestCase {
         XCTAssertTrue(app.songTempo(reading: "120 BPM").appears(within: 10))
     }
 
+    /// A song whose tempo import didn't find takes the tempo of the beats
+    /// found in its drums as its own, estimated, so its tempo row, the
+    /// speed's tempo and the bar's display say one tempo.
+    @MainActor
+    func testASongWithNoTempoFoundTakesItsBeatsTempo() throws {
+        // Arrange: a song whose tempo wasn't found, its drums at 120
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song Parts"].click()
+
+        // Assert: the beats' tempo, estimated, everywhere it shows
+        XCTAssertTrue(
+            app.songTempo(reading: "120 BPM, estimated").appears(within: 30),
+            "the tempo row reads the beats' tempo")
+        XCTAssertTrue(app.buttons["Check Tempo…"].exists)
+        XCTAssertTrue(app.staticTexts["about 120 BPM"].exists, "the speed's tempo")
+        let display = app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label MATCHES %@ OR value MATCHES %@", Self.displayAt120,
+                Self.displayAt120)
+        ).firstMatch
+        XCTAssertTrue(display.exists, "the bar's display")
+    }
+
+    /// The bar's display with Song Parts open at 120 BPM.
+    private static let displayAt120 = "(?s)Song Parts.*\\b120,? BPM.*"
+
     @MainActor
     func testATempoCorrectedInOneWindowIsTheOtherWindowsToo() throws {
         // Arrange: Song 120 open in two windows
@@ -109,9 +137,10 @@ final class TempoUITests: UITestCase {
 
     @MainActor
     func testPlaybackKeysDontActOnTheSongBehindSongTempo() throws {
-        // Arrange: a song with sections, Song Tempo open over it
-        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
-        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        // Arrange: a song with sections and no tempo, as no beats are
+        // found in it, Song Tempo open over it
+        let app = FixtureLibrary(songs: ["Song Parts Beatless"]).launch()
+        app.outlines["Songs"].staticTexts["Song Parts Beatless"].click()
         XCTAssertTrue(app.buttons["Set Tempo…"].appears(within: 10))
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
@@ -162,9 +191,9 @@ final class TempoUITests: UITestCase {
     /// there (`TempoUITests.testPlaybackKeysDontActOnTheSongBehindSongTempo`).
     @MainActor
     func testThePlaybackMenuDimsTheSongsItemsUnderSongTempo() throws {
-        // Arrange: a song with sections open
-        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
-        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        // Arrange: a song with sections and no tempo open
+        let app = FixtureLibrary(songs: ["Song Parts Beatless"]).launch()
+        app.outlines["Songs"].staticTexts["Song Parts Beatless"].click()
         XCTAssertTrue(app.buttons["Set Tempo…"].appears(within: 10))
 
         // Act: the menus with the song in front

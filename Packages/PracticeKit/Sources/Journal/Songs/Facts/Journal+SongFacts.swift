@@ -33,6 +33,19 @@ extension Journal {
         try write { try record(of: song).confirmedTempoBPM = bpm }
     }
 
+    /// Keeps `bpm`, the tempo of the beats found in `song`'s drums as it
+    /// opens, as the tempo found in it, where import found none, so the
+    /// song has one tempo everywhere: an estimate until a person confirms
+    /// one. A tempo import found stays. Throws ``Failure/songUnknown`` for
+    /// a song not ready.
+    public func keepFoundTempo(_ bpm: Double, ofSong song: SongID) throws {
+        try write {
+            let record = try record(of: song)
+            guard record.foundTempoBPM == nil else { return }
+            record.foundTempoBPM = bpm
+        }
+    }
+
     /// Keeps `heard` as the key heard in `song`'s sound, found as it
     /// opens; a key a person chose stays. Throws ``Failure/songUnknown``
     /// for a song not ready.
