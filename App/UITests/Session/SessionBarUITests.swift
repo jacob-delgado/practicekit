@@ -167,6 +167,34 @@ final class SessionBarUITests: UITestCase {
         // Assert: a third clean of the chorus, as the step's player shows it
         XCTAssertTrue(barCount(3, in: app).appears(within: 5))
     }
+
+    /// A session in one window holds Clean and Miss, whichever window is
+    /// in front: a flash card asking in another leaves the press to the
+    /// session, whose run it marks. The only check of `MainWindow.mark`'s
+    /// glue to who holds the pedal (`PeopleModel.hold`).
+    @MainActor
+    func testAPedalWithAnotherWindowsCardInFrontMarksOnlyTheSessionsRun() throws {
+        // Arrange: a second window in front, its Fretboard deck asking
+        let app = twoCleanOfTheChorus()
+        app.typeKey("n", modifierFlags: .command)
+        let back = app.windows.element(boundBy: 1)
+        XCTAssertTrue(back.appears(within: 10), "a second window")
+        let front = app.windows.element(boundBy: 0)
+        let sidebar = front.outlines["Songs"]
+        XCTAssertTrue(sidebar.appears(within: 10), "the new window's sidebar")
+        sidebar.staticTexts["Theory and Cards"].click()
+        app.chooseDeck("Fretboard")
+        XCTAssertTrue(front.buttons["Show Answer"].appears(within: 5), "the card asking")
+
+        // Act: Clean, as a MIDI pedal sends it
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Pedal: Clean"].click()
+
+        // Assert: the session's third clean, and the card still asking
+        XCTAssertTrue(barCount(3, in: back).appears(within: 5), "the session's run marked")
+        XCTAssertTrue(
+            front.buttons["I Knew It"].staysAway(for: 1), "the card kept its question")
+    }
 }
 
 private extension SessionBarUITests {
@@ -206,11 +234,12 @@ private extension SessionBarUITests {
         ).firstMatch
     }
 
-    /// The bar's figure of `count` clean in a row.
+    /// The bar's figure of `count` clean in a row, in `window` (the app
+    /// itself where it has one window).
     @MainActor
-    func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {
+    func barCount(_ count: Int, in window: XCUIElement) -> XCUIElement {
         let pattern = "(?s).*\\b\(count),? clean.*"
-        return app.groups["PlayerBar"].descendants(matching: .any).matching(
+        return window.groups["PlayerBar"].descendants(matching: .any).matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
         ).firstMatch
     }
