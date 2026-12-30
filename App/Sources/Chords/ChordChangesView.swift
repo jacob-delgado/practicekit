@@ -289,7 +289,7 @@ private struct WayButton: View {
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
-                        isChosen ? Color.accentColor : .secondary.opacity(0.3),
+                        isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary.opacity(0.3)),
                         lineWidth: isChosen ? 2 : 1)
             )
             .contentShape(Rectangle())
@@ -509,4 +509,9 @@ private func chordStepPreview(
 #Preview("Two chords, choosing shapes, dark") {
     chordStepPreview(.pair(.gToC))
         .preferredColorScheme(.dark)
+}
+
+#Preview("Two chords, choosing shapes, a yellow accent") {
+    chordStepPreview(.pair(.gToC))
+        .tint(.yellow)
 }
