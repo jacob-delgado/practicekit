@@ -156,20 +156,36 @@ edit "${no_location}/Packages/Kit/Package.resolved" '/"location"/d'
 registry_package="$(repo registry-package)"
 printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' '.package(' \
   '    id: "acme.gadget", exact: "1.0.0"),' >"${registry_package}/Packages/Kit/Package.swift"
-# binary_target writes a manifest for Kit that downloads a binary target
-# from the address given, as written there.
-#   binary_target <root> <url-argument>
+# binary_target writes Kit's manifest, a real one, its targets those
+# given, beside a name and an address made at run time.
+#   binary_target <root> <target>...
 binary_target() {
-  printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
-    '.binaryTarget(' '    name: "Closed",' "    url: $2," '    checksum: "abc")' \
-    >"$1/Packages/Kit/Package.swift"
+  local root="$1"
+  shift
+  printf '%s\n' '// swift-tools-version: 6.2' 'import PackageDescription' \
+    'let base = "https://example.com"' 'let package = Package(' '    name: "Kit",' \
+    '    dependencies: [.package(url: "https://github.com/acme/widget.git", exact: "2.0.0")],' \
+    '    targets: [' "$@" '    ])' >"${root}/Packages/Kit/Package.swift"
 }
-unlisted_binary="$(repo unlisted-binary)"
-binary_target "${unlisted_binary}" '"https://example.com/Closed.xcframework.zip"'
-listed_binary="$(repo listed-binary)"
-binary_target "${listed_binary}" '"https://github.com/acme/widget/releases/download/2.0.0/Closed.zip"'
-named_binary="$(repo named-binary)"
-binary_target "${named_binary}" 'closedURL'
+binary_target "$(repo unlisted-binary)" \
+  '.binaryTarget(name: "Closed", url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
+binary_target "$(repo listed-binary)" \
+  '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/releases/download/2.0.0/Closed.zip", checksum: "a"),'
+binary_target "$(repo made-binary)" \
+  '.binaryTarget(name: String("Clo" + "sed"), url: base + "/Closed.xcframework.zip", checksum: "a"),'
+binary_target "$(repo parenthesis-binary)" \
+  '.binaryTarget(name: String("Closed"), url: "https://example.com/Closed.xcframework.zip", checksum: "a"),'
+binary_target "$(repo climbing-binary)" \
+  '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/../../evil/Closed.zip", checksum: "a"),'
+binary_target "$(repo encoded-binary)" \
+  '.binaryTarget(name: "Closed",' \
+  '    url: "https://github.com/acme/widget/%2E%2e/evil/Closed.zip", checksum: "a"),'
+binary_target "$(repo local-binary)" '.binaryTarget(name: "Local", path: "Frameworks/Local.xcframework"),'
+unreadable_binary="$(repo unreadable-binary)"
+printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
+  >"${unreadable_binary}/Packages/Kit/Package.swift"
 typed_model="$(repo typed-model)"
 printf '%s\n' "extension ModelAsset {" "    static let other: ModelAsset = .init(" \
   '        name: "other.aimodel",' "        source: \"https://huggingface.co/acme/other-model/resolve/\"" \
@@ -220,13 +236,26 @@ expect_output fail "a pin without its location" "widget is pinned with no locati
 expect_output fail "a registry package in a manifest" \
   "Packages/Kit/Package.swift depends on a package from a registry (.package(id:))" \
   gate "${registry_package}"
+readonly unlisted="downloads the binary target Closed from https://example.com/Closed.xcframework.zip, which no NOTICE component's Source gives"
 expect_output fail "a binary target downloaded from where no NOTICE Source is" \
-  "Packages/Kit/Package.swift downloads the binary target Closed from https://example.com/Closed.xcframework.zip, which no NOTICE component's Source gives" \
-  gate "${unlisted_binary}"
-expect_exit pass "a binary target downloaded from under a NOTICE Source" gate "${listed_binary}"
-expect_output fail "a binary target whose address isn't a string literal" \
-  "Packages/Kit/Package.swift downloads the binary target Closed from an address that isn't a string literal" \
-  gate "${named_binary}"
+  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/unlisted-binary"
+expect_exit pass "a binary target downloaded from under a NOTICE Source" gate "${workdir}/listed-binary"
+expect_output fail "a binary target whose name and address are made at run time" \
+  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/made-binary"
+expect_output fail "a binary target with a parenthesis before its address" \
+  "Packages/Kit/Package.swift ${unlisted}" gate "${workdir}/parenthesis-binary"
+expect_output fail "a binary target whose address climbs out of a NOTICE Source" \
+  "Packages/Kit/Package.swift downloads the binary target Closed from https://github.com/acme/widget/../../evil/Closed.zip, an address with a dot segment" \
+  gate "${workdir}/climbing-binary"
+expect_output fail "a binary target whose address hides a dot segment" \
+  "an address with a dot segment, a percent-encoded dot or slash, or a backslash" \
+  gate "${workdir}/encoded-binary"
+expect_output fail "a binary target in the repository the NOTICE doesn't name" \
+  "Packages/Kit/Package.swift has the binary target Local at Packages/Kit/Frameworks/Local.xcframework, which no NOTICE component names" \
+  gate "${workdir}/local-binary"
+expect_output fail "a manifest naming a binary target that SwiftPM can't read" \
+  "Packages/Kit/Package.swift names binaryTarget, but SwiftPM can't evaluate it" \
+  gate "${unreadable_binary}"
 expect_output fail "a model declared with its type, '.init(', from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/other-model at ${revision}" gate "${typed_model}"
 expect_output fail "a model whose source isn't string literals" \
