@@ -32,10 +32,13 @@ final class QuizModel {
     /// change rather than on every redraw (by ``summarize(_:now:)``).
     private(set) var summary = QuizSummary()
     /// The scores of the days before those ``summary`` was read from,
-    /// for the streak.
-    @ObservationIgnored private var earlierScores = EarlierQuizScores.unread
-    /// The scores of the days ``summary`` was read from.
-    @ObservationIgnored private var recentScores: [QuizDayScore] = []
+    /// for the streak, read after it: a decade of them read with the
+    /// open held the main actor past the bar.
+    @ObservationIgnored private var earlierScores = QuizStreakCount.unread
+    /// The read of those days under way.
+    @ObservationIgnored private var earlierRead: Task<Void, Never>?
+    /// The scores of the days ``summary`` was read from, by day.
+    @ObservationIgnored private var recentScores: [DayNumber: Int] = [:]
 
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
@@ -228,10 +231,9 @@ final class QuizModel {
         let sums = try journal.quizSums(of: person, from: first)
         let recent = try QuizRecords.answers(
             in: journal, for: person, during: DateInterval(start: start, end: .distantFuture))
-        summary = QuizSummary(
-            sums, recentAnswers: recent, streak: summary.streak, calendar: calendar)
-        recentScores = sums.days
-        countStreak(of: person, before: first, today: DayNumber(now, in: calendar))
+        summary = QuizSummary(sums, recentAnswers: recent, calendar: calendar)
+        recentScores = QuizStreakCount.scores(sums.days.map { ($0.day, $0.right) })
+        countStreak(of: person, from: first, today: DayNumber(now, in: calendar))
         return sums
     }
 
@@ -311,29 +313,24 @@ final class QuizModel {
 }
 
 /// The streak, which counts the days before the 30 the open reads too,
-/// read after it (``EarlierQuizScores``).
+/// read after it (``QuizStreakCount``).
 extension QuizModel {
-    /// Counts `person`'s streak as of `today` into ``summary``, from the
-    /// scores of the days before `first` and the recent ones: at once
-    /// when those days were read, else once a read of them ends, the
-    /// streak shown staying till then.
-    private func countStreak(of person: Person, before first: DayNumber, today: DayNumber) {
-        switch earlierScores {
-        case .read(let before, let scores) where before == first:
-            summary.streak = QuizSummary.streak(
-                earlier: scores, recent: recentScores, today: today)
-        case .reading(let before, _) where before == first:
-            break
-        case .unread, .reading, .read:
+    /// Shows `person`'s streak as of `today` in ``summary``, the 30 days
+    /// read from `first` on: counted at once when the days before were
+    /// read, else nothing till a read of them ends.
+    private func countStreak(of person: Person, from first: DayNumber, today: DayNumber) {
+        if earlierScores.needsReading(before: first) {
             readEarlierScores(of: person, before: first)
         }
+        summary.streak = earlierScores.shown(recent: recentScores, from: first, today: today)
     }
 
     /// Reads the scores of `person`'s days before `first`, a span of days
     /// a turn, in place of a read under way, then counts the streak.
     private func readEarlierScores(of person: Person, before first: DayNumber) {
-        if case .reading(_, let task) = earlierScores { task.cancel() }
-        let task = Task { [weak self, journal, problems] in
+        earlierRead?.cancel()
+        earlierScores = .reading(before: first)
+        earlierRead = Task { [weak self, journal, problems] in
             let readAgain: @MainActor () -> Void = { [weak self] in self?.refresh() }
             let isRead = await problems.attempt(.notRead("your quiz streak"), beginAgain: readAgain)
             {
@@ -342,28 +339,37 @@ extension QuizModel {
                     self?.counted(scores, before: first)
                 } catch is CancellationError {
                     // A newer read took over, or the person's removal
-                    // began: the streak shown stays.
+                    // began: nothing shown changes.
                 }
             }
-            if !isRead { self?.earlierScoresUnread(before: first) }
+            if !isRead { self?.notCounted(before: first) }
         }
-        earlierScores = .reading(before: first, task: task)
     }
 
-    /// Keeps `scores`, of the days before `first`, and counts the streak
-    /// from them, unless a read for another first day took over.
+    /// Counts the streak from `scores`, of the days before `first`, as
+    /// read.
     private func counted(_ scores: [QuizDayScore], before first: DayNumber) {
-        guard case .reading(let before, _) = earlierScores, before == first else { return }
-        earlierScores = .read(before: first, scores: scores)
-        summary.streak = QuizSummary.streak(
-            earlier: scores, recent: recentScores, today: DayNumber(.now, in: calendar))
+        do {
+            earlierScores = try earlierScores.read(
+                QuizStreakCount.scores(scores.map { ($0.day, $0.right) }), before: first)
+        } catch {
+            // A newer read took over, and shows the streak once it ends.
+            return
+        }
+        summary.streak = earlierScores.shown(
+            recent: recentScores, from: first, today: DayNumber(.now, in: calendar))
     }
 
-    /// Forgets the read of the days before `first`, which failed, so the
-    /// next summary reads them again.
-    private func earlierScoresUnread(before first: DayNumber) {
-        guard case .reading(let before, _) = earlierScores, before == first else { return }
-        earlierScores = .unread
+    /// Says the streak couldn't be counted, the read of the days before
+    /// `first` having failed; the next summary reads them again.
+    private func notCounted(before first: DayNumber) {
+        do {
+            earlierScores = try earlierScores.failed(before: first)
+        } catch {
+            // A newer read took over, and shows the streak once it ends.
+            return
+        }
+        summary.streak = .unavailable
     }
 }
 

@@ -99,14 +99,16 @@ struct QuizSumsTests {
             })
     }
 
-    /// The days' scores `earlier` read before the sums' first day, and
-    /// the sums' own, which win where both have a day, oldest first.
-    private static func everyScore(
-        _ earlier: [QuizDayScore], _ sums: QuizSums
-    ) -> [QuizDayScore] {
-        Dictionary(earlier.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
-            .merging(sums.days.map { ($0.day, $0) }) { _, sums in sums }
-            .values.sorted { $0.day < $1.day }
+    /// Each day's score in `days`, by the quiz's own rule for a day read
+    /// twice (``QuizStreakCount/scores(_:)``).
+    private static func rights(_ days: [QuizDayScore]) -> [DayNumber: Int] {
+        QuizStreakCount.scores(days.map { ($0.day, $0.right) })
+    }
+
+    /// Each day's answers named in `days`; a day read twice says the same
+    /// twice, or -1.
+    private static func named(_ days: [QuizDayScore]) -> [DayNumber: Int] {
+        Dictionary(days.map { ($0.day, $0.named) }, uniquingKeysWith: { $0 == $1 ? $0 : -1 })
     }
 
     @Test(arguments: 0..<UInt64(12))
@@ -123,7 +125,8 @@ struct QuizSumsTests {
         let earlier = try await journal.quizScores(of: sam, before: first)
 
         // Assert
-        #expect(Self.everyScore(earlier, sums) == Self.scored(records))
+        #expect(Self.rights(earlier + sums.days) == Self.rights(Self.scored(records)))
+        #expect(Self.named(earlier + sums.days) == Self.named(Self.scored(records)))
         #expect(sums.dayCount == Self.scored(records).count)
         #expect(sums.standings == Self.rated(records, from: first))
         #expect(sums.now == QuizRating.standings(from: records))

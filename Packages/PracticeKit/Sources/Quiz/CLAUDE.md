@@ -44,3 +44,16 @@ lives here, so a change to it starts from its type and its tests.
   less those answered, so a quiz the app quit during reads as stopped.
   The app's `QuizModel.Phase` is `ready`, `asking(run, day:)` or
   `done(result)`. Tests: `QuizRunTests`, `QuizResultTests`.
+- **The streak's count** (`Rules/QuizStreakCount.swift`): the quiz's
+  open reads the last 30 days, and the days before them apart, a span
+  of days a turn (`Journal.quizScores(of:before:)`), as a decade of
+  them read at once held the main actor past the bar. The count is
+  `unread`, `reading(before:)`, `read(before:scores:)` or
+  `failed(before:)`, each for the first of the 30; `read(_:before:)`
+  and `failed(before:)` throw `Superseded` unless that read is the one
+  under way. What shows (`shown(recent:from:today:)`) is `counting`
+  until both parts are in, never a streak of 0 days, `counted` once
+  they are, a day in both scored its higher (`scores(_:)`), and
+  `unavailable` once the read failed, read again by the next summary.
+  Tests: `QuizStreakCountTests`; the journal's `QuizSumsTests` merge
+  its reads by the same rule.

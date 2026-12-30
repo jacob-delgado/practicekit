@@ -57,8 +57,7 @@ private struct QuizStart: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             TopicRanks(standings: model.standings)
-            let streak = model.summary.streak
-            if streak.current > 0 {
+            if case .counted(let streak) = model.summary.streak, streak.current > 0 {
                 Label(
                     "Quiz streak: ^[\(streak.current) day](inflect: true). Missing one day a week won't break it.",
                     systemImage: "flame")
