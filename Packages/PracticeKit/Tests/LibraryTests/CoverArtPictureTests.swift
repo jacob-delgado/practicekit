@@ -8,32 +8,6 @@ import UniformTypeIdentifiers
 /// A picture chosen as a song's cover is kept small and upright: every
 /// mix exported carries a copy of it.
 struct CoverArtPictureTests {
-    /// A picture `width` by `height` pixels of one color, as `type`; with
-    /// transparency, its left half clear; with an `orientation` (EXIF's 1
-    /// to 8), stored to be turned as it shows.
-    private static func picture(
-        as type: UTType, width: Int, height: Int, transparent: Bool = false,
-        orientation: Int? = nil, properties: [CFString: Any] = [:]
-    ) throws -> Data {
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let alpha: CGImageAlphaInfo = transparent ? .premultipliedLast : .noneSkipLast
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: space, bitmapInfo: alpha.rawValue))
-        context.setFillColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1)
-        context.fill(CGRect(x: transparent ? width / 2 : 0, y: 0, width: width, height: height))
-        let image = try #require(context.makeImage())
-        let data = NSMutableData()
-        let destination = try #require(
-            CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        var stored = properties
-        if let orientation { stored[kCGImagePropertyOrientation] = orientation }
-        CGImageDestinationAddImage(destination, image, stored as CFDictionary)
-        try #require(CGImageDestinationFinalize(destination))
-        return data as Data
-    }
-
     /// A picture as read back.
     private struct Read {
         /// What it is stored as.
@@ -90,7 +64,7 @@ struct CoverArtPictureTests {
     @Test(arguments: [UTType.jpeg, .png])
     func aSmallUprightSquarePictureKeepsItsSize(type: UTType) throws {
         // Arrange
-        let chosen = try Self.picture(as: type, width: 600, height: 600)
+        let chosen = try TestPicture.make(as: type, width: 600, height: 600)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -102,71 +76,23 @@ struct CoverArtPictureTests {
         #expect(cover.orientation == 1)
     }
 
-    /// What a picture can carry that ImageIO reads no tag of.
-    enum Hidden: CaseIterable, Sendable {
-        /// A place in its GPS tags, and a JPEG comment segment.
-        case placeAndComment
-        /// A JPEG comment segment alone.
-        case comment
-        /// Bytes after a JPEG's end.
-        case afterTheEnd
-        /// A PNG text chunk.
-        case textChunk
-    }
-
-    /// What a picture carries that no tag says, as a phone's photo might.
-    private static let secret = Data("Harbor Road, 37.33 N 122.03 W".utf8)
-
-    /// A small upright square picture, the cover's own size, carrying
-    /// ``secret`` as `hidden` says.
-    private static func picture(hiding hidden: Hidden) throws -> Data {
-        switch hidden {
-        case .placeAndComment:
-            let place: [CFString: Any] = [
-                kCGImagePropertyGPSDictionary: [
-                    kCGImagePropertyGPSLatitude: 37.33, kCGImagePropertyGPSLatitudeRef: "N",
-                ]
-            ]
-            return try commented(picture(as: .jpeg, width: 600, height: 600, properties: place))
-        case .comment:
-            return try commented(picture(as: .jpeg, width: 600, height: 600))
-        case .afterTheEnd:
-            return try picture(as: .jpeg, width: 600, height: 600) + secret
-        case .textChunk:
-            let png = try picture(as: .png, width: 600, height: 600, transparent: true)
-            var text = Data()
-            text.appendChunk("tEXt", Data("Location".utf8) + Data([0]) + secret)
-            // Before IEND, the last chunk: its length, type and CRC.
-            return png.dropLast(12) + text + png.suffix(12)
-        }
-    }
-
-    /// `jpeg` with ``secret`` in a comment segment after its start.
-    private static func commented(_ jpeg: Data) -> Data {
-        var comment = Data([0xFF, 0xFE])
-        let length = UInt16(2 + secret.count)
-        comment.append(contentsOf: [UInt8(length >> 8), UInt8(length & 0xFF)])
-        comment.append(secret)
-        return jpeg.prefix(2) + comment + jpeg.dropFirst(2)
-    }
-
-    @Test(arguments: Hidden.allCases)
-    func whatAPictureCarriesBesideItsTagsIsLeftOut(hidden: Hidden) throws {
+    @Test(arguments: TestPicture.Hidden.allCases)
+    func whatAPictureCarriesBesideItsTagsIsLeftOut(hidden: TestPicture.Hidden) throws {
         // Arrange: ImageIO reads every tag of it as saying nothing more
-        let chosen = try Self.picture(hiding: hidden)
-        try #require(chosen.range(of: Self.secret) != nil)
+        let chosen = try TestPicture.hiding(hidden)
+        try #require(chosen.range(of: TestPicture.secret) != nil)
 
         // Act
         let cover = try CoverArt.cover(from: chosen)
 
         // Assert: every mix carries its cover to whoever it's shared with
-        #expect(cover.range(of: Self.secret) == nil)
+        #expect(cover.range(of: TestPicture.secret) == nil)
         #expect(try Self.properties(of: cover)[kCGImagePropertyGPSDictionary] == nil)
     }
 
     @Test func aLargePhotosMiddleSquareIsKeptAtTheLargestSide() throws {
         // Arrange: a 3000 by 2000 photo
-        let chosen = try Self.picture(as: .jpeg, width: 3_000, height: 2_000)
+        let chosen = try TestPicture.make(as: .jpeg, width: 3_000, height: 2_000)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -181,7 +107,7 @@ struct CoverArtPictureTests {
     @Test(arguments: [UTType.jpeg, .png])
     func aSmallPictureNotSquareKeepsItsMiddleSquare(type: UTType) throws {
         // Arrange
-        let chosen = try Self.picture(as: type, width: 600, height: 400)
+        let chosen = try TestPicture.make(as: type, width: 600, height: 400)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -194,7 +120,7 @@ struct CoverArtPictureTests {
     @Test func aPanoramaIsReadNoLongerThanEightCoversSideBySide() throws {
         // Arrange: 12 times as long as it is tall, as a panorama is: read
         // at a cover's height, it would be read 16,800 pixels long
-        let chosen = try Self.picture(as: .png, width: 12_000, height: 1_000)
+        let chosen = try TestPicture.make(as: .png, width: 12_000, height: 1_000)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -209,7 +135,7 @@ struct CoverArtPictureTests {
 
     @Test func aPhotoKeepsNothingOfWhereWhenOrWithWhatItWasTaken() throws {
         // Arrange: small and upright, as a phone's photo cropped
-        let chosen = try Self.picture(
+        let chosen = try TestPicture.make(
             as: .jpeg, width: 600, height: 600,
             properties: [
                 kCGImagePropertyGPSDictionary: [
@@ -252,7 +178,7 @@ struct CoverArtPictureTests {
                 // Left for the system to clear with its temporary files.
             }
         }
-        let png = try Self.picture(as: .png, width: 300, height: 300)
+        let png = try TestPicture.make(as: .png, width: 300, height: 300)
         let file = folder.appending(path: "Poster.png")
         try png.write(to: file)
 
@@ -267,7 +193,7 @@ struct CoverArtPictureTests {
     @Test(arguments: [UTType.heic, .tiff])
     func anotherKindOfPictureIsSavedAsJPEG(type: UTType) throws {
         // Arrange
-        let chosen = try Self.picture(as: type, width: 800, height: 800)
+        let chosen = try TestPicture.make(as: type, width: 800, height: 800)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -279,7 +205,7 @@ struct CoverArtPictureTests {
 
     @Test func aPartlyClearPictureIsSavedAsPNG() throws {
         // Arrange: a TIFF whose left half is clear
-        let chosen = try Self.picture(as: .tiff, width: 500, height: 500, transparent: true)
+        let chosen = try TestPicture.make(as: .tiff, width: 500, height: 500, transparent: true)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -291,7 +217,7 @@ struct CoverArtPictureTests {
     @Test func aPhotoStoredOnItsSideIsSavedUpright() throws {
         // Arrange: stored 300 by 300, to be turned a quarter as it shows,
         // as an iPhone stores a portrait photo
-        let chosen = try Self.picture(as: .jpeg, width: 300, height: 300, orientation: 6)
+        let chosen = try TestPicture.make(as: .jpeg, width: 300, height: 300, orientation: 6)
 
         // Act
         let cover = try Self.read(CoverArt.cover(from: chosen))
@@ -308,26 +234,5 @@ struct CoverArtPictureTests {
 
         // Act & Assert
         #expect(throws: CoverArt.Unreadable.self) { try CoverArt.cover(from: chosen) }
-    }
-}
-
-extension Data {
-    /// Appends `value`, its most significant byte first.
-    fileprivate mutating func append(bigEndian value: UInt32) {
-        append(contentsOf: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: value >> $0) })
-    }
-
-    /// Appends a PNG chunk of `type` holding `body`, with its length and
-    /// its CRC-32.
-    fileprivate mutating func appendChunk(_ type: String, _ body: Data) {
-        append(bigEndian: UInt32(body.count))
-        let typed = Data(type.utf8) + body
-        append(typed)
-        var crc: UInt32 = 0xFFFF_FFFF
-        for byte in typed {
-            crc ^= UInt32(byte)
-            for _ in 0..<8 { crc = crc & 1 == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
-        }
-        append(bigEndian: ~crc)
     }
 }
