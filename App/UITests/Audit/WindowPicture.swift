@@ -144,6 +144,19 @@ struct WindowPicture {
             words: contrasts.indices.filter { $0 != icon }.map { contrasts[$0] })
     }
 
+    /// Whether `frame` draws marks, all of them in `color`, on a ground
+    /// other than the one most of `place` shows: as the system draws its
+    /// selected row's label in the sidebar, white on the selection's
+    /// highlight.
+    func drawsOnly(_ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect) -> Bool {
+        guard let drawing = drawing(in: frame), !drawing.marks.isEmpty,
+            let pixels = pixels(in: place),
+            let placeGround = Self.commonest(in: Self.counts(of: pixels.colors))
+        else { return false }
+        return Self.contrast(drawing.ground, placeGround) >= Self.groundLike
+            && drawing.marks.allSatisfy { Self.contrast($0, color) < Self.groundLike }
+    }
+
     /// What `frame` draws, in words, for a failure's report: its ground
     /// and each mark's color and contrast, or that it isn't measured.
     func reading(of frame: CGRect) -> String {

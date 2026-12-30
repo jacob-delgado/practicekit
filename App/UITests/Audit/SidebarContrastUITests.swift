@@ -2,8 +2,9 @@ import XCTest
 
 /// How the audit's filter judges contrast in the sidebar, on its material,
 /// by the window's picture (``WindowPicture``): a row's text with its icon
-/// in its frame, and a fainter run in a text. The app isn't launched: the
-/// picture's pixels are all there is to read.
+/// in its frame, a fainter run in a text, and the label the system draws
+/// on the selection. The app isn't launched: the picture's pixels are all
+/// there is to read.
 final class SidebarContrastUITests: UITestCase {
     /// A text's frame on a whole point: pixels 10 to 29 across, rows 4 to
     /// 11, of a window at (100, 100) drawn at 2x.
@@ -131,6 +132,90 @@ final class SidebarContrastUITests: UITestCase {
         // Assert
         XCTAssertNil(contrast, "the frame, square and name, isn't one text")
         XCTAssertFalse(isLeftOut, "a text beside a faint square on the sidebar is kept")
+    }
+
+    /// The sidebar's selection in Dark Mode, the blue accent tinted by
+    /// its glass, as drawn.
+    private let highlight: UInt32 = 0x5E8CD5
+
+    /// The window's whole frame, all sidebar in these pictures.
+    private let wholeWindow = CGRect(x: 100, y: 100, width: 20, height: 10)
+
+    /// A selected row: the highlight across `onAWholePoint`'s rows, 4 to
+    /// 11, its label's strokes in `glyph` at columns 20, 23 and 26, and
+    /// the rest of the window the sidebar's material.
+    private func selectedRow(_ glyph: UInt32) throws -> WindowPicture {
+        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
+        return try WindowPicture.drawn(
+            (0..<800).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                guard rows.contains(row) else { return sidebar[0] }
+                return [20, 23, 26].contains(column) ? glyph : highlight
+            },
+            width: 40)
+    }
+
+    /// The label AppKit draws on the selected row, white on the
+    /// highlight, 3.4:1: the system's, and left out.
+    func testTheSystemsLabelOnTheSelectionIsLeftOut() throws {
+        // Arrange
+        let row = try selectedRow(0xFFFFFF)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+
+        // Assert
+        XCTAssertTrue(isLabel, "white on the highlight is the system's label")
+    }
+
+    /// A text the app colors on the selected row, in the label color as
+    /// forcing it draws it, #262626 on the highlight, 4.4:1, as a song's
+    /// name did (`SongRow`): not the system's label, and kept.
+    func testTheAppsDarkTextOnTheSelectionIsKept() throws {
+        // Arrange
+        let row = try selectedRow(0x262626)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: row)
+
+        // Assert
+        XCTAssertFalse(isLabel, "dark text on the highlight is the app's")
+        XCTAssertFalse(isLeftOut, "the app's dark text on the highlight is kept")
+    }
+
+    /// A text the app draws in the quaternary gray on the selected row,
+    /// white a sixth of the way over the highlight: kept.
+    func testTheAppsFaintTextOnTheSelectionIsKept() throws {
+        // Arrange
+        let row = try selectedRow(0x79A0DC)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, in: row)
+
+        // Assert
+        XCTAssertFalse(isLabel, "faint text on the highlight is the app's")
+        XCTAssertFalse(isLeftOut, "the app's faint text on the highlight is kept")
+    }
+
+    /// White on the sidebar's own material, with no highlight under it:
+    /// not the selection's label, whatever row it is in.
+    func testWhiteOffTheHighlightIsNotTheSelectionsLabel() throws {
+        // Arrange
+        let row = try sidebarRow([20: 0xFFFFFF, 23: 0xFFFFFF, 26: 0xFFFFFF])
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+
+        // Assert
+        XCTAssertFalse(isLabel, "white on the sidebar's ground isn't on a highlight")
     }
 
     /// A borderless button's label in the sidebar in the quaternary gray,

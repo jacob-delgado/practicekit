@@ -2,9 +2,10 @@ import XCTest
 
 /// The rules by which the audit's filter judges contrast in the window's
 /// picture (``WindowPicture``): a text the audit misjudges, off a whole
-/// point; and what the app draws on a material of the system's, in the
-/// sidebar among them. `ContrastInPictureUITests` and
-/// `SidebarContrastUITests` hold them to pictures drawn pixel by pixel.
+/// point; what the app draws on a material of the system's, in the
+/// sidebar among them; and the label the system draws on the sidebar's
+/// selection. `ContrastInPictureUITests` and `SidebarContrastUITests`
+/// hold them to pictures drawn pixel by pixel.
 extension XCUIApplication.AuditFilter {
     /// The contrast WCAG asks of body text, asked of every text the
     /// audit misjudges, and of the app's own on a material.
@@ -73,6 +74,22 @@ extension XCUIApplication.AuditFilter {
     ) -> Bool {
         guard let contrast = picture.contrast(ofFaintestIn: frame) else { return false }
         return contrast >= visible
+    }
+
+    /// White, the color AppKit draws a selected row's label in on the
+    /// selection's highlight (`alternateSelectedControlTextColor`).
+    static let selectedLabel: UInt32 = 0xFFFFFF
+
+    /// Whether the text framed `frame`, in the selected row of the
+    /// sidebar framed `sidebar`, is the label the system draws there:
+    /// when `picture` draws every mark in it white, on a ground other
+    /// than the one most of the sidebar shows, its selection's
+    /// highlight. A text the app colors there, darker or fainter, or
+    /// one on the sidebar's own ground, is not.
+    static func isSelectionLabel(
+        framed frame: CGRect, in picture: WindowPicture, sidebar: CGRect
+    ) -> Bool {
+        picture.drawsOnly(selectedLabel, framed: frame, offTheGroundOf: sidebar)
     }
 
     /// Whether a control of the app's own framed `frame`, on a
