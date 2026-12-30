@@ -168,7 +168,7 @@ struct ExportAsTheSongChangesTests {
     }
 
     /// A mix this export made that couldn't be given artwork chosen as it
-    /// ran is dated as the artwork, so the next export gives it, as it
+    /// ran is dated before the artwork, so the next export gives it, as it
     /// gives every mix made before the artwork: made after it, the mix
     /// would be passed over, its old artwork kept for good.
     @Test func aMixMadeThatCantTakeArtworkChosenMeanwhileTakesItNextTime() async throws {
