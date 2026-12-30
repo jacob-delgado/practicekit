@@ -72,10 +72,38 @@ if [[ -z "${version}" ]]; then
 fi
 
 readonly tag="v${version}"
+head="$(git rev-parse HEAD)"
+readonly head
 
-if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
-  echo "Tag ${tag} already exists on the remote; nothing to do."
-  exit 0
+# The commit the tag names on the origin, through an annotated tag to its
+# commit, or nothing when there is no such tag. A v* tag can't be moved or
+# deleted (the "release tags" ruleset), so one already there decides what
+# this run can do.
+tagged="$(git ls-remote --tags origin "refs/tags/${tag}" "refs/tags/${tag}^{}" \
+  | awk -v ref="refs/tags/${tag}" '$2 == ref "^{}" { peeled = $1 } $2 == ref { plain = $1 }
+      END { print (peeled != "" ? peeled : plain) }')"
+readonly tagged
+
+if [[ -n "${tagged}" ]]; then
+  if [[ "${tagged}" != "${head}" ]]; then
+    echo "Tag ${tag} is taken: it names ${tagged}, not this release commit, ${head}. A v* tag can't be moved or deleted, so ${version} can't be released. Ship the next version instead: put a 'Release-As: <next version>' footer on a commit to main, and say in its body why ${tag} was skipped." >&2
+    exit 1
+  fi
+  published="$(gh api --paginate "repos/{owner}/{repo}/releases?per_page=100" \
+    --jq ".[] | select(.tag_name == \"${tag}\") | .tag_name")"
+  if [[ -n "${published}" ]]; then
+    echo "Tag ${tag} and its release are published; nothing to do."
+    exit 0
+  fi
+  running="$(gh api "repos/{owner}/{repo}/actions/workflows/release.yml/runs?branch=${tag}&per_page=100" \
+    --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+  if ((running > 0)); then
+    echo "release.yml is running for ${tag}; nothing to do."
+    exit 0
+  fi
+  # A run that pushed the tag and then failed to dispatch, or a release
+  # run that failed: the tag can't go, so the release goes on from it.
+  echo "Tag ${tag} names this commit, but nothing released it; releasing it as a fresh run would."
 fi
 
 released="$(sed -n -E 's/.*"\."[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "${manifest}")"
@@ -95,9 +123,11 @@ if [[ -z "${pr_number}" ]]; then
   exit 1
 fi
 
-echo "Tagging $(git rev-parse --short HEAD) as ${tag}, released by pull request #${pr_number}"
-git tag "${tag}"
-git push origin "${tag}"
+if [[ -z "${tagged}" ]]; then
+  echo "Tagging $(git rev-parse --short HEAD) as ${tag}, released by pull request #${pr_number}"
+  git tag "${tag}"
+  git push origin "${tag}"
+fi
 
 echo "Dispatching release.yml for ${tag}"
 gh workflow run release.yml --ref "${tag}"

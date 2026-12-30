@@ -14,19 +14,26 @@ readonly script="${here}/push-release-tag.sh"
 # shellcheck source=../lib/testing.sh
 source "${here}/../lib/testing.sh"
 
-# A gh that records what it was asked and answers the one question the script
-# puts to it, which pull requests a commit came from, as gh api does: the pulls
-# in GH_STUB_PULLS go through the script's own --jq filter, so the filter is
-# what decides which of them released the commit.
+# A gh that records what it was asked and answers the questions the script
+# puts to it as gh api does: which pull requests a commit came from
+# (GH_STUB_PULLS), which releases are published (GH_STUB_RELEASES) and which
+# runs release.yml has (GH_STUB_RUNS). Each goes through the script's own --jq
+# filter, so the filter is what decides the answer.
 mkdir -p "${workdir}/bin"
 cat >"${workdir}/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${GH_STUB_LOG}"
 if [[ "$1" == "api" ]]; then
+  no_runs='{"workflow_runs":[]}'
+  case "$*" in
+    */releases*) answer="${GH_STUB_RELEASES:-[]}" ;;
+    */runs*) answer="${GH_STUB_RUNS:-${no_runs}}" ;;
+    *) answer="${GH_STUB_PULLS:-[]}" ;;
+  esac
   while (($# > 0)) && [[ "$1" != "--jq" ]]; do
     shift
   done
-  jq -r "${2:-.}" <<<"${GH_STUB_PULLS:-[]}"
+  jq -r "${2:-.}" <<<"${answer}"
 fi
 STUB
 chmod +x "${workdir}/bin/gh"
@@ -120,22 +127,58 @@ expect untagged fails "a labeled pull request not merged" "1.4.0" "chore(main): 
 expect untagged ok "words after the version" "1.4.0" "chore(main): release 1.4.0 and more" "${released}"
 expect untagged ok "a version that is a path" "1.4.0" "chore(main): release 1.4.0/nested" "${released}" "v1.4.0/nested"
 
-# A tag already on the origin is left alone, and nothing is dispatched twice.
+# A tag already on the origin can't be moved or deleted. At this release
+# commit, it is released unless its release is published or release.yml is
+# running for it; at another commit, the version is taken, and the job fails.
+#   again <name> <head|earlier> <ok|fails> <dispatched|undispatched> <releases> <runs>
+again() {
+  local name="$1" where="$2" want_exit="$3" want_dispatch="$4" releases="$5" runs="$6"
+  local slug="again${cases}" got_exit=ok got_dispatch=undispatched
+  local clone="${workdir}/${slug}"
+
+  count_case
+  repository "${slug}" "1.4.0"
+  if [[ "${where}" == earlier ]]; then
+    quiet_git -C "${clone}" commit -m "fix: an earlier commit"
+    quiet_git -C "${clone}" tag v1.4.0
+    quiet_git -C "${clone}" commit --allow-empty -m "chore(main): release 1.4.0"
+  else
+    quiet_git -C "${clone}" commit -m "chore(main): release 1.4.0"
+    quiet_git -C "${clone}" tag v1.4.0
+  fi
+  quiet_git -C "${clone}" push origin main v1.4.0
+  quiet_git -C "${clone}" tag -d v1.4.0
+
+  if ! (cd "${clone}" \
+    && PATH="${workdir}/bin:${PATH}" GH_STUB_LOG="${clone}.log" GH_STUB_PULLS="${released}" \
+      GH_STUB_RELEASES="${releases}" GH_STUB_RUNS="${runs}" \
+      GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 HEAD_COMMIT_MSG="chore(main): release 1.4.0" \
+      bash "${script}" >"${clone}.out" 2>&1); then
+    got_exit=fails
+  fi
+  if grep -q 'workflow run release.yml --ref v1.4.0' "${clone}.log" 2>/dev/null; then
+    got_dispatch=dispatched
+  fi
+  if [[ "${got_exit}" != "${want_exit}" || "${got_dispatch}" != "${want_dispatch}" ]]; then
+    fail_case "${name}" "want ${want_exit} and ${want_dispatch}, got ${got_exit} and ${got_dispatch}"
+    sed 's/^/    /' "${clone}.out" >&2
+  fi
+}
+
+readonly no_releases='[]'
+readonly published='[{"tag_name":"v1.3.0"},{"tag_name":"v1.4.0"}]'
+readonly no_runs='{"workflow_runs":[]}'
+readonly failed_run='{"workflow_runs":[{"status":"completed","conclusion":"failure"}]}'
+readonly running='{"workflow_runs":[{"status":"in_progress","conclusion":null}]}'
+again "a tag pushed whose dispatch failed" head ok dispatched "${no_releases}" "${no_runs}"
+again "a tag whose release run failed" head ok dispatched "${no_releases}" "${failed_run}"
+again "a tag whose release is published" head ok undispatched "${published}" "${no_runs}"
+again "a tag whose release is running" head ok undispatched "${no_releases}" "${running}"
+again "a tag someone pushed on another commit" earlier fails undispatched "${no_releases}" "${no_runs}"
 count_case
-repository again "1.4.0"
-quiet_git -C "${workdir}/again" commit -m "chore(main): release 1.4.0"
-quiet_git -C "${workdir}/again" push origin main
-quiet_git -C "${workdir}/again" tag v1.4.0
-quiet_git -C "${workdir}/again" push origin v1.4.0
-quiet_git -C "${workdir}/again" tag -d v1.4.0
-
-(cd "${workdir}/again" \
-  && PATH="${workdir}/bin:${PATH}" GH_STUB_LOG="${workdir}/again.log" GH_STUB_PULLS="${released}" \
-    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 HEAD_COMMIT_MSG="chore(main): release 1.4.0" \
-    bash "${script}" >"${workdir}/again.out" 2>&1) || true
-
-if grep -q 'workflow run' "${workdir}/again.log" 2>/dev/null; then
-  fail_case "a tag already on the origin" "release.yml was dispatched again"
+if ! grep -q "Tag v1.4.0 is taken" "${workdir}/again$((cases - 2)).out"; then
+  fail_case "a taken version" "want the job to say the version is taken, got:"
+  sed 's/^/    /' "${workdir}/again$((cases - 2)).out" >&2
 fi
 
 # A release that goes through dispatches the build and relabels the pull request.
