@@ -21,7 +21,7 @@ struct MixesCopyExFATTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let disk = try ExFATDisk()
-        defer { disk.detach() }
+        defer { await disk.detach() }
         try #require(try !disk.refusesATakenNameAsItMoves)
         let songs = try ["Harbor Road", "Night Drive"].map { try Fixture.song($0, in: workspace) }
         let runner = try await Fixture.exported(songs, in: workspace)
@@ -51,7 +51,7 @@ struct MixesCopyExFATTests {
         let workspace = try Workspace()
         defer { workspace.remove() }
         let disk = try ExFATDisk()
-        defer { disk.detach() }
+        defer { await disk.detach() }
         try #require(try !disk.refusesATakenNameAsItMoves)
         let song = try Fixture.song("Harbor Road", in: workspace)
         let other = try Fixture.song("Night Drive", in: workspace)
@@ -86,6 +86,8 @@ private struct ExFATDisk {
     /// Where the disk is attached.
     let folder: URL
     private let work: URL
+    /// The image's own disk (`/dev/diskN`), which a detach names.
+    private let device: String
 
     /// A new 40 MB disk, attached; nothing left behind if it can't be.
     init() throws {
@@ -97,9 +99,10 @@ private struct ExFATDisk {
         do {
             try Self.hdiutil(
                 "create", "-quiet", "-size", "40m", "-fs", "ExFAT", "-volname", "PKSTICK", image)
-            try Self.hdiutil(
-                "attach", "-quiet", "-nobrowse", "-mountpoint", folder.path(percentEncoded: false),
-                image)
+            device = try Self.disk(
+                attachedBy: Self.hdiutil(
+                    "attach", "-plist", "-nobrowse", "-mountpoint",
+                    folder.path(percentEncoded: false), image))
         } catch {
             try FileManager.default.removeItem(at: work)
             throw error
@@ -123,23 +126,87 @@ private struct ExFATDisk {
     }
 
     /// Detaches the disk and removes it.
-    func detach() {
+    func detach() async {
         do {
-            try Self.hdiutil("detach", "-quiet", "-force", folder.path(percentEncoded: false))
+            try await Self.detaching(device)
             try FileManager.default.removeItem(at: work)
         } catch {
             Issue.record(error, "The disk image stayed at \(work.path(percentEncoded: false))")
         }
     }
 
-    private static func hdiutil(_ arguments: String...) throws {
+    /// Detaches `device`, again while hdiutil finds it busy (status 16):
+    /// a moment after a test, something can still hold the disk, even
+    /// for a forced detach, as it has the full disk's image on CI. That
+    /// detach unmounts the volume before it finds the disk busy, so
+    /// where the volume was mounted names nothing to detach again
+    /// (status 1); the disk does.
+    private static func detaching(_ device: String) async throws {
+        var attemptsLeft = 5
+        while true {
+            do {
+                try hdiutil("detach", "-quiet", "-force", device)
+                return
+            } catch let failure as Failure where failure.status == busy && attemptsLeft > 1 {
+                attemptsLeft -= 1
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// hdiutil's status for a disk in use (`EBUSY`).
+    private static let busy: Int32 = 16
+
+    /// The image's own disk, of those an attach's `plist` names: the one
+    /// its partition map is on, an MBR's (`FDisk_partition_scheme`) for
+    /// exFAT.
+    private static func disk(attachedBy plist: Data) throws -> String {
+        let attached = try PropertyListDecoder().decode(Attached.self, from: plist)
+        guard
+            let disk = attached.entities.first(where: {
+                $0.contentHint?.hasSuffix("_partition_scheme") == true
+            })
+        else { throw NoDisk() }
+        return disk.device
+    }
+
+    /// Runs hdiutil with `arguments`, and returns what it printed.
+    @discardableResult
+    private static func hdiutil(_ arguments: String...) throws -> Data {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/hdiutil")
         process.arguments = arguments
+        let output = Pipe()
+        process.standardOutput = output
         try process.run()
+        let printed = try output.fileHandleForReading.readToEnd() ?? Data()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
             throw Failure(arguments: arguments, status: process.terminationStatus)
         }
+        return printed
+    }
+
+    /// An attach that named no disk with a partition map.
+    struct NoDisk: Error {}
+}
+
+/// What `hdiutil attach -plist` says it attached.
+private struct Attached: Decodable {
+    /// A disk, a partition or a volume.
+    struct Entity: Decodable {
+        let device: String
+        let contentHint: String?
+
+        enum CodingKeys: String, CodingKey {
+            case device = "dev-entry"
+            case contentHint = "content-hint"
+        }
+    }
+
+    let entities: [Entity]
+
+    enum CodingKeys: String, CodingKey {
+        case entities = "system-entities"
     }
 }
