@@ -152,6 +152,32 @@ struct ReferenceToneTests {
         #expect(after[2_400...].allSatisfy { $0 == 0 }, "silent 50 ms after the stop")
     }
 
+    /// Notes struck faster than they die away, as a held key repeats:
+    /// each new one starts as those before go on dying away from where
+    /// they were, none cut off or started over, so nothing clicks.
+    @MainActor
+    @Test func notesStruckTenMillisecondsApartNeverStep() throws {
+        // Arrange: sounds that swell in over 50 ms and then hold, so any
+        // step heard is a voice's gain jumping, not a sound's own
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+        let swell = (0..<48_000).map { Float(0.3 * min(Double($0) / 2_400, 1)) }
+
+        // Act: three, 10 ms apart, and what follows them
+        tone.play(swell)
+        var heard = try Self.render(480, of: engine, format: format)
+        tone.play(swell)
+        heard += try Self.render(480, of: engine, format: format)
+        tone.play(swell)
+        heard += try Self.render(4_800, of: engine, format: format)
+
+        // Assert: no step past what a swell and a 50 ms die-away make;
+        // a dying voice started over stepped 0.012
+        #expect(Self.largestStep(heard) < 0.002, "no click as each starts")
+    }
+
     /// A tone let go while it plays stops its engine first, so the
     /// render thread never reads on past the sounds kept for it.
     @MainActor
