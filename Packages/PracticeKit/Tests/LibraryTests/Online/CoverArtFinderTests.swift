@@ -86,6 +86,30 @@ struct CoverArtFinderTests {
         #expect(second.terms.isEmpty)
     }
 
+    /// Artwork Apple has that isn't a picture is as good as none: the
+    /// song waits a month, as one Apple has nothing for, rather than
+    /// being asked again every visit.
+    @Test func artworkThatIsntAPictureIsNoneFound() async throws {
+        // Arrange
+        let library = try Self.library()
+        defer { library.remove() }
+        let noted = Noted()
+        let songs = try library.songs()
+        // A JPEG's first bytes, and nothing of a picture after them
+        let finder = try Self.finder(
+            asked: Asked(), artwork: Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4]))
+
+        // Act
+        let given = await finder.findMissing(
+            in: songs, notFoundAt: [:], at: Self.noon, notFound: { noted.songs.append($0.id) })
+
+        // Assert
+        #expect(given == 0)
+        #expect(
+            Set(noted.songs)
+                == Set(songs.filter { ["Found", "Missing"].contains($0.name) }.map(\.id)))
+    }
+
     @Test func aBusyAppleStopsTheRound() async throws {
         // Arrange
         let library = try Self.library()
