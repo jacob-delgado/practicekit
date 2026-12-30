@@ -123,15 +123,40 @@ extension Journal {
     }
 
     /// Keeps `timeline` as `song`'s chords in time, as a person changed
-    /// them at `date`: corrected, so finding them again asks first. Throws
+    /// them at `date`: corrected, so finding them again asks first.
+    /// Returns what it replaced, for Edit › Undo
+    /// (``undoCorrection(_:keeping:of:at:)``). Throws
     /// ``Failure/songUnknown`` for a song not ready.
+    @discardableResult
     public func correctChords(
         _ timeline: ChordTimeline, of song: SongID, at date: Date = .now
-    ) throws {
-        try write {
-            let record = try record(of: song)
+    ) throws -> ChordsReplaced {
+        try replacing(song) { record in
             keep(timeline, in: record)
             record.chordsCorrectedAt = date
+        }
+    }
+
+    /// Keeps `timeline`, the chords with the change that replaced
+    /// `corrected`'s undone, as Edit › Undo of a person's change does,
+    /// keeping any change made since. Chords back as they were before it
+    /// are dated as they were, so a draft found reads as found again;
+    /// others are corrected at `date`. Returns what it replaced, which
+    /// Redo undoes in turn. Throws ``Failure/songUnknown`` for a song not
+    /// ready.
+    @discardableResult
+    public func undoCorrection(
+        _ corrected: ChordsReplaced, keeping timeline: ChordTimeline, of song: SongID,
+        at date: Date = .now
+    ) throws -> ChordsReplaced {
+        try replacing(song) { record in
+            keep(timeline, in: record)
+            guard timeline.changes == corrected.before.changes else {
+                record.chordsCorrectedAt = date
+                return
+            }
+            record.chordsFoundAt = corrected.before.foundAt
+            record.chordsCorrectedAt = corrected.before.correctedAt
         }
     }
 

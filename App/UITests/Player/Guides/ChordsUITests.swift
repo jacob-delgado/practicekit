@@ -195,7 +195,8 @@ final class ChordsUITests: UITestCase {
     /// chord added to the draft, then Undo Find Chords puts the chords
     /// added by hand back, and Redo the draft. (The restore is pinned in
     /// the package by `ChordsUndoTests`, an edit's undo by
-    /// `ChordTimelineTests`.)
+    /// `ChordTimelineTests`, the found draft an edit's undo brings back by
+    /// `ChordCorrectionUndoTests`.)
     @MainActor
     func testUndoOfFindingChordsPutsTheChordsAddedBack() throws {
         // Arrange: a chord added by hand
@@ -230,8 +231,11 @@ final class ChordsUITests: UITestCase {
         // Act: Edit › Undo Add Chord
         app.typeKey("z", modifierFlags: .command)
 
-        // Assert
+        // Assert: the draft as found, which finding again replaces
+        // without asking
         XCTAssertTrue(added.disappears(within: 5), "Undo takes the chord added out")
+        XCTAssertTrue(
+            app.buttons["Find Chords Again"].appears(within: 5), "the draft is back, as found")
 
         // Act: Edit › Undo Find Chords
         app.typeKey("z", modifierFlags: .command)
@@ -243,9 +247,9 @@ final class ChordsUITests: UITestCase {
         // Act: Edit › Redo
         app.typeKey("z", modifierFlags: [.command, .shift])
 
-        // Assert: the draft is back, as it was when undone
+        // Assert: the draft is back, as found, as it was when undone
         XCTAssertTrue(
-            app.buttons["Find Chords Again…"].appears(within: 5), "Redo puts the draft back")
+            app.buttons["Find Chords Again"].appears(within: 5), "Redo puts the draft back")
     }
 
     /// Chords typed in by hand, never found: Find Chords names them as
