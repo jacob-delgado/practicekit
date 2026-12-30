@@ -18,7 +18,10 @@ extension Journal {
     /// for (``longWritesEnded()``), so only a crash leaves one part-way;
     /// one write again would keep the days' folding in its turn, 250 ms
     /// for a loop played on 120 days. A section not of `song` is refused
-    /// (``Failure/sectionUnknown``) before any run is marked. Throws
+    /// (``Failure/sectionUnknown``) before any run is marked; one removed,
+    /// before or during, with none of its runs marked yet, ends the
+    /// marking, as no run is left to make its line, so Try Again ends
+    /// too. Throws
     /// `CancellationError` once its task is cancelled or `person`'s
     /// removal begins: the runs of the days it hadn't reached stay the
     /// loop's.
@@ -27,6 +30,7 @@ extension Journal {
         asSection sectionID: SectionID, daysASlice: Int? = nil,
         between: () async throws -> Void = { await Task.yield() }
     ) async throws {
+        guard try sectionRecord(sectionID) != nil else { return }
         guard try sectionRecord(sectionID, of: try record(of: song)) != nil else {
             throw Failure.sectionUnknown
         }
@@ -35,12 +39,15 @@ extension Journal {
             while let days = spans.next() {
                 try read.checkCancellation()
                 let began = ContinuousClock.now
-                try write {
+                let isMarked = try write {
+                    // Removed since, with none of its runs marked.
                     guard let section = try sectionRecord(sectionID, of: try record(of: song))
-                    else { throw Failure.sectionUnknown }
+                    else { return false }
                     let loop = LoopRuns(over: seconds, ofSong: song, for: person, on: days)
                     try rederive(person, on: try loop.mark(as: section, in: context))
+                    return true
                 }
+                guard isMarked else { return }
                 spans.adjust(took: ContinuousClock.now - began)
                 try await between()
             }
