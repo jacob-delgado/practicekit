@@ -158,8 +158,8 @@ public struct SongExporter: Sendable {
             artwork += await artworkChanged(since: song, on: renamed)
             return Made(
                 files: [], total: 0, renamed: renamed.map(\.file),
-                coverLeftOut: tags.leavesCoverOut(
-                    of: renamed.count + older.count, as: options.format),
+                coverLeftOut: artwork.coverLeftOut
+                    ?? tags.leavesCoverOut(of: renamed.count + older.count, as: options.format),
                 givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
         }
         guard let stemFiles = song.stems else { throw Failure.noStems }
@@ -191,8 +191,9 @@ public struct SongExporter: Sendable {
             since: song, on: renamed + zip(variants, made).map { ($0, $1) })
         return Made(
             files: made, total: variants.count, renamed: renamed.map(\.file),
-            coverLeftOut: tags.leavesCoverOut(
-                of: made.count + renamed.count + older.count, as: options.format),
+            coverLeftOut: artwork.coverLeftOut
+                ?? tags.leavesCoverOut(
+                    of: made.count + renamed.count + older.count, as: options.format),
             givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
     }
 
