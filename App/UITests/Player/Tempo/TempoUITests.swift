@@ -39,15 +39,18 @@ final class TempoUITests: UITestCase {
     /// found", and offers no Set Tempo… to open a sheet they would change.
     @MainActor
     func testASongWithNoTempoFoundTakesItsBeatsTempo() throws {
-        // Arrange: a song whose tempo wasn't found, its drums at 120
-        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        // Arrange: a song whose tempo wasn't found, its drums at 120, its
+        // beats handed over late, as a long song's are
+        let app = XCUIApplication()
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_BEATS"] = "late"
+        _ = FixtureLibrary(songs: ["Song Parts"]).launch(app)
 
         // Act
         app.outlines["Songs"].staticTexts["Song Parts"].click()
 
         // Assert: what the row reads, in turn, until the beats' tempo, and
         // whether Set Tempo… is offered beside it: read again and again,
-        // as the search ends whenever the beats are found
+        // until the beats are found
         let row = app.staticTexts.matching(NSPredicate(format: "label == 'Song Tempo'")).firstMatch
         XCTAssertTrue(row.appears(within: 10))
         var read: [String] = []
