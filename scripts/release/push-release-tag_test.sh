@@ -180,6 +180,10 @@ if ! grep -q "Tag v1.4.0 is taken" "${workdir}/again$((cases - 2)).out"; then
   fail_case "a taken version" "want the job to say the version is taken, got:"
   sed 's/^/    /' "${workdir}/again$((cases - 2)).out" >&2
 fi
+# gh creates a release with assets as a draft and publishes it once
+# they're uploaded, so an upload that failed leaves a draft: unpublished.
+readonly draft='[{"tag_name":"v1.3.0","draft":false},{"tag_name":"v1.4.0","draft":true}]'
+again "a tag whose release is a draft an upload left" head ok dispatched "${draft}" "${no_runs}"
 
 # A release that goes through dispatches the build and relabels the pull request.
 count_case
