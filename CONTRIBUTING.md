@@ -185,6 +185,16 @@ One-time setup, in the repository's settings:
    The app checks `https://jacob-delgado.github.io/practicekit/appcast.xml`.
 5. **Actions**: allow GitHub Actions to create and approve pull requests, so
    release-please can open its release pull request.
+6. **Releases**: turn on release immutability (General › Releases). A
+   published release's assets and tag can then never change, so a stolen
+   token can't swap the disk image or move the tag to other code; a
+   release that goes out wrong is withdrawn and the next version ships.
+7. **Rules**: a tag ruleset for `v*` that restricts creations, updates
+   and deletions and blocks force pushes, with the GitHub Actions app as
+   its only bypass, because `scripts/release/push-release-tag.sh` pushes
+   the tag with the workflow's token. A tag never moves or goes away, and
+   one pushed by hand is refused: a release starts only from
+   release-please.
 
 Releases are signed ad hoc until a Developer ID is set up (#14), so the first
 launch needs Open Anyway in System Settings > Privacy & Security.
