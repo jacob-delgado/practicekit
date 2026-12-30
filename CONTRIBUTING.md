@@ -231,7 +231,10 @@ One-time setup, in the repository's settings:
      ran: re-run the tag job. It finds the tag at the release commit
      with no release, and dispatches release.yml as a fresh run would.
      With the release published, or release.yml running for the tag, it
-     does nothing.
+     does nothing. A draft release isn't published: gh leaves one when
+     an asset fails to upload, as it publishes a release only once its
+     assets are up, so the job releases the tag then too. Delete the
+     draft on the Releases page once the release is out.
    - **If creations must close too**: a deploy key, or a GitHub App of
      the repository's own, held in the `release` environment, as the
      ruleset's bypass in place of GitHub Actions, with

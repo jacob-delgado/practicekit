@@ -89,8 +89,10 @@ if [[ -n "${tagged}" ]]; then
     echo "Tag ${tag} is taken: it names ${tagged}, not this release commit, ${head}. A v* tag can't be moved or deleted, so ${version} can't be released. Ship the next version instead: put a 'Release-As: <next version>' footer on a commit to main, and say in its body why ${tag} was skipped." >&2
     exit 1
   fi
+  # A draft isn't published: gh makes a release with assets a draft and
+  # publishes it once they're uploaded, so a failed upload leaves one.
   published="$(gh api --paginate "repos/{owner}/{repo}/releases?per_page=100" \
-    --jq ".[] | select(.tag_name == \"${tag}\") | .tag_name")"
+    --jq ".[] | select(.tag_name == \"${tag}\" and (.draft | not)) | .tag_name")"
   if [[ -n "${published}" ]]; then
     echo "Tag ${tag} and its release are published; nothing to do."
     exit 0
