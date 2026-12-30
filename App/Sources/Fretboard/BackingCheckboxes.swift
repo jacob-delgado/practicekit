@@ -17,7 +17,7 @@ struct BackingCheckboxes: View {
         VStack(alignment: .leading, spacing: 6) {
             if !hearable.backing.isEmpty {
                 Toggle(
-                    "Backing chords: \(hearable.backing.map(\.symbol).joined(separator: " – "))",
+                    "Backing chords: \(chordsSaid)",
                     isOn: toggle(\.hasChords) { $0.togglingChords() }
                 )
                 .accessibilityLabel(
@@ -35,10 +35,27 @@ struct BackingCheckboxes: View {
                         .padding(.leading, 22)
                 }
             }
-            Toggle("A steady \(home) (a drone)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() })
-                .help("A held \(home) under whatever you play, and under the click")
+            Toggle(
+                "A steady \(homeSaid) (a drone)", isOn: toggle(\.soundsDrone) { $0.togglingDrone() }
+            )
+            .help("A held \(Spelling.played(home)) under whatever you play, and under the click")
         }
         .toggleStyle(.checkbox)
+    }
+
+    /// The backing chords in order, one written on a letter with no fret
+    /// of its own saying where it's played ("E♯dim (played as Fdim) –
+    /// F♯/E♯"); a slash chord is said in words under the checkbox.
+    private var chordsSaid: String {
+        hearable.backing.map { $0.slashExplained == nil ? $0.explained : $0.symbol }
+            .joined(separator: " – ")
+    }
+
+    /// Home, where it's played after it when it has no fret of its own:
+    /// "E♯, played as F", as a gloss in parentheses would sit beside the
+    /// checkbox's own "(a drone)".
+    private var homeSaid: String {
+        Spelling.playedAs(home).map { "\(home), played as \($0)" } ?? home
     }
 
     private func toggle(
