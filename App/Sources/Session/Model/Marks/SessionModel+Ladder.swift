@@ -40,6 +40,14 @@ extension SessionModel {
         return ladder.restOfStep(steppingOut: wayOut)
     }
 
+    /// The first stretch of the way out the rest of the step ends with
+    /// (``SongSections/firstWayOut(from:)``), to loop beside it: "Loop All
+    /// of Chorus". Nil where it names none, and before the step passes.
+    var wayOutLoop: SongSections.WayOutLoop? {
+        guard ladder != nil, let part = run.step.step.song?.part else { return nil }
+        return stepPlayer?.songSections.firstWayOut(from: part.id)
+    }
+
     /// The tempo the rating suggests for next time
     /// (``TempoForNextTime``), from the song step's tempo, which the
     /// question names. Nil without a song tempo, and once a step on the

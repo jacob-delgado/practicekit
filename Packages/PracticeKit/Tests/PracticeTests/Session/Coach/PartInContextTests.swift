@@ -77,6 +77,34 @@ struct PartInContextTests {
         #expect(fromTheWayIn == "from Verse into Chorus")
     }
 
+    @Test func aPartsWayOutLoopsTheStretchItFirstStepsOutTo() throws {
+        // Arrange: a riff in the chorus, and the way into it across the
+        // verse's end
+        let sections = SongSections([
+            SongSection(id: .verse, name: "Verse", start: 15, end: 45, isConfirmed: false),
+            SongSection(id: .chorus, name: "Chorus", start: 45, end: 75, isConfirmed: false),
+            SongSection(id: .intro, name: "Into Chorus", start: 43, end: 47),
+            SongSection(id: .riff, name: "Riff", start: 52, end: 56),
+        ])
+
+        // Act
+        let fromTheRiff = try #require(sections.firstWayOut(from: .riff))
+        let fromTheWayIn = try #require(sections.firstWayOut(from: .intro))
+        let fromTheChorus = sections.firstWayOut(from: .chorus)
+
+        // Assert: the chorus around the riff; the verse into the chorus,
+        // a stretch of no section's, across the way in; none from the form
+        #expect(fromTheRiff.part.id == .chorus)
+        #expect(fromTheRiff.part.seconds == 45...75)
+        #expect(fromTheRiff.title == "Loop All of Chorus")
+        #expect(fromTheRiff.said == "all of Chorus")
+        #expect(!sections.all.contains { $0.id == fromTheWayIn.part.id })
+        #expect(fromTheWayIn.part.seconds == 15...75)
+        #expect(fromTheWayIn.title == "Loop From Verse Into Chorus")
+        #expect(fromTheWayIn.said == "from Verse into Chorus")
+        #expect(fromTheChorus == nil)
+    }
+
     @Test func aRepeatedPartIsNamedAsTheStepsNameIt() {
         // Arrange: two choruses of the person's, a riff in the second, and
         // a chorus found

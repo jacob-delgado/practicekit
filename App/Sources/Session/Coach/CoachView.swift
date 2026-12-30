@@ -160,6 +160,14 @@ struct CoachView: View {
             if let restOfStep = model.restOfStep {
                 Text(restOfStep).fixedSize(horizontal: false, vertical: true)
             }
+            if let player, let wayOut = model.wayOutLoop, let ladder = model.ladder {
+                // The part's loop stays on the part until the person
+                // widens it: a click on the section around it would play
+                // into that loop.
+                LoopPart(player: player, wayOut: wayOut, bpm: ladder.passedBPM) {
+                    model.forgetPlayed(on: $0)
+                }
+            }
         } else if let held = model.heldPassageLine {
             // A loop or another section doesn't pass a song step: its runs
             // are worth saying, with what comes next.
