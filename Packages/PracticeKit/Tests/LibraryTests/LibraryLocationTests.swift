@@ -119,6 +119,25 @@ struct LibraryLocationTests {
     /// A library on another disk is on a disk whose space Storage
     /// settings frees none of: its name, as Finder gives it, and its top
     /// folder, which Finder opens.
+    /// The drive a library is on is named by its folder's path alone,
+    /// never by asking the drive, which may be the one that won't
+    /// answer: a drive's name under `/Volumes`, none on the Mac's own.
+    @Test(
+        arguments: [
+            ("/Volumes/Backup Drive/PracticeKit", "Backup Drive"), ("/Volumes/Guitar", "Guitar"),
+            ("/Users/me/Music/PracticeKit", nil), ("/Volumes", nil),
+        ] as [(String, String?)])
+    func theDriveALibraryIsOnIsNamedByItsPath(folder: String, drive: String?) {
+        // Arrange
+        let library = LibraryLocation(folder: URL(filePath: folder, directoryHint: .isDirectory))
+
+        // Act
+        let named = library.driveName
+
+        // Assert
+        #expect(named == drive)
+    }
+
     @Test func aLibraryOnAnotherDiskIsOnThatDisk() async {
         // Arrange: on the devices' disk, which isn't the startup disk
         let library = LibraryLocation(
