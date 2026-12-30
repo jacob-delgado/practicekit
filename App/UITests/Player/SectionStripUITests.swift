@@ -86,11 +86,15 @@ final class SectionStripUITests: UITestCase {
         // Assert: beneath the suggestion it lies in, clear of it
         let hardBar = LoopUITests.band(named: "Hard bar", in: app)
         XCTAssertTrue(hardBar.appears(within: 5))
+        // VoiceOver hears which is suggested: "Hard bar, 0:16 to 0:19,
+        // inside Verse (suggested)".
         let around = try XCTUnwrap(
-            hardBar.label.firstMatch(of: #/, in (.+), suggested, /#)?.output.1, hardBar.label)
+            hardBar.label.firstMatch(
+                of: #/^Hard bar, \d+:\d\d to \d+:\d\d, inside (.+) \(suggested\)$/#)?
+                .output.1, hardBar.label)
         let suggestion = try XCTUnwrap(
             Self.suggestions(besides: "Hard bar", in: app).allElementsBoundByIndex.first {
-                $0.label.hasPrefix("\(around), ") && $0.frame.minX <= hardBar.frame.minX
+                $0.label.hasPrefix("\(around) (suggested), ") && $0.frame.minX <= hardBar.frame.minX
                     && hardBar.frame.minX < $0.frame.maxX
             })
         XCTAssertTrue(
@@ -118,9 +122,8 @@ final class SectionStripUITests: UITestCase {
 }
 
 extension SectionStripUITests {
-    /// The bands of the sections the app suggests, but the one named
-    /// `saved`, which reads as lying in one ("Bridge, in Verse,
-    /// suggested").
+    /// The bands of the sections the app suggests ("Verse (suggested),
+    /// 0:16 to 0:32"), but the one named `saved`.
     @MainActor
     private static func suggestions(
         besides saved: String, in app: XCUIApplication
@@ -129,10 +132,11 @@ extension SectionStripUITests {
     {
         app.buttons.matching(
             NSPredicate(
-                format: "label CONTAINS ', suggested, ' AND NOT label BEGINSWITH %@", "\(saved), "))
+                format: "label CONTAINS ' (suggested), ' AND NOT label BEGINSWITH %@", "\(saved), ")
+        )
     }
 
-    /// The second a section's band says it starts at ("Verse, suggested,
+    /// The second a section's band says it starts at ("Verse (suggested),
     /// 0:16 to 0:32"), as the play clock shows it.
     @MainActor
     private static func secondsOf(_ band: XCUIElement) -> ClosedRange<Int> {

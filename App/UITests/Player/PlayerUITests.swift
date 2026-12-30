@@ -171,7 +171,7 @@ final class PlayerUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song Long"].click()
 
         // Act: the suggestions arrive after the stems are read
-        let suggested = app.buttons.matching(NSPredicate(format: "label CONTAINS ', suggested'"))
+        let suggested = app.buttons.matching(NSPredicate(format: "label CONTAINS ' (suggested)'"))
 
         // Assert
         XCTAssertTrue(suggested.firstMatch.appears(within: 30))

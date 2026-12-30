@@ -85,4 +85,54 @@ struct SectionRigsTests {
         #expect(next?.section.name == "Hard bar")
         #expect(next?.slot == .rigC)
     }
+
+    @Test func theRigAroundAPartComingBackIsSaidAhead() {
+        // Arrange: the chorus on B, its hard bar on C
+        let sections = SongSections([Self.wholeChorus, Self.hardBar])
+        var rigs = SectionRigs()
+        rigs.setSlot(.rigB, of: Self.wholeChorus.id)
+        rigs.setSlot(.rigC, of: Self.hardBar.id)
+
+        // Act: inside the hard bar, on C
+        let next = rigs.nextRigChange(in: sections, after: 54, within: 10, from: .rigC)
+
+        // Assert: the chorus's B, as the hard bar ends
+        #expect(next?.section.name == "Chorus")
+        #expect(next?.slot == .rigB)
+    }
+
+    @Test func aSuggestionsRigInsideASavedSectionPlaysAndIsSaidAhead() {
+        // Arrange: a saved verse and chorus on A, and the chorus found in
+        // it, a suggestion, on B
+        let saved = SongSection(name: "Verse and chorus", start: 15, end: 75)
+        let found = SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false)
+        let sections = SongSections([saved, found])
+        var rigs = SectionRigs()
+        rigs.setSlot(.rigA, of: saved.id)
+        rigs.setSlot(.rigB, of: found.id)
+
+        // Act
+        let slot = rigs.slot(at: 50, in: sections)
+        let next = rigs.nextRigChange(in: sections, after: 40, within: 10, from: .rigA)
+
+        // Assert: what is said coming is what plays
+        #expect(slot == .rigB)
+        #expect(next?.slot == .rigB)
+    }
+
+    @Test func whatIsSaidComingIsTheRigThatWillPlay() {
+        // Arrange: the chorus on B, and its first bars on C
+        let wayIn = SongSection(name: "Way in", start: 45, end: 49)
+        let sections = SongSections([Self.wholeChorus, wayIn])
+        var rigs = SectionRigs()
+        rigs.setSlot(.rigB, of: Self.wholeChorus.id)
+        rigs.setSlot(.rigC, of: wayIn.id)
+
+        // Act: on A before the chorus
+        let next = rigs.nextRigChange(in: sections, after: 40, within: 10, from: .rigA)
+
+        // Assert: the way in's C plays at 0:45, not the chorus's B
+        #expect(next?.section.name == "Way in")
+        #expect(next?.slot == .rigC)
+    }
 }

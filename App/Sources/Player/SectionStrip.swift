@@ -31,7 +31,7 @@ struct SectionStrip: View {
                 rows(of: sections, width: geometry.size.width), geometry.size.width)
             ForEach(Array(sections.all.enumerated()), id: \.element.id) { index, section in
                 if let place = placed[section.id] {
-                    band(section, around: sections.around(section), at: place)
+                    band(section, setting: sections.setting(of: section), at: place)
                         // Read in song order across the rows, as Next and
                         // Previous Section step: drawn on rows, they'd be
                         // read by place, the top row first.
@@ -81,7 +81,9 @@ struct SectionStrip: View {
         return placed
     }
 
-    private func band(_ section: SongSection, around: SongSection?, at place: Place) -> some View {
+    private func band(
+        _ section: SongSection, setting: SongSections.Setting?, at place: Place
+    ) -> some View {
         let isPlaying = model.currentSection?.id == section.id
         let title = Self.title(of: section, rigSlot: model.rigSlot(of: section))
         let font = Font.callout.weight(isPlaying ? .semibold : .regular)
@@ -119,7 +121,7 @@ struct SectionStrip: View {
         .offset(x: place.x, y: CGFloat(place.row) * Self.rowHeight)
         .help(Self.help(for: section, titled: title))
         .accessibilityLabel(
-            Self.label(for: section, around: around, rigSlot: model.rigSlot(of: section))
+            Self.label(for: section, setting: setting, rigSlot: model.rigSlot(of: section))
         )
         .contextMenu { menu(section) }
     }
@@ -170,19 +172,38 @@ extension SectionStrip {
     }
 
     /// What VoiceOver reads: its name, whether it's suggested, in words,
-    /// as the "?" and the dashes aren't heard, the section `around` it
-    /// where it lies in one, its times and its rig: "Hard bar, in Chorus,
-    /// suggested, 0:52 to 0:56".
+    /// as the "?" and the dashes aren't heard, each with the section it
+    /// describes, its times, where it lies and its rig: "Hard bar, 0:52 to
+    /// 0:56, inside Chorus (suggested)".
     static func label(
-        for section: SongSection, around: SongSection?, rigSlot: RigSlot?
+        for section: SongSection, setting: SongSections.Setting?, rigSlot: RigSlot?
     )
         -> String
     {
-        let suggested = { (section: SongSection) in section.isConfirmed ? "" : ", suggested" }
-        let inside = around.map { ", in \($0.name)\(suggested($0))" } ?? ""
-        return "\(section.name)\(suggested(section))\(inside), "
-            + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
+        let said = { (section: SongSection) in
+            section.isConfirmed ? section.name : "\(section.name) (suggested)"
+        }
+        return "\(said(section)), \(times(of: section))"
+            + (setting.map { ", " + Self.lies($0, saying: "inside", naming: said) } ?? "")
             + (rigSlot.map { ", rig \($0.name)" } ?? "")
+    }
+
+    /// Where a section lies, `inside` the word for inside: "inside Solo's
+    /// last bars in Solo", or "across Verse and Chorus", each section
+    /// named by `name`.
+    private static func lies(
+        _ setting: SongSections.Setting, saying inside: String,
+        naming name: (SongSection) -> String
+    ) -> String {
+        switch setting {
+        case .inside(let around): "\(inside) " + around.map { name($0) }.joined(separator: " in ")
+        case .across(let sections):
+            "across " + sections.map { name($0) }.formatted(.list(type: .and, width: .standard))
+        }
+    }
+
+    private static func times(of section: SongSection) -> String {
+        "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
     }
 
     private func rigBinding(_ section: SongSection) -> Binding<RigSlot?> {

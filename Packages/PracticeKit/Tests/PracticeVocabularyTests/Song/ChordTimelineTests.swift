@@ -334,8 +334,9 @@ struct ChordTimelineTests {
         #expect(section == nil)
     }
 
-    @Test func aSectionInsideAnotherIsNamedAsThePlayerShowsIt() {
-        // Arrange: a solo inside the verse, as the player names it there
+    @Test func aChordInAPartMarkedInsideASectionIsPlacedInTheSection() {
+        // Arrange: a solo marked inside the verse: the song's form there
+        // is the verse
         let sections = SongSections([
             SongSection(name: "Verse", start: 0, end: 40),
             SongSection(name: "Solo", start: 20, end: 30),
@@ -349,7 +350,28 @@ struct ChordTimelineTests {
         let section = timeline.onlySection(of: Self.chord("E7"), in: sections)
 
         // Assert
-        #expect(section == "Solo")
+        #expect(section == "Verse")
+    }
+
+    @Test func aChordInTwoChorusesOneHoldingASpotIsOnlyInTheChorus() {
+        // Arrange: a hard bar saved inside the first chorus, and E7 heard
+        // in it and in the second chorus
+        let sections = SongSections(
+            Self.sections.all + [
+                SongSection(name: "Chorus", start: 56, end: 72),
+                SongSection(name: "Hard bar", start: 28, end: 32),
+            ])
+        let timeline = ChordTimeline(changes: [
+            .init(time: 24, chord: Self.chord("D")), .init(time: 29, chord: Self.chord("E7")),
+            .init(time: 31, chord: Self.chord("D")), .init(time: 60, chord: Self.chord("E7")),
+            .init(time: 64, chord: Self.chord("D")),
+        ])
+
+        // Act
+        let section = timeline.onlySection(of: Self.chord("E7"), in: sections)
+
+        // Assert
+        #expect(section == "Chorus")
     }
 
     @Test(arguments: [("Intro", ["G", "D"]), ("Verse", ["G", "C"]), ("Chorus", ["D", "G"])])
