@@ -39,6 +39,7 @@ final class CalendarKeysUITests: UITestCase {
         XCTAssertEqual(
             app.buttons.matching(NSPredicate(format: "selected == true")).count, 1,
             "one day chosen")
+        try app.auditAccessibility()
 
         // Act: Session's Mark as Lesson Day, named for that day
         let name = landed.formatted(.dateTime.month(.abbreviated).day())
@@ -54,13 +55,89 @@ final class CalendarKeysUITests: UITestCase {
             cell.label)
 
         // Act: Return
+        let unmark = app.buttons["Unmark Lesson Day"]
+        let wasClosed = !unmark.exists
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the day opens, to unmark it
+        XCTAssertTrue(wasClosed, "its row was closed before Return")
+        XCTAssertTrue(unmark.appears(within: 5), "its row opens")
+    }
+
+    /// The Journal opens with no day chosen, the days without the
+    /// keyboard, so Space and Return stay the page's. Tab from the
+    /// sidebar gives them the keyboard, with Keyboard navigation off, as
+    /// a Mac starts: → then moves from today, never the sidebar's
+    /// selection.
+    @MainActor
+    func testTabFromTheSidebarGivesTheDaysTheKeys() throws {
+        // Arrange
+        let app = openJournal()
+        let chosenAsItOpens = Self.today(in: app).isSelected
+        let tomorrow = Self.day(1, from: .now)
+
+        // Act
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.rightArrow, modifierFlags: [])
+
+        // Assert
+        XCTAssertFalse(chosenAsItOpens, "no day chosen as the Journal opens")
         XCTAssertTrue(
-            app.staticTexts[landed.formatted(.dateTime.weekday(.wide).month().day())]
-                .appears(within: 5), "its row opens")
-        XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists)
+            Self.cell(tomorrow, in: app).satisfies(within: 5) { $0.isSelected },
+            "the day after today is chosen")
+        XCTAssertTrue(app.groups["Calendar"].exists, "the Journal still shows")
+    }
+
+    /// A click on a day gives the days the keyboard on that day, not
+    /// today, where it starts: → then moves from the day clicked.
+    @MainActor
+    func testAClickOnADayGivesTheDaysTheKeys() throws {
+        // Arrange: two days back, in the month before on its first two
+        // days
+        let app = openJournal()
+        let clicked = Self.day(-2, from: .now)
+        if !Calendar.current.isDate(clicked, equalTo: .now, toGranularity: .month) {
+            app.buttons["Previous Month"].click()
+        }
+        let cell = Self.cell(clicked, in: app)
+        XCTAssertTrue(cell.appears(within: 10), "the day two days back")
+
+        // Act
+        cell.click()
+        app.typeKey(.rightArrow, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(
+            Self.cell(Self.day(-1, from: .now), in: app).satisfies(within: 5) { $0.isSelected },
+            "the day after the one clicked is chosen")
+    }
+
+    /// The app launched, on the Journal, its calendar shown.
+    @MainActor
+    private func openJournal() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.groups[Self.title(of: .now)].appears(within: 10), "the calendar's days")
+        return app
+    }
+
+    /// The calendar's cell for today.
+    @MainActor
+    private static func today(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "Today, \(Date.now.formatted(.dateTime.month(.wide).day())):")
+        ).firstMatch
+    }
+
+    /// The start of the day `count` days from `date`.
+    private static func day(_ count: Int, from date: Date) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        return calendar.date(byAdding: .day, value: count, to: start) ?? start
     }
 
     /// The calendar's cell for `day`, a day before today.

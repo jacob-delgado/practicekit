@@ -14,12 +14,28 @@ struct JournalCalendar: View {
     let bringIntoView: () -> Void
     /// The start of the day the keyboard is on: today until moved, then
     /// the day moved to or clicked.
-    @State private var keyboardDay = Calendar.current.startOfDay(for: .now)
+    @State private var keyboardDay: Date
+    /// The keyboard's day, opened with Space or Return before its month
+    /// was read: opened as the month shows, so the list has its row.
+    @State private var dayToOpen: Date?
     /// Whether the days have the keyboard.
     @FocusState private var hasKeys: Bool
     /// The day VoiceOver is on, which follows the keyboard's day, and
     /// which the keyboard's day follows.
     @AccessibilityFocusState private var spokenDay: Date?
+
+    /// The calendar of `model`'s month, which `bringIntoView` brings back
+    /// into view after a move.
+    init(model: JournalModel, bringIntoView: @escaping () -> Void) {
+        self.model = model
+        self.bringIntoView = bringIntoView
+        _keyboardDay = State(initialValue: model.calendar.startOfDay(for: .now))
+    }
+
+    /// How the keyboard moves through the days, said where the arrows
+    /// are: a laptop's keyboard has no Page Up or Page Down of its own.
+    private static let keys =
+        "The arrow keys move a day or a week, Page Up and Page Down (fn-Up Arrow and fn-Down Arrow) a month, and Return opens the day."
 
     var body: some View {
         VStack(spacing: 8) {
@@ -39,7 +55,7 @@ struct JournalCalendar: View {
             .buttonStyle(.borderless)
             days
             Text(
-                "Click a day, up to today, to open it, or move to it with the arrow keys and press Return. Mark a lesson day from an open day, by Control-clicking it, or from the Session menu."
+                "Click a day, up to today, to open it, or press Tab, then use the arrow keys and Return. Mark a lesson day from an open day, by Control-clicking it, or from the Session menu."
             )
             .font(.caption)
         }
@@ -73,6 +89,8 @@ struct JournalCalendar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
+        .accessibilityHint(Self.keys)
+        .help(Self.keys)
         // Reached by Tab with Keyboard navigation off too, as a list is.
         .focusable(interactions: .edit)
         .focused($hasKeys)
@@ -94,7 +112,7 @@ struct JournalCalendar: View {
             openKeyboardDay()
             return .handled
         }
-        .onChange(of: model.month) { _, month in keepKeyboardDay(in: month) }
+        .onChange(of: model.month) { _, month in monthShown(month) }
         .onChange(of: hasKeys) { _, hasKeys in
             if hasKeys { keepKeyboardDay(in: model.month) }
         }
@@ -110,9 +128,10 @@ struct JournalCalendar: View {
             DayCell(
                 date: date, day: model.day(date), isLesson: model.isLessonDay(date),
                 historyBegan: model.historyBegan, quizTaken: model.quiz(date) != nil,
-                isKeyboardDay: hasKeys && date == keyboardDay,
+                isKeyboardDay: hasKeys && date == keyboardDay, calendar: model.calendar,
                 open: {
                     keyboardDay = date
+                    dayToOpen = nil
                     model.open(date)
                 },
                 toggleLesson: { model.toggleLesson(date) }
@@ -126,32 +145,52 @@ struct JournalCalendar: View {
     /// Moves the keyboard's day, showing its month: by date, not by the
     /// month shown, which a read under way may not have changed yet.
     private func move(_ move: CalendarMove) {
-        keyboardDay = move.day(from: keyboardDay, in: .current)
+        keyboardDay = move.day(from: keyboardDay, in: model.calendar)
+        dayToOpen = nil
         model.showMonth(of: keyboardDay)
         spokenDay = keyboardDay
         bringIntoView()
     }
 
-    /// Opens the keyboard's day as a click does; a day still to come
-    /// doesn't open, and says so with the alert sound, as a key that
-    /// can't act does on a Mac.
+    /// Opens the keyboard's day as a click does, once its month shows; a
+    /// day still to come doesn't open, and says so with the alert sound,
+    /// as a key that can't act does on a Mac.
     private func openKeyboardDay() {
-        guard keyboardDay <= Calendar.current.startOfDay(for: .now) else {
+        guard keyboardDay <= model.calendar.startOfDay(for: .now) else {
             NSSound.beep()
             return
         }
+        guard isShown(keyboardDay) else {
+            dayToOpen = keyboardDay
+            return
+        }
         model.open(keyboardDay)
+    }
+
+    /// Whether `day` is in the month shown, whose read has landed.
+    private func isShown(_ day: Date) -> Bool {
+        model.calendar.isDate(day, equalTo: model.month, toGranularity: .month)
+    }
+
+    /// Follows `month`, the first of the month just shown: keeps the
+    /// keyboard's day in it, opens the day asked for before it was read,
+    /// and puts VoiceOver on the keyboard's day, whose cell is there now.
+    private func monthShown(_ month: Date) {
+        keepKeyboardDay(in: month)
+        if let day = dayToOpen, isShown(day) {
+            dayToOpen = nil
+            model.open(day)
+        }
+        if hasKeys { spokenDay = keyboardDay }
     }
 
     /// Keeps the keyboard's day in `month`, the first of the month shown:
     /// a month shown by Previous Month or Next Month starts the keyboard
     /// on today in today's month, else on the 1st.
     private func keepKeyboardDay(in month: Date) {
-        let calendar = Calendar.current
-        guard !calendar.isDate(keyboardDay, equalTo: month, toGranularity: .month) else { return }
-        let today = calendar.startOfDay(for: .now)
-        keyboardDay =
-            calendar.isDate(today, equalTo: month, toGranularity: .month) ? today : month
+        guard !isShown(keyboardDay) else { return }
+        let today = model.calendar.startOfDay(for: .now)
+        keyboardDay = isShown(today) ? today : month
     }
 
     /// Session's Mark as Lesson Day, for the keyboard's day while the
@@ -194,7 +233,8 @@ private struct DayCell: View {
 
     init(
         date: Date, day: JournalDay?, isLesson: Bool, historyBegan: Date?, quizTaken: Bool,
-        isKeyboardDay: Bool, open: @escaping () -> Void, toggleLesson: @escaping () -> Void
+        isKeyboardDay: Bool, calendar: Calendar, open: @escaping () -> Void,
+        toggleLesson: @escaping () -> Void
     ) {
         self.date = date
         self.day = day
@@ -205,7 +245,7 @@ private struct DayCell: View {
         self.toggleLesson = toggleLesson
         onTheCalendar = CalendarDay(
             on: date, practice: day?.kind, isLesson: isLesson, historyBegan: historyBegan,
-            at: .now, calendar: .current)
+            at: .now, calendar: calendar)
     }
 
     var body: some View {
@@ -361,8 +401,8 @@ private struct DayMarkStyle: ShapeStyle {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, date in
                     DayCell(
                         date: date, day: nil, isLesson: index == 0, historyBegan: nil,
-                        quizTaken: index == 1, isKeyboardDay: isKeyboardDay, open: {},
-                        toggleLesson: {})
+                        quizTaken: index == 1, isKeyboardDay: isKeyboardDay,
+                        calendar: calendar, open: {}, toggleLesson: {})
                 }
             }
         }
