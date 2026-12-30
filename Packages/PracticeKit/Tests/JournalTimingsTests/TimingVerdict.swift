@@ -72,6 +72,15 @@ struct TimingVerdict {
         }
     }
 
+    /// Whether a run begun with the Mac's 1-minute load at `load`, on
+    /// `cores` cores, is judged: not one begun busier than half its
+    /// cores, as a wall clock on a Mac doing other work measures that
+    /// work as much as the reads (the loop row took 33 ms at a load of
+    /// 10, 109 at 71), and a quiet run's figures can't hold it.
+    static func judges(loadAtStart load: Double, cores: Int) -> Bool {
+        load <= Double(cores) / 2
+    }
+
     /// What fails among `waits`, each screen's median wait in
     /// milliseconds; a known screen not timed, as a run narrowed to
     /// others leaves it, is left alone.

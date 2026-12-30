@@ -64,6 +64,16 @@ struct TimingVerdictTests {
         #expect(problems.isEmpty)
     }
 
+    /// A wall clock on a Mac doing other work measures the work as much
+    /// as the read: the loop row took 33 ms at a load of 10, 109 at 71.
+    @Test(arguments: [
+        (load: 4.0, cores: 10, judged: true), (5, 10, true), (5.1, 10, false), (71, 10, false),
+    ])
+    func onlyARunBegunOnAQuietMacIsJudged(load: Double, cores: Int, judged: Bool) {
+        // Act & Assert
+        #expect(TimingVerdict.judges(loadAtStart: load, cores: cores) == judged)
+    }
+
     @Test func eachProblemSaysWhatToDo() {
         // Arrange
         let problems: [TimingVerdict.Problem] = [
