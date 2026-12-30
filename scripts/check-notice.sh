@@ -29,7 +29,7 @@
 # ("Supplier: ...") and where its source is ("Source: <URL>"), and unless
 # each license is an allowed one: MIT, BSD-2-Clause, BSD-3-Clause, Zlib or
 # Apache-2.0, or the LGPL for a component that ships as a library of its
-# own, which its lines name (<name>.framework). A license outside the
+# own, which its lines name by the component's name (<name>.framework). A license outside the
 # list is approved first (CLAUDE.md, Dependencies and secrets), then
 # added here.
 # The built app is held to the NOTICE by check-release-app.sh.
@@ -108,8 +108,8 @@ check_license() {
   fi
   for token in "${identifiers[@]}"; do
     if [[ "${token}" =~ ${lgpl} ]]; then
-      if ! grep -q -E '[A-Za-z0-9_-]+[.]framework' <<<"${text}"; then
-        refuse "${name} is under the LGPL but names no framework of its own (<name>.framework): the LGPL is allowed only for a library the app loads, which a person can replace"
+      if ! grep -q -w -F -- "${name}.framework" <<<"${text}"; then
+        refuse "${name} is under the LGPL but names no framework of its own (${name}.framework): the LGPL is allowed only for a library the app loads, which a person can replace"
       fi
     elif ! [[ "${token}" =~ ${allowed} ]]; then
       refuse "${name} is under ${token}, which isn't an allowed license (MIT, BSD-2-Clause, BSD-3-Clause, Zlib, Apache-2.0; the LGPL for a library of its own): approve it first, then add it to check-notice.sh"
