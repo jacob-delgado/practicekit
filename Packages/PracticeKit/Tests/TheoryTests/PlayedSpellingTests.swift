@@ -47,7 +47,10 @@ struct PlayedSpellingTests {
 
         // Act
         let texts = rings.flatMap { ring in
-            [key.summary(on: ring)] + Self.texts(of: NeckChart(key, on: ring))
+            let shown = key.scale(on: ring)
+            return [key.summary(on: ring), shown.otherSongsOnItsHomeHeading]
+                + key.modes.map { $0.listed(under: shown) }
+                + Self.texts(of: NeckChart(key, on: ring))
         }
 
         // Assert

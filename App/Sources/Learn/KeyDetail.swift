@@ -104,7 +104,7 @@ struct KeyDetail: View {
             }
             // Each with the notes it plays instead of the key's, as the
             // heading alone read as a second list of the same songs.
-            songList("Your other songs on \(shown.notes[0])", homeSongs) {
+            songList(shown.otherSongsOnItsHomeHeading, homeSongs) {
                 $0.named(beside: shown) ?? $0.everydayName
             }
         }

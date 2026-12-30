@@ -41,4 +41,36 @@ struct KeySongListTests {
         // Assert
         #expect(listed == said)
     }
+
+    /// A home on a letter with no fret of its own says where it's played,
+    /// as everywhere else on the page: F♯ major's E♯ Locrian rests on E♯,
+    /// at F's fret.
+    @Test func aSongOnAnOddHomeSaysWhereItsHomeIsPlayed() throws {
+        // Arrange: E♯ Locrian, listed under F♯ major
+        let fSharp = try #require(Key(named: "F♯"))
+        let locrian = fSharp.mode(.locrian)
+
+        // Act
+        let listed = locrian.listed(under: fSharp.scale(on: .major))
+
+        // Assert
+        #expect(listed == "E♯ Locrian: end phrases on E♯ (played as F)")
+    }
+
+    /// The heading over the person's songs on the key's home, in other
+    /// notes, says where an odd home is played.
+    @Test(arguments: [
+        ("C♭", "Your other songs on C♭ (played as B)"),
+        ("G", "Your other songs on G"),
+    ])
+    func theOtherSongsOnAKeysHomeAreHeadedByItsHome(key: String, heading: String) throws {
+        // Arrange
+        let major = try #require(Key(named: key)).scale(on: .major)
+
+        // Act
+        let said = major.otherSongsOnItsHomeHeading
+
+        // Assert
+        #expect(said == heading)
+    }
 }
