@@ -52,12 +52,64 @@ struct WindowPicture {
     /// measure itself.
     func contrast(of frame: CGRect) -> Double? {
         guard let pixels = pixels(in: frame) else { return nil }
-        let counts = pixels.reduce(into: [UInt32: Int]()) { $0[$1, default: 0] += 1 }
+        let counts = Self.counts(of: pixels.colors)
         guard let ground = Self.commonest(in: counts) else { return nil }
         let drawn = counts.filter { Self.contrast($0.key, ground) >= Self.groundLike }
         guard let glyph = Self.commonest(in: drawn) else { return 1 }
         guard Self.isOneText(drawn, ground: ground, glyph: glyph) else { return nil }
         return Self.contrast(glyph, ground)
+    }
+
+    /// The narrowest gap in what's drawn, in points, taken for the one
+    /// between a row's icon and its words: the sidebar's rows leave 6.5
+    /// to 10.5 points (2026-12-30), where their letters stand at most a
+    /// point and a half apart.
+    private static let iconGap = 5.0
+
+    /// The contrast of the words framed `frame` past the icon or cover
+    /// before them, as a sidebar row's text holds its icon in its frame:
+    /// ``contrast(of:)`` of the frame from the end of its first gap in
+    /// what's drawn, ``iconGap`` points or wider, after what is drawn
+    /// first. Nil where no such gap is.
+    func contrast(ofWordsAfterIconIn frame: CGRect) -> Double? {
+        guard let words = wordsAfterIcon(in: frame) else { return nil }
+        return contrast(of: words)
+    }
+
+    /// The part of `frame` past its first run of columns ``iconGap``
+    /// points or wider that show only the ground, after one that shows
+    /// more; nil where there is none.
+    private func wordsAfterIcon(in frame: CGRect) -> CGRect? {
+        guard let pixels = pixels(in: frame),
+            let ground = Self.commonest(in: Self.counts(of: pixels.colors))
+        else { return nil }
+        let (colors, width) = (pixels.colors, pixels.width)
+        let height = colors.count / width
+        let showsGround = (0..<width).map { column in
+            (0..<height).allSatisfy { row in
+                Self.contrast(colors[row * width + column], ground) < Self.groundLike
+            }
+        }
+        guard let first = showsGround.firstIndex(of: false) else { return nil }
+        let gap = Int((Self.iconGap * scale).rounded(.up))
+        var run = 0
+        for column in first..<width {
+            if showsGround[column] {
+                run += 1
+            } else if run >= gap {
+                let start = window.minX + Double(pixels.left + column) / scale
+                return CGRect(
+                    x: start, y: frame.minY, width: frame.maxX - start, height: frame.height)
+            } else {
+                run = 0
+            }
+        }
+        return nil
+    }
+
+    /// How many pixels show each color of `colors`.
+    private static func counts(of colors: [UInt32]) -> [UInt32: Int] {
+        colors.reduce(into: [UInt32: Int]()) { $0[$1, default: 0] += 1 }
     }
 
     /// The color most pixels show, by `counts`, the higher of two that
@@ -107,10 +159,18 @@ struct WindowPicture {
         [color >> 16, color >> 8, color].map { Double($0 & 0xFF) }
     }
 
-    /// The colors of the pixels `frame`, on the screen, covers, or nil
-    /// when it runs past the picture. Only those pixels are converted, as
-    /// converting the whole picture took a quarter of a second.
-    private func pixels(in frame: CGRect) -> [UInt32]? {
+    /// The pixels of a frame: their colors, row by row from the top, the
+    /// rows `width` pixels wide, from the picture's column `left`.
+    private struct Pixels {
+        let colors: [UInt32]
+        let left: Int
+        let width: Int
+    }
+
+    /// The pixels `frame`, on the screen, covers, or nil when it runs past
+    /// the picture. Only those pixels are converted, as converting the
+    /// whole picture took a quarter of a second.
+    private func pixels(in frame: CGRect) -> Pixels? {
         let scale = scale
         let left = Int(((frame.minX - window.minX) * scale).rounded(.down))
         let top = Int(((frame.minY - window.minY) * scale).rounded(.down))
@@ -119,9 +179,10 @@ struct WindowPicture {
         guard left >= 0, top >= 0, right <= image.width, bottom <= image.height,
             left < right, top < bottom,
             let pixels = image.cropping(
-                to: CGRect(x: left, y: top, width: right - left, height: bottom - top))
+                to: CGRect(x: left, y: top, width: right - left, height: bottom - top)),
+            let colors = Self.colors(of: pixels)
         else { return nil }
-        return Self.colors(of: pixels)
+        return Pixels(colors: colors, left: left, width: right - left)
     }
 
     /// Each pixel's color in `image`, 0xRRGGBB in sRGB, row by row from
