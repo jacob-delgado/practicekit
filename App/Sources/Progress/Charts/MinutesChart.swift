@@ -43,7 +43,7 @@ struct MinutesChart: View {
                     if day.planned > 0 {
                         // Drawn after the bar, so it shows across it, on a
                         // point of the page's ground either side: on the
-                        // green bar the dash, in the label color, is 1.5:1
+                        // green bar the dash, in the label color, is 1.8:1
                         // dark; on its ground it is 10.8:1 dark and 14.4:1
                         // light, and the ground 7.1:1 and 4.3:1 on the bar.
                         RectangleMark(

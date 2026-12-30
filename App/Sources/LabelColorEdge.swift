@@ -22,10 +22,12 @@ extension GraphicsContext {
     /// mark filled with the accent needs, as the person picks the accent,
     /// and a yellow fill all but vanishes on the window (App/CLAUDE.md,
     /// *Never draw text or a lone mark in the accent color*). Softened,
-    /// so a dot doesn't read as a sticker: over a yellow fill, its darkest
-    /// pixel measures 5.8:1 on the neck's board and 5.3:1 on the window
-    /// light, 11.0:1 and 10.4:1 dark (the yellow previews of the neck and
-    /// the chord boxes), against the 3:1 a mark needs.
+    /// so a dot doesn't read as a sticker: over a yellow fill, drawn whole,
+    /// as on a Retina screen, it is #685300, 6.8:1 on the neck's board and
+    /// 7.4:1 on the window light, and 14.3:1 on the window dark; as drawn
+    /// at 1x, in the yellow previews of the neck and the chord boxes, its
+    /// darkest pixel measured 5.8:1 and 5.3:1 light, 11.0:1 and 10.4:1
+    /// dark, against the 3:1 a mark needs.
     func edgeInLabelColor(_ shape: Path) {
         var inside = self
         inside.clip(to: shape)

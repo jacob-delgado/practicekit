@@ -243,9 +243,9 @@ private struct PlayheadLine: View {
             let position = WaveformView.x(seconds, in: shown, width: geometry.size.width)
             // On a point of the window's ground either side, so it stands
             // off the bars it crosses as well as the window: on a bar the
-            // line was 2.1:1 dark and 3.8:1 light; on its ground it is
-            // 12.3:1 dark and 14.9:1 light, the ground 5.9:1 and 4.0:1
-            // off the bars (the "Whole song" preview's renders).
+            // line was 2.5:1 dark and 4.7:1 light; on its ground it is
+            // 12.2:1 dark and 14.9:1 light, the ground 5.9:1 and 4.0:1
+            // off the bars.
             Color.primary
                 .frame(width: 2)
                 .padding(.horizontal, 1)

@@ -293,8 +293,8 @@ private struct WayButton: View {
             // The chosen card is edged in the label color over the faint
             // accent, as a chosen lesson is, so it holds whatever accent
             // the person chose: the accent alone is 1.5:1 in yellow. The
-            // edge measures 17.4:1 on the page in yellow, 17.7:1 in
-            // graphite and 13.8:1 dark (this file's choosing previews).
+            // edge, the label color over the fill, is 15.3:1 on the page
+            // in yellow, 15.6:1 in graphite and 12.9:1 dark.
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
