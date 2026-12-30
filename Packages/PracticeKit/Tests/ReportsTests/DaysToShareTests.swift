@@ -55,12 +55,12 @@ struct DaysToShareTests {
     }
 
     @Test func daysWithNoSessionHaveNothingToShare() throws {
-        // Arrange: a session 20 days ago, outside this week
+        // Arrange: a session 20 days ago, outside the last 7 days
         let (journal, sam) = try Self.journal(sessions: [(20, "Long ago.")])
 
         // Act
         let days = try DaysToShare.read(
-            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar)
+            .last7Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar)
 
         // Assert
         #expect(!days.hasSessions)
@@ -113,7 +113,7 @@ struct DaysToShareTests {
 
         // Act
         let read = DaysRead.read(
-            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+            .last7Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar
         ) { _ in
             throw NotRead()
         }
@@ -132,18 +132,18 @@ struct DaysToShareTests {
         var counted: [DateInterval] = []
         var days = DaysRead.reading
 
-        // Act: this week read
+        // Act: the last 7 days read
         days = DaysRead.read(
-            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+            .last7Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar
         ) {
             counted.append($0)
             return 1
         }
 
-        // Assert: this week's notes and takes
-        let week = try #require(Self.read(days))
-        #expect(week.days.notes.map(\.text) == ["Today."])
-        #expect(week.takeCount == 1)
+        // Assert: the 7 days' notes and takes
+        let seven = try #require(Self.read(days))
+        #expect(seven.days.notes.map(\.text) == ["Today."])
+        #expect(seven.takeCount == 1)
 
         // Act: the last 30 days chosen
         days = DaysRead.read(
@@ -153,14 +153,14 @@ struct DaysToShareTests {
             return 2
         }
 
-        // Assert: the month's in place of the week's, each read counting
-        // its own days
-        let month = try #require(Self.read(days))
-        #expect(month.days.notes.map(\.text) == ["Long ago.", "Today."])
-        #expect(month.takeCount == 2)
+        // Assert: the 30 days' in place of the 7's, each read counting its
+        // own days
+        let thirty = try #require(Self.read(days))
+        #expect(thirty.days.notes.map(\.text) == ["Long ago.", "Today."])
+        #expect(thirty.takeCount == 2)
         #expect(
             counted
-                == [ReportDays.thisWeek, .last30Days].map {
+                == [ReportDays.last7Days, .last30Days].map {
                     $0.interval(at: Self.now, calendar: Self.calendar)
                 })
     }
@@ -187,7 +187,7 @@ struct DaysToShareTests {
 
         // Act
         let read = DaysRead.read(
-            .thisWeek, for: sam, from: UnreadableJournal(), at: Self.now,
+            .last7Days, for: sam, from: UnreadableJournal(), at: Self.now,
             calendar: Self.calendar
         ) { _ in
             counted += 1
@@ -210,12 +210,12 @@ struct DaysToShareTests {
     func readDaysAreSharedWhenTheReportWouldHoldASessionOrATake(
         practiced: Bool, takes: Int, includingRecordings: Bool, nothing: DaysRead.NothingToSend?
     ) throws {
-        // Arrange: this week, with a session today or none
+        // Arrange: the last 7 days, with a session today or none
         let (journal, sam) = try Self.journal(sessions: practiced ? [(0, "")] : [])
 
         // Act
         let read = DaysRead.read(
-            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+            .last7Days, for: sam, from: journal, at: Self.now, calendar: Self.calendar
         ) { _ in takes }
 
         // Assert

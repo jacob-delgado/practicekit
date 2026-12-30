@@ -101,7 +101,7 @@ struct PeopleSettingsView: View {
     /// Trash; and, unless they recorded none, how to keep them all first,
     /// step by step: from closing Settings, where Share Practice Report is
     /// dimmed, to a span from before they started, as the report sheet
-    /// opens on This Week, which would keep only that week's.
+    /// opens on the last 7 days, which would keep only theirs.
     static func consequence(_ asked: Removing) -> String {
         let name = asked.person.name
         let kept = "practice history, goals, setup of each song, settings, rigs"

@@ -11,9 +11,9 @@ import SwiftUI
 /// private, then a .practicekit file to send by AirDrop, Messages or Mail.
 struct ShareReportSheet: View {
     enum Range: String, CaseIterable, Identifiable {
-        case week = "This Week"
+        case last7Days = "Last 7 Days"
         case sinceLesson = "Since the Last Lesson"
-        case month = "30 Days"
+        case last30Days = "Last 30 Days"
         case chosen = "Days I Choose"
         var id: Self { self }
     }
@@ -33,7 +33,7 @@ struct ShareReportSheet: View {
     var findTakes: @MainActor ([Song], Person, DateInterval, Journal) throws -> [ReportDraft.Take] =
         ReportDraft.takes(of:recordedBy:in:from:)
     @Environment(\.dismiss) private var dismiss
-    @State private var range = Range.week
+    @State private var range = Range.last7Days
     /// The first and last days of a range the person chooses.
     @State private var from = Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now
     @State private var to = Date.now
@@ -131,6 +131,7 @@ struct ShareReportSheet: View {
                 .fixedSize()
                 .padding(.leading, 20)
             }
+            if let span { Text(span).fixedSize(horizontal: false, vertical: true) }
             // Before notes and takes: it says why the first days are bare.
             if case .read(let read, _) = days, let began = read.historyStartSaid {
                 Text(began).fixedSize(horizontal: false, vertical: true)
@@ -204,12 +205,21 @@ struct ShareReportSheet: View {
         return reportDays(lastLesson: lastLesson).interval(at: now)
     }
 
+    /// The days chosen, said in dates under the choices ("Dec 21 to
+    /// today, 7 days"), as the last 7 days start on another weekday each
+    /// day; for Since the Last Lesson, once its lesson is read.
+    private var span: String? {
+        guard range == .sinceLesson else { return reportDays(lastLesson: nil).span(at: .now) }
+        guard case .read(let read, _) = days else { return nil }
+        return reportDays(lastLesson: read.lastLesson).span(at: .now)
+    }
+
     /// The days chosen, from `lastLesson` for Since the Last Lesson.
     private func reportDays(lastLesson: Date?) -> ReportDays {
         switch range {
-        case .week: .thisWeek
+        case .last7Days: .last7Days
         case .sinceLesson: .sinceLesson(lastLesson)
-        case .month: .last30Days
+        case .last30Days: .last30Days
         case .chosen: .chosen(first: from, last: to)
         }
     }
@@ -451,6 +461,27 @@ private struct NotesToShare: View {
         }
     }
 
+    #Preview("Since the last lesson, four days ago") {
+        let library = previewWithNote()
+        if let person = library.person {
+            markLesson(daysAgo: 3, for: person, in: library.journal)
+        }
+        return Group {
+            let journal = library.journal
+            if let person = library.person {
+                ShareReportSheet(
+                    journal: journal, person: person,
+                    sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
+                    practiceHistory: PracticeHistoryUpdate(journal: journal),
+                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:from:)
+                )
+                .previewing(days: .sinceLesson)
+            } else {
+                LibraryProblemBanner(problems: library.problems)
+            }
+        }
+    }
+
     #Preview("Preparing the report to share, its choices dimmed") {
         let library = previewWithNote()
         return Group {
@@ -512,6 +543,17 @@ private func previewWithNote() -> PreviewLibrary {
         .song, minutes: 15, on: PreviewLibrary.typicalSong, at: .now.addingTimeInterval(-3_600),
         feeling: .tooEasy, note: "The chorus finally stopped rushing.")
     return library
+}
+
+/// Marks the day `daysAgo` days before today a lesson day for `person`.
+@MainActor
+private func markLesson(daysAgo: Int, for person: Person, in journal: Journal) {
+    let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
+    do {
+        try journal.setLessonDay(true, on: day, for: person)
+    } catch {
+        // Not marked: the preview shows the sheet with no lesson instead.
+    }
 }
 
 /// Two takes of the first playable song from the last half hour, in

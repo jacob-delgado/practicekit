@@ -35,13 +35,24 @@ struct ReportDaysTests {
         #expect(Self.dates(in: interval) == 30)
     }
 
-    @Test func thisWeekStartsOnItsFirstDay() {
-        // Act
-        let interval = ReportDays.thisWeek.interval(at: Self.now, calendar: Self.calendar)
+    /// The last 7 days are counted back as the last 30 are, never from
+    /// the first day of a week, which each Mac sets as it's told: the
+    /// same days whoever chose them, and whoever reads them.
+    @Test(arguments: [1, 2, 7])
+    func lastSevenDaysAreSevenDatesEndingNowWhateverDayAWeekStarts(firstWeekday: Int) {
+        // Arrange
+        var calendar = Self.calendar
+        calendar.firstWeekday = firstWeekday
 
-        // Assert: Sunday to Friday
-        #expect(Self.calendar.component(.weekday, from: interval.start) == 1)
-        #expect(Self.dates(in: interval) == 6)
+        // Act
+        let interval = ReportDays.last7Days.interval(at: Self.now, calendar: calendar)
+
+        // Assert: Saturday Dec 5 to Friday Dec 11
+        #expect(
+            interval.start
+                == calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Self.now)))
+        #expect(interval.end == Self.now)
+        #expect(Self.dates(in: interval) == 7)
     }
 
     @Test func sinceTheLastLessonStartsOnItsDay() {
@@ -104,5 +115,35 @@ struct ReportDaysTests {
         #expect(days.start == Self.calendar.startOfDay(for: monday))
         #expect(days.end == Self.calendar.startOfDay(for: thursday))
         #expect(Self.dates(in: days) == 3)
+    }
+
+    /// A day `daysAgo` before today, at noon.
+    private static func day(_ daysAgo: Int) -> Date {
+        calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
+    }
+
+    /// Each choice's days as the line under the choices names them, in
+    /// dates, today said as today: a span counted from today starts on a
+    /// different weekday each day, and Since the Last Lesson on a day the
+    /// person may not recall.
+    @Test(arguments: [
+        (ReportDays.last7Days, "Dec 5 to today, 7 days"),
+        (.last30Days, "Nov 12 to today, 30 days"),
+        (.sinceLesson(Self.day(3)), "Dec 8, your last lesson, to today, 4 days"),
+        (.sinceLesson(Self.now), "Today, your last lesson, 1 day"),
+        (.sinceLesson(nil), "No lesson marked yet, so Dec 5 to today, 7 days"),
+        (.chosen(first: Self.day(4), last: Self.day(2)), "Dec 7 to Dec 9, 3 days"),
+        (.chosen(first: Self.day(1), last: Self.now + 7 * 86_400), "Dec 10 to today, 2 days"),
+        (.chosen(first: Self.day(4), last: Self.day(4)), "Dec 7, 1 day"),
+        (.chosen(first: Self.now, last: Self.now), "Today, 1 day"),
+        (.chosen(first: Self.day(348), last: Self.day(343)), "Dec 28, 2025 to Jan 2, 6 days"),
+    ])
+    func eachChoiceSaysItsDays(days: ReportDays, said: String) {
+        // Act
+        let span = days.span(
+            at: Self.now, calendar: Self.calendar, locale: Locale(identifier: "en_US"))
+
+        // Assert
+        #expect(span == said)
     }
 }

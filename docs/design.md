@@ -950,8 +950,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   click Save Report."; "recorded takes", uncounted, when the practice
   history can't count them; the steps left out when they recorded none; they
   start by closing Settings, where Share Practice Report is dimmed,
-  and set the report's span, as the sheet opens on This Week, which
-  would keep only that week's), and deletes their takes of
+  and set the report's span, as the sheet opens on Last 7 Days, which
+  would keep only those days'), and deletes their takes of
   every song outright, never to the Trash, once any still being saved
   are (ten seconds at most). The journal keeps the people removed, and
   when, on record for good, and each time the library opens deletes
@@ -5139,10 +5139,17 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
 
 A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 
-- **Share:** days (this week, from its first day; since the last lesson,
-  from its day, or with none the last 7 days; 30 days; custom, whole
-  days), each as many dates as it names, today among them, from the
-  start of the first (30 days on Dec 11 is Nov 12 to Dec 11); include
+- **Share:** days (the last 7 days, opened on; since the last lesson,
+  from its day, or with none the last 7 days; the last 30 days; custom,
+  whole days), each as many dates as it names, today among them, from
+  the start of the first (the last 30 days on Dec 11 are Nov 12 to Dec
+  11), counted back from today, never from the first day of a week,
+  which the Mac's Language & Region settings choose, so the choice
+  means the same days to the person and to whoever reads the report. A
+  line under the choices names the days chosen: "Dec 5 to today, 7
+  days"; "Dec 8, your last lesson, to today, 4 days", or "No lesson
+  marked yet, so Dec 5 to today, 7 days"; "Dec 7 to Dec 9, 3 days",
+  the year added to a day in another; include
   journal and metrics, notes (any day can be left out, each listed with
   the start of what it says, not by date alone), recordings of the
   person playing, in a group of their own (*Recordings to share*), as
