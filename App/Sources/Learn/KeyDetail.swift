@@ -85,7 +85,7 @@ struct KeyDetail: View {
                         model.play(chords: loop)
                     }
                     .help(
-                        "\(loop.map(\.name).joined(separator: ", ")), \(loop.map(\.numeral).joined(separator: ", ")): the loop of four chords so many songs ride"
+                        "\(Self.list(loop.map(\.name))) (\(loop.map(\.numeral).joined(separator: ", "))): the loop of four chords so many songs ride"
                     )
                     .accessibilityLabel(
                         "Hear the four-chord loop: "
@@ -178,6 +178,12 @@ struct KeyDetail: View {
     /// I ("C", "F", "G", "C"), or a minor's i, iv, V7, i ("Em", "Am", "B7",
     /// "Em"), its V borrowed from the major on its home.
     private var cadence: [ModeChord] { model.cadence }
+
+    /// `names` as a sentence lists them: "G, D, Em and C".
+    private static func list(_ names: [String]) -> String {
+        guard let last = names.last, names.count > 1 else { return names.joined() }
+        return names.dropLast().joined(separator: ", ") + " and " + last
+    }
 }
 
 /// The chosen key `key` on `ring` beside the circle, `width` wide (the

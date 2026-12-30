@@ -4455,7 +4455,7 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   "Up and down over a steady C", says what a drone is, as the Modes
   view's checkbox, "A steady C (a drone)", does), *Hear C,
   F, G, C* (named by its chords, "I, IV, V, I" in its help), *Hear the
-  Four-Chord Loop* (I, V, vi and IV, "C, G, Am, F, I, V, vi, IV: the
+  Four-Chord Loop* (I, V, vi and IV, "C, G, Am and F (I, V, vi, IV): the
   loop of four chords so many songs ride" in its help, named for what
   it is, as two buttons of chords read as one thing twice; a minor
   key's from its home, i, ♭VI, ♭III and ♭VII; a mode has none), *Show
