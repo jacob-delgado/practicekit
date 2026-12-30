@@ -108,6 +108,22 @@ struct BeatTrackerTests {
         #expect(found.count >= 8)
     }
 
+    /// A song with no drums, voice and a strummed guitar, has only what
+    /// leaked of the strums in its drums, 60 dB down: the beats found in
+    /// it are the strums' tempo, or none, never another, as that tempo
+    /// becomes the song's.
+    @Test func aDrumPartOfOnlyQuietStrumsGivesTheirTempoOrNone() {
+        // Arrange: strums at 100 BPM, 60 dB down
+        let times = (0..<40).map { 0.3 + Double($0) * 0.6 }
+        let audio = Self.clicks(at: times, seconds: 24.5) { _ in 0.001 }
+
+        // Act
+        let tempo = BeatTracker.track(audio)?.tempoBPM
+
+        // Assert
+        #expect(tempo.map { abs($0 - 100) <= 1 } ?? true, "found \(tempo ?? 0)")
+    }
+
     @Test func silenceHasNoBeats() {
         // Act & Assert
         let silence = AudioSamples(
