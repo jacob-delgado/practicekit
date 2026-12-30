@@ -203,6 +203,27 @@ struct ChosenArtworkTests {
         #expect(try Self.covers(of: song).isEmpty)
     }
 
+    /// A cover found online is kept only for a song that has none by
+    /// the time it arrives: one chosen meanwhile stays.
+    @Test(arguments: [true, false])
+    func aCoverFoundOnlineIsKeptOnlyWhereThereIsNone(hasOne: Bool) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let chosen = try CoverFixture.picture(as: .png)
+        if hasOne { try chosen.write(to: song.folder.appending(path: "cover.png")) }
+        let found = try CoverFixture.picture(as: .jpeg)
+
+        // Act
+        let kept = try await ChosenArtwork(library: workspace.library)
+            .keepFound(found, of: song.id)
+
+        // Assert
+        #expect(kept == !hasOne)
+        #expect(try Self.covers(of: song) == [hasOne ? "cover.png" : "cover.jpg"])
+    }
+
     @Test func aSongGoneIsSaidGoneAndNeverMadeAgain() async throws {
         // Arrange: the song's folder deleted as its cover was chosen
         let workspace = try Workspace()

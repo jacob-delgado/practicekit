@@ -1,4 +1,5 @@
 import Library
+import Pipeline
 import SwiftUI
 
 /// While the person practicing allows it, looks up the library's missing
@@ -13,7 +14,13 @@ struct FindsCoverArt: ViewModifier {
             // Never online under UI test.
             guard allowed, ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_LIBRARY"] == nil
             else { return }
-            await library.findMissingCoverArt(using: CoverArtFinder(lookup: .practiceKit))
+            // In the song's turn, as a cover chosen is written, so one
+            // chosen while the lookup asks is never replaced.
+            let chosen = ChosenArtwork(library: library.location)
+            await library.findMissingCoverArt(
+                using: CoverArtFinder(lookup: .practiceKit) { cover, song in
+                    try await chosen.keepFound(cover, of: song.id)
+                })
         }
     }
 

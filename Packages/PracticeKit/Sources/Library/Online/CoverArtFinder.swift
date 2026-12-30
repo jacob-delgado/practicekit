@@ -4,20 +4,32 @@ import PracticeVocabulary
 /// Fills in the library's missing cover art, one song at a time, pausing
 /// between asks so Apple isn't asked too often (about 20 a minute).
 public struct CoverArtFinder: Sendable {
+    /// Keeps `cover`, found for `song`, unless the song has one now, as
+    /// one a person chose while it was looked up: whether it kept it.
+    public typealias Keep = @Sendable (_ cover: Data, _ song: Song) async throws -> Bool
+
     private let lookup: CoverArtLookup
     private let pause: Duration
+    private let keep: Keep
 
-    /// A finder using `lookup`, waiting `pause` before each ask.
-    public init(lookup: CoverArtLookup, pause: Duration = .seconds(3)) {
+    /// A finder using `lookup`, waiting `pause` before each ask, keeping
+    /// what it finds by `keep`: the app's writes it in the song's turn,
+    /// as a cover chosen is written, so it never lands over one.
+    public init(
+        lookup: CoverArtLookup, pause: Duration = .seconds(3),
+        keep: @escaping Keep = { cover, song in try CoverArt.saveUnlessOne(cover, in: song.folder) }
+    ) {
         self.lookup = lookup
         self.pause = pause
+        self.keep = keep
     }
 
     /// Looks up each song with no artwork whose title and artist are known
-    /// and that is due (see ``CoverArt/shouldLookUp(in:at:)``), saving what
-    /// is found, made again from its picture (``CoverArt/cover(from:)``),
-    /// and calling `found` after each. Stops when Apple is busy or the
-    /// task is cancelled. Returns how many songs were given artwork.
+    /// and that is due (see ``CoverArt/shouldLookUp(in:at:)``), keeping
+    /// what is found, made again from its picture (``CoverArt/cover(from:)``),
+    /// unless the song has a cover by then, and calling `found` after
+    /// each kept. Stops when Apple is busy or the task is cancelled.
+    /// Returns how many songs were given artwork.
     @discardableResult
     public func findMissing(
         in songs: [Song], notFoundAt: [SongID: Date], at date: Date,
@@ -36,7 +48,7 @@ public struct CoverArtFinder: Sendable {
                 if let data = try await lookup.artwork(for: asked) {
                     // Its picture alone: a file from the network carries
                     // what its server left in it, for every mix to carry.
-                    try CoverArt.save(try CoverArt.cover(from: data), in: song.folder)
+                    guard try await keep(try CoverArt.cover(from: data), song) else { continue }
                     given += 1
                     await found(song)
                 } else {
