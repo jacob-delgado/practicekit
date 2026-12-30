@@ -98,7 +98,9 @@ struct ExportCoverLeftOutTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let file = try workspace.writeSong(named: "Harbor Road.wav")
+        // A second, as short as a whole second goes: a mix with no cover
+        // is the same however long, and each moment is rendered per mix.
+        let file = try workspace.writeSong(named: "Harbor Road.wav", seconds: 1)
         _ = try await SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         ).importSong(from: file)
