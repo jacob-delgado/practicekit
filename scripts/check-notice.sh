@@ -9,14 +9,16 @@
 # git would commit it, and fails unless the NOTICE lists, as a component:
 # - every package a Package.resolved of the app's packages (Packages/*)
 #   pins, its Source line the pin's address and its version the pin's;
-#   and a package whose Package.swift names a remote package has a
-#   Package.resolved pinning it, by its address: no registry package
-#   (.package(id:)), which has none;
+#   and a package whose Package.swift names a remote package, line breaks
+#   anywhere, has a Package.resolved pinning it, by its address: no
+#   registry package (.package(id:)), which has none;
 # - every binary target those manifests declare, as SwiftPM evaluates
 #   them: one downloaded, from under a component's Source, by an address
 #   that can't climb out of it; one in the repository, named by its path;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
+#   and nothing directly in a ThirdParty/ but its README.md, a .gitignore
+#   and license texts;
 # - every model the app downloads (a ModelAsset's source, its address
 #   string literals joined by +), its Source line the model's repository
 #   and its lines naming the revision its address pins, which it must;
@@ -50,6 +52,9 @@ root="${NOTICE_ROOT:-$(cd "${here}/.." && pwd)}"
 readonly root notice="${root}/NOTICE"
 readonly allowed='^(MIT|BSD-2-Clause|BSD-3-Clause|Zlib|Apache-2[.]0)$'
 readonly lgpl='^LGPL-(2[.]0|2[.]1|3[.]0)-(only|or-later)$'
+# What may sit directly in a ThirdParty/: its README, a .gitignore and
+# license texts.
+readonly third_party_files='^(README[.]md|[.]gitignore|(LICEN[CS]E|COPYING)([.-][A-Za-z0-9.-]+)?|L?GPL-[0-9.]+[.]txt)$'
 # A path segment of one or two dots, which a URL resolves by climbing.
 readonly dot_segment='/[.][.]?(/|[?#]|$)'
 
@@ -150,7 +155,7 @@ check_pins() {
     if tr '\n' ' ' <"${root}/${manifest}" | grep -q -E '[.]package[(][[:space:]]*id:'; then
       refuse "${manifest} depends on a package from a registry (.package(id:)), which has no address for a NOTICE Source to name: depend on it by its URL"
     fi
-    if grep -q -E '[.]package[(][[:space:]]*url:' "${root}/${manifest}" \
+    if tr '\n' ' ' <"${root}/${manifest}" | grep -q -E '[.]package[(][^)]*url:' \
       && [[ ! -f "${root}/${manifest%Package.swift}Package.resolved" ]]; then
       refuse "${manifest} depends on a remote package, but no Package.resolved beside it pins one"
     fi
@@ -213,10 +218,18 @@ check_binary_address() {
   fi
 }
 
-# check_vendored refuses a folder of vendored code no component names.
+# check_vendored refuses a folder of vendored code no component names,
+# and a file directly in a ThirdParty/ but its README.md, a .gitignore and
+# license texts: code there would be in no folder for a component to name.
 check_vendored() {
-  local folders folder
+  local folders folder loose file
   folders="$(vendored_folders "${root}")"
+  loose="$(repository_files "${root}" 'Packages/*/ThirdParty/*' \
+    | awk -F/ -v allowed="${third_party_files}" 'NF == 4 && $4 !~ allowed')"
+  while IFS= read -r file; do
+    [[ -n "${file}" ]] || continue
+    refuse "${file} is directly in ThirdParty/, where only README.md and license texts go: vendor code in a folder of its own, which a NOTICE component names"
+  done <<<"${loose}"
   while IFS= read -r folder; do
     [[ -n "${folder}" ]] || continue
     checked=$((checked + 1))
