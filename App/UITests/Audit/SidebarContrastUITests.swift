@@ -194,6 +194,21 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertGreaterThan(widths.whole, widths.firstWord * 5, "the whole label's")
     }
 
+    /// The words of a text whose label is empty are its value's, as
+    /// macOS gives a text's words as either: Today's row in the sidebar
+    /// gives "Today" as its value.
+    func testATextsWordsAreItsValueWhereItsLabelIsEmpty() {
+        // Arrange
+        let (label, value) = ("", "A short start")
+
+        // Act
+        let widths = LabelWidths(label: label, value: value)
+
+        // Assert
+        XCTAssertEqual(widths.firstWord, 8.7, accuracy: 1.5, "the width of A, from the value")
+        XCTAssertGreaterThan(widths.whole, widths.firstWord * 5, "the whole value's")
+    }
+
     /// Two points of blue, 3.5:1 on the sidebar, at columns 10 to 13,
     /// then white strokes every other column from 18 to 28.
     private var shortStartThenWords: [Int: UInt32] {
