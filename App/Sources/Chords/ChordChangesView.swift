@@ -267,10 +267,12 @@ private struct WayButton: View {
                     Text(way.title).font(.headline).lineLimit(2, reservesSpace: true)
                     Spacer(minLength: 0)
                     // A shape, not only the border's color, marks the
-                    // chosen way; VoiceOver hears it as selected.
+                    // chosen way, in the label color, which holds whatever
+                    // accent the person chose; VoiceOver hears it as
+                    // selected.
                     if isChosen {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(.primary)
                             .accessibilityHidden(true)
                     }
                 }
