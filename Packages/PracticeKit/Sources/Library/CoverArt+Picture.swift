@@ -141,10 +141,30 @@ extension CoverArt {
                 encoded, format.identifier as CFString, 1, nil)
         else { throw Unreadable() }
         CGImageDestinationAddImage(
-            destination, image,
+            destination, try inSRGB(image, partlyClear: partlyClear),
             [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw Unreadable() }
         return encoded as Data
+    }
+}
+
+extension CoverArt {
+    /// `image` drawn again in sRGB: its colors as they show, in the
+    /// profile every player knows. A picture is saved with its color
+    /// profile, whose own tags (a description, private ones) can carry
+    /// text as a comment does, and sRGB's carry only sRGB's.
+    fileprivate static func inSRGB(
+        _ image: CGImage, partlyClear: Bool
+    ) throws(Unreadable) -> CGImage {
+        let alpha: CGImageAlphaInfo = partlyClear ? .premultipliedLast : .noneSkipLast
+        guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: sRGB, bitmapInfo: alpha.rawValue)
+        else { throw Unreadable() }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard let drawn = context.makeImage() else { throw Unreadable() }
+        return drawn
     }
 }
 
