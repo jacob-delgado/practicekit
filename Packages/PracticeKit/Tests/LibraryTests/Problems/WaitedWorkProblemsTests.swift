@@ -15,12 +15,21 @@ struct WaitedWorkProblemsTests {
     /// Holds work begun away from the test until the test opens it.
     @MainActor
     private final class Gate {
-        private(set) var isWaiting = false
+        private var isWaiting = false
         private var continuation: CheckedContinuation<Void, Never>?
+        private var seen: CheckedContinuation<Void, Never>?
 
         func wait() async {
             isWaiting = true
+            seen?.resume()
+            seen = nil
             await withCheckedContinuation { continuation = $0 }
+        }
+
+        /// Returns once work waits at the gate.
+        func untilWaited() async {
+            guard !isWaiting else { return }
+            await withCheckedContinuation { seen = $0 }
         }
 
         func open() {
@@ -85,7 +94,7 @@ struct WaitedWorkProblemsTests {
                 throw JournalClosed()
             }
         }
-        while !gate.isWaiting { await Task.yield() }
+        await gate.untilWaited()
 
         // Act: the journal closes and the next opens, then the work fails
         problems.journalClosed()
