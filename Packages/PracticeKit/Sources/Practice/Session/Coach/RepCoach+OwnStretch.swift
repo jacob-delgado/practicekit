@@ -102,6 +102,22 @@ extension SongSections {
         return ways.isEmpty ? nil : ways.joined(separator: ", then ")
     }
 
+    /// The sections with each suggestion reaching `late` seconds past
+    /// each edge, as a found edge is heard up to that late
+    /// (``snapSuggestions(to:songSeconds:edgesLateBy:)``): where a part
+    /// lies among them where no bars show them, so a part saved on a bar
+    /// start just before a suggestion's found edge lies inside it.
+    public func suggestionsReaching(edgesLateBy late: Double) -> SongSections {
+        SongSections(
+            all.map { section in
+                guard !section.isConfirmed else { return section }
+                var reaching = section
+                reaching.start = max(section.start - late, 0)
+                reaching.end = section.end + late
+                return reaching
+            })
+    }
+
     /// Where the section `id` lies among the song's form, leaving out the
     /// spans saved over several (``isSpan(_:)``): nil for a section of the
     /// form, and for one not among them.
