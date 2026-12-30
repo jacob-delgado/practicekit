@@ -441,13 +441,13 @@ extension LeavingQuestion {
         let songs = Self.songs(of: takesInTheTrashLost)
         let leaves =
             one
-            ? "the take recorded along with \(songs) leaves PracticeKit for good: its recording "
-                + "stays in the song's folder, in the Trash"
-            : "the takes recorded along with \(songs) leave PracticeKit for good: their "
+            ? "the take recorded along with \(songs) won't show in PracticeKit again: its "
+                + "recording stays in the song's folder, in the Trash"
+            : "the takes recorded along with \(songs) won't show in PracticeKit again: their "
                 + "recordings stay in their songs' folders, in the Trash"
         let lost =
-            "\(leaving.ifNow), \(leaves), but can't be listed again. Put \(songs) back from the "
-            + "sidebar's Trash first, and \(one ? "it's" : "they're") listed."
+            "\(leaving.ifNow), \(leaves). Put \(songs) back from the sidebar's Trash first, and "
+            + "\(one ? "it shows with the song's" : "they show with the songs'") takes."
         return Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)")
     }
 
