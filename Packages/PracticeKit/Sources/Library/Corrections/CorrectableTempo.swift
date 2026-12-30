@@ -1,10 +1,11 @@
 /// A song's tempo as Song Tempo changes it: its full speed now, and the
-/// tempo found on import, which every correction is worked out from.
+/// tempo found, on import or from its beats, which every correction is
+/// worked out from.
 public struct CorrectableTempo: Equatable, Sendable {
     /// The full speed, in whole BPM; nil when no tempo was found.
     public let fullSpeed: Int?
-    /// The tempo found on import, in whole BPM: the full speed when it
-    /// isn't known.
+    /// The tempo found, on import or from its beats, in whole BPM: the
+    /// full speed when it isn't known.
     public let found: Int?
 
     /// A song at `fullSpeed`, found at `found`, or at `fullSpeed` when the
