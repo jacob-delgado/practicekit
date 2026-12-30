@@ -300,11 +300,14 @@ struct PlayerView: View {
         // it, so the animation is the stack's, at once under Reduce
         // Motion. It follows the rows alone, so a change that keeps them, a
         // rename or Looks Right, animates nothing else changed with it.
-        .animation(reduceMotion ? nil : .default, value: sectionRows)
+        .animation(reduceMotion ? nil : .default, value: rowsBeneathTheForm)
     }
 
-    /// How many rows the section strip has: none without sections.
-    private var sectionRows: Int { model.sections.rows().count }
+    /// How many rows the section strip has beneath the form's: none
+    /// without sections too, so the strip's first row, found as a song
+    /// first opens with its beats, key and chords, animates nothing that
+    /// arrives with it.
+    private var rowsBeneathTheForm: Int { max(model.sections.rows().count - 1, 0) }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
