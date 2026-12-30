@@ -324,6 +324,47 @@ struct SongSectionsTests {
         // Assert
         #expect(try journal.sections(of: harborRoad).all == [found[0], hardBar])
     }
+
+    /// Found after the person saved a pickup into the chorus, and the
+    /// chorus's last bars into the next verse's first beat: each found is
+    /// kept as found, the spots beneath them.
+    @Test func aSectionFoundAroundAPickupOrALandingSpotIsKeptAsFound() throws {
+        // Arrange
+        let (journal, _) = try Self.journal()
+        let pickup = SongSection(name: "Into Chorus", start: 44.4, end: 50.2)
+        let landing = SongSection(name: "Out", start: 71, end: 76)
+        try journal.setSections(SongSections([pickup, landing]), of: harborRoad)
+        let found = [
+            SongSection(name: "Verse", start: 15, end: 45, isConfirmed: false),
+            SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false),
+            SongSection(name: "Verse", start: 75, end: 105, isConfirmed: false),
+        ]
+
+        // Act
+        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+
+        // Assert
+        let kept = try journal.sections(of: harborRoad).all.filter { !$0.isConfirmed }
+        #expect(kept == found)
+    }
+
+    /// Found after the person saved the middle two bars of a four-bar
+    /// pre-chorus: the pre-chorus is found, the spot beneath it, not
+    /// taken for it.
+    @Test func aSectionFoundAroundAShortSpotIsKeptAsFound() throws {
+        // Arrange
+        let (journal, _) = try Self.journal()
+        try journal.setSections(
+            SongSections([SongSection(name: "Push", start: 62.6, end: 67.8)]), of: harborRoad)
+        let found = [SongSection(name: "Pre-chorus", start: 60, end: 70.4, isConfirmed: false)]
+
+        // Act
+        try journal.keepFoundSections(found, of: harborRoad, leeway: 2.6)
+
+        // Assert
+        let kept = try journal.sections(of: harborRoad).all.filter { !$0.isConfirmed }
+        #expect(kept == found)
+    }
 }
 
 extension SongSectionsTests {

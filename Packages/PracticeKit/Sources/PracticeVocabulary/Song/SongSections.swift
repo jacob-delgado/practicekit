@@ -32,25 +32,24 @@ public struct SongSection: Equatable, Sendable, Identifiable {
     /// The section as a range of seconds.
     public var range: ClosedRange<Double> { start...end }
 
-    /// The share of the shorter of two sections they overlap by, at
-    /// least, to be the same part of the song (``isSamePart(as:leeway:)``).
+    /// The share of the longer of two sections they overlap by, at least,
+    /// to be the same part of the song (``isSamePart(as:leeway:)``).
     public static let samePartOverlap = 0.8
 
     /// Whether `other` is the same part of the song as this one, marked
     /// apart (found in the sound, or marked again by hand): each edge
     /// within `leeway` seconds of its own, a bar as the player looks,
-    /// and the two overlapping by at least 80% of the shorter
+    /// and the two overlapping by at least 80% of the longer
     /// (``samePartOverlap``). So a chorus found a beat inside one kept
-    /// is that chorus, and a riff inside a verse isn't the verse.
+    /// is that chorus, and neither a riff inside a verse nor two bars
+    /// in the middle of a four-bar pre-chorus is the part around it.
     public func isSamePart(as other: SongSection, leeway: Double) -> Bool {
-        // A hundredth of a second for the seconds' rounding.
-        let tolerance = 0.01
+        let tolerance = SongSections.tolerance
         guard abs(start - other.start) <= leeway + tolerance,
             abs(end - other.end) <= leeway + tolerance
         else { return false }
-        let overlap = min(end, other.end) - max(start, other.start)
-        let shorter = min(end - start, other.end - other.start)
-        return overlap + tolerance >= Self.samePartOverlap * shorter
+        let longer = max(durationSeconds, other.durationSeconds)
+        return shared(with: other) + tolerance >= Self.samePartOverlap * longer
     }
 
     /// How far its edges are from `other`'s, together: the closer of two
@@ -142,11 +141,11 @@ public struct SongSection: Equatable, Sendable, Identifiable {
     /// This section, a suggestion, with an edge moved to meet `saved`, the
     /// person's section beside it, when `saved` reaches into it across that
     /// edge by no more than `leeway` seconds, a bar of the song, and on
-    /// past the edge by more: kept so, as the person's edge is on the beat
-    /// and a guess on a whole second. As it is otherwise: a part inside
+    /// past the edge by more: kept so, as the person listened for where
+    /// their section starts and ends. As it is otherwise: a part inside
     /// it, however short, or across its edge by under a bar each side, as
     /// a transition spot is, lies beneath it and moves nothing.
-    public func meeting(_ saved: SongSection, leeway: Double) -> SongSection {
+    fileprivate func meeting(_ saved: SongSection, leeway: Double) -> SongSection {
         let within = leeway + SongSections.tolerance
         var met = self
         if saved.start > start, saved.start < end, end - saved.start <= within,
@@ -391,6 +390,14 @@ public struct SongSections: Equatable, Sendable {
         sections.min { $0.distance(to: section) < $1.distance(to: section) }
     }
 
+    /// The leeway, in seconds, a guess's edge is judged by against a
+    /// section the person marked on the beat, where a bar of the song is
+    /// `bar` seconds: the bar, and at least a second and a half, as a
+    /// guess's edge is on a whole second, up to a second off its beat.
+    public static func guessLeeway(bar: Double) -> Double {
+        max(bar, 1.5)
+    }
+
     /// Adds `section`, keeping song order.
     public mutating func add(_ section: SongSection) {
         all.append(section)
@@ -398,26 +405,51 @@ public struct SongSections: Equatable, Sendable {
     }
 
     /// Adds `section`, as the person saved it, confirmed; `leeway` is a bar
-    /// of the song, in seconds, whatever the speed. One that is the same
-    /// part as a suggestion (``SongSection/isSamePart(as:leeway:)``, the
-    /// nearest) is that suggestion, confirmed with the name and edges
-    /// saved, keeping its identity, so the runs looped over it stay its,
-    /// and no stretch holds both. Each other suggestion it reaches into by
-    /// under a bar, across one edge, meets it there
-    /// (``SongSection/meeting(_:leeway:)``); one it lies inside or across
-    /// stays whole, beneath or above it.
+    /// of the song, in seconds, whatever the speed, judging a guess's edge
+    /// by ``guessLeeway(bar:)``. One that is the same part as a suggestion
+    /// (``SongSection/isSamePart(as:leeway:)``, the nearest) is that
+    /// suggestion, confirmed with the name and edges saved, keeping its
+    /// identity, so the runs looped over it stay its, and no stretch holds
+    /// both. A part of the form beside a suggestion, reaching into it by
+    /// under a bar across one edge and on past it by more, moves that
+    /// edge to meet it (``meetingSaved(_:amid:leeway:)``); a spot marked in
+    /// a suggestion, inside it or across its edge, as a pickup or a
+    /// landing is, moves none, and lies beneath it.
     public mutating func save(_ section: SongSection, leeway: Double) {
+        let guessLeeway = Self.guessLeeway(bar: leeway)
         var saved = section
         saved.isConfirmed = true
         let suggestions = all.filter {
-            !$0.isConfirmed && $0.isSamePart(as: section, leeway: leeway)
+            !$0.isConfirmed && $0.isSamePart(as: section, leeway: guessLeeway)
         }
         if let suggestion = Self.nearest(suggestions, to: section) {
             saved.id = suggestion.id
             remove(suggestion.id)
         }
-        all = all.map { $0.isConfirmed ? $0 : $0.meeting(saved, leeway: leeway) }
+        let others = all.filter { !$0.isConfirmed }
+        let neighbors = SongSections([saved])
+        all = all.map {
+            $0.isConfirmed ? $0 : neighbors.meetingSaved($0, amid: others, leeway: leeway)
+        }
         add(saved)
+    }
+
+    /// `suggestion`, with an edge moved to meet each section of the
+    /// person's here beside it in the song's form: one reaching into it
+    /// across that edge by no more than ``guessLeeway(bar:)``, `leeway`
+    /// being a bar, and on past the edge by more, as the person listened
+    /// for their edge and the finder only guessed. A section of theirs
+    /// marked in any of `suggestions`, inside or across the edge, as a
+    /// pickup or a landing spot is, is no neighbor and moves no edge; nor
+    /// does one inside `suggestion`.
+    public func meetingSaved(
+        _ suggestion: SongSection, amid suggestions: [SongSection], leeway: Double
+    ) -> SongSection {
+        let guessLeeway = Self.guessLeeway(bar: leeway)
+        return all.filter { saved in
+            saved.isConfirmed && !suggestions.contains { saved.isNested(in: $0) }
+        }
+        .reduce(suggestion) { $0.meeting($1, leeway: guessLeeway) }
     }
 
     /// Replaces the section with the same identity.
