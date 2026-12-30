@@ -66,6 +66,7 @@ struct FretboardKey: View {
     }
 
     let marks: [Mark]
+    @Environment(\.markAccent) private var accent
 
     var body: some View {
         // One row where it fits, two columns where they do, else one: a
@@ -119,7 +120,7 @@ struct FretboardKey: View {
         case .faded:
             HStack(spacing: 2) {
                 swatch(HomeMark(isFaded: true))
-                swatch(FadedDot())
+                swatch(FadedDot(color: accent))
             }
         default: swatch(shape(of: mark))
         }
@@ -130,18 +131,18 @@ struct FretboardKey: View {
         switch mark {
         case .home: HomeMark(isFaded: false)
         case .finger:
-            Circle().fill(Color.accentColor)
+            Circle().fill(accent)
                 .overlay { AccentEdge() }
                 .overlay {
                     Text("1").font(.system(size: FretboardLayout.smallestLabel, weight: .semibold))
-                        .foregroundStyle(DotInkStyle(fill: .accentColor))
+                        .foregroundStyle(DotInkStyle(fill: accent))
                 }
         case .lifted:
             // A finger's dot in its dashed ring, as much smaller as the
             // board draws it.
             Circle().strokeBorder(.primary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
                 .overlay {
-                    Circle().fill(Color.accentColor)
+                    Circle().fill(accent)
                         .overlay { AccentEdge() }
                         .frame(
                             width: 14 / FretboardLayout.homeRing,
@@ -149,13 +150,13 @@ struct FretboardKey: View {
                 }
         case .diamond: Diamond().fill(.purple)
         case .added:
-            RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
+            RoundedRectangle(cornerRadius: 3).fill(accent)
                 .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.primary, lineWidth: 1) }
-        case .lit: Circle().fill(Color.accentColor).overlay { AccentEdge() }
+        case .lit: Circle().fill(accent).overlay { AccentEdge() }
         case .blank: BlankFret()
         case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
         case .openString: Circle().strokeBorder(.primary, lineWidth: 2)
-        case .faded: FadedDot()
+        case .faded: FadedDot(color: accent)
         }
     }
 
@@ -195,10 +196,10 @@ private struct HomeMark: View {
     }
 }
 
-/// A faded note as the board draws it: a pale dot, outlined in the
-/// secondary label color, or home's in its orange.
+/// A faded note as the board draws it: a pale dot of the accent,
+/// outlined in the secondary label color, or home's in its orange.
 private struct FadedDot: View {
-    var color = Color.accentColor
+    let color: Color
     var outline = AnyShapeStyle(.secondary)
 
     var body: some View {
@@ -254,6 +255,13 @@ extension FretboardKey.Mark {
     FretboardKey(marks: FretboardKey.Mark.all)
         .frame(width: 852, alignment: .leading)
         .padding()
+}
+
+#Preview("Every mark, a yellow accent") {
+    FretboardKey(marks: FretboardKey.Mark.all)
+        .frame(width: 852, alignment: .leading)
+        .padding()
+        .markAccent(.yellow)
 }
 
 #Preview("Every mark, narrow") {

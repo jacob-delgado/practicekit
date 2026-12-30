@@ -127,7 +127,7 @@ struct ChordDiagramView: View {
 
     /// A dot or barre: the accent, edged in the label color.
     private func drawPress(_ shape: Path, in context: GraphicsContext) {
-        context.fill(shape, with: .color(.accentColor))
+        context.fill(shape, with: .color(context.environment.markAccent))
         context.edgeInLabelColor(shape)
     }
 
@@ -136,7 +136,9 @@ struct ChordDiagramView: View {
     ) {
         context.draw(
             Text("\(finger)").font(.system(size: box.radius * 1.3, weight: .semibold))
-                .foregroundStyle(FretboardView.ink(on: .accentColor, in: context.environment)),
+                .foregroundStyle(
+                    FretboardView.ink(
+                        on: context.environment.markAccent, in: context.environment)),
             at: center)
     }
 
@@ -167,6 +169,26 @@ struct ChordDiagramView: View {
         }
     }
     .padding()
+}
+
+#Preview("F, a yellow accent") {
+    HStack(alignment: .top, spacing: 12) {
+        ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(5), quality: .major))) { way in
+            ChordDiagramView(voicing: way)
+        }
+    }
+    .padding()
+    .markAccent(.yellow)
+}
+
+#Preview("F, a graphite accent") {
+    HStack(alignment: .top, spacing: 12) {
+        ForEach(ChordShapes.ways(toPlay: Chord(root: PitchClass(5), quality: .major))) { way in
+            ChordDiagramView(voicing: way)
+        }
+    }
+    .padding()
+    .markAccent(.gray)
 }
 
 #Preview("F, with a capo shape") {

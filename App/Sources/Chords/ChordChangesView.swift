@@ -522,10 +522,10 @@ private func chordStepPreview(
 
 #Preview("Two chords, choosing shapes, a yellow accent") {
     chordStepPreview(.pair(.gToC))
-        .tint(.yellow)
+        .markAccent(.yellow)
 }
 
 #Preview("Two chords, choosing shapes, a graphite accent") {
     chordStepPreview(.pair(.gToC))
-        .tint(.gray)
+        .markAccent(.gray)
 }

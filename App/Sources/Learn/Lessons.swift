@@ -279,7 +279,7 @@ private struct MajorScaleStepsFigure: View {
         _ note: MajorScaleSteps.Note, at center: CGPoint, in context: inout GraphicsContext
     ) {
         let isHome = note.number == 1 || note.number == 8
-        let color = isHome ? FretboardView.home : Color.accentColor
+        let color = isHome ? FretboardView.home : context.environment.markAccent
         let dot = Path(
             ellipseIn: CGRect(
                 x: center.x - Self.radius, y: center.y - Self.radius, width: Self.radius * 2,
@@ -365,7 +365,7 @@ private func lessonsPreview(
 
 #Preview("Two done, a yellow accent") {
     lessonsPreview(done: 2)
-        .tint(.yellow)
+        .markAccent(.yellow)
 }
 
 #Preview("The Keys done, the Modes next") {
