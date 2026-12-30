@@ -359,10 +359,9 @@ extension SongExporter {
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
                 plan.add(renamed: try songOptions.retagged(for: song).count)
+                let saved = song.withCoverAsSaved()
                 plan.addArtwork(
-                    of: song.withCoverAsSaved(),
-                    toMixes: try songOptions.madeBeforeTheArtwork(of: song.withCoverAsSaved()).count
-                )
+                    of: saved, toMixes: try songOptions.madeBeforeTheArtwork(of: saved).count)
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
