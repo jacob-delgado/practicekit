@@ -122,6 +122,29 @@ lgpl_unshipped="$(app lgpl-unshipped linked LAME)"
 printf '%s\n' "- Thing 1.0" "  Thing.framework." "  SPDX-License-Identifier: LGPL-2.1-only" \
   >>"${lgpl_unshipped}/Contents/Resources/Licenses/NOTICE"
 echo "<p>${lame_notice}; Kit, Other Kit and Thing.</p>" >"${lgpl_unshipped}/Contents/Resources/Credits.html"
+# unlisted_bundle makes an app that also ships, at the path given under
+# Contents, a bundle or library the NOTICE doesn't name, and prints it.
+#   unlisted_bundle <name> <path>
+unlisted_bundle() {
+  local bundle
+  bundle="$(app "$1" linked LAME)"
+  mkdir -p "$(dirname "${bundle}/Contents/$2")"
+  cp "${parts}/not-LAME" "${bundle}/Contents/$2"
+  echo "${bundle}"
+}
+unlisted_dylib="$(unlisted_bundle unlisted-dylib Frameworks/libextra.dylib)"
+unlisted_plugin="$(unlisted_bundle unlisted-plugin PlugIns/Extra.appex)"
+unlisted_service="$(unlisted_bundle unlisted-service XPCServices/Helper.xpc)"
+unlisted_login_item="$(unlisted_bundle unlisted-login-item Library/LoginItems/Login.app)"
+longer_name="$(app longer-name linked LAME)"
+mkdir -p "${longer_name}/Contents/Frameworks/Extra.framework/Versions/A"
+cp "${parts}/not-LAME" "${longer_name}/Contents/Frameworks/Extra.framework/Versions/A/Extra"
+printf '%s\n' "  Beside BigExtra.framework." >>"${longer_name}/Contents/Resources/Licenses/NOTICE"
+in_prose="$(app in-prose linked LAME)"
+mkdir -p "${in_prose}/Contents/Frameworks/Extra.framework/Versions/A"
+cp "${parts}/not-LAME" "${in_prose}/Contents/Frameworks/Extra.framework/Versions/A/Extra"
+notice_file="${in_prose}/Contents/Resources/Licenses/NOTICE"
+printf '%s\n' "The app holds Extra.framework too." "" "$(<"${notice_file}")" >"${notice_file}"
 nested="$(app nested linked LAME)"
 mkdir -p "${nested}/Contents/Resources/Helpers"
 cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
@@ -238,8 +261,24 @@ expect_output fail "a universal LAME.framework whose x86_64 code alone has its o
   "${script}" "${own_fft_x86}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
 expect_output fail "a framework the NOTICE doesn't name" \
-  "Contents/Frameworks/Extra.framework ships in the app, but the NOTICE names no Extra.framework" \
+  "Contents/Frameworks/Extra.framework ships in the app, but no NOTICE component names Extra.framework" \
   "${script}" "${unlisted_framework}"
+expect_output fail "a library in Contents/Frameworks the NOTICE doesn't name" \
+  "Contents/Frameworks/libextra.dylib ships in the app, but no NOTICE component names libextra.dylib" \
+  "${script}" "${unlisted_dylib}"
+expect_output fail "a plug-in the NOTICE doesn't name" \
+  "Contents/PlugIns/Extra.appex ships in the app, but no NOTICE component names Extra.appex" \
+  "${script}" "${unlisted_plugin}"
+expect_output fail "an XPC service the NOTICE doesn't name" \
+  "Contents/XPCServices/Helper.xpc ships in the app, but no NOTICE component names Helper.xpc" \
+  "${script}" "${unlisted_service}"
+expect_output fail "a login item the NOTICE doesn't name" \
+  "Contents/Library/LoginItems/Login.app ships in the app, but no NOTICE component names Login.app" \
+  "${script}" "${unlisted_login_item}"
+expect_output fail "a framework the NOTICE names only inside a longer name" \
+  "no NOTICE component names Extra.framework" "${script}" "${longer_name}"
+expect_output fail "a framework the NOTICE names only in its prose" \
+  "no NOTICE component names Extra.framework" "${script}" "${in_prose}"
 expect_output fail "a component under the LGPL whose framework the app doesn't ship" \
   "Thing is under the LGPL, so it ships as Thing.framework in Contents/Frameworks, which the app doesn't hold" \
   "${script}" "${lgpl_unshipped}"
