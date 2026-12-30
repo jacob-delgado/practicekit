@@ -31,7 +31,9 @@ struct ModePanelTests {
 
         // Act
         let inParentheses = rungs.map(ModeGuide.ladderLabel).compactMap { label in
-            label.firstIndex(of: "(").map { label[$0...] }
+            label.firstIndex(of: "(").flatMap { open in
+                label[open...].firstIndex(of: ")").map { label[open...$0] }
+            }
         }
 
         // Assert: one unbroken piece, joined by non-breaking spaces
