@@ -32,6 +32,7 @@ final class AcknowledgmentsUITests: UITestCase {
         XCTAssertTrue(
             Self.text(containing: "Permission is hereby granted", in: window).appears(within: 5),
             "the first component, Signalsmith Stretch, shows its MIT License in full")
+        XCTAssertTrue(window.staticTexts["MIT"].exists, "and names it as an SPDX expression")
         try app.auditAccessibility()
 
         // Act: LAME, chosen

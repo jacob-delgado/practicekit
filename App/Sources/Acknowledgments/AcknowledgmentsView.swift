@@ -82,6 +82,9 @@ private struct AcknowledgmentView: View {
                             destination: source)
                     }
                 }
+                // As an SPDX expression, the form a license is named by
+                // where it is set down: plain words would be a guess.
+                LabeledContent("License", value: component.license)
                 // As the NOTICE and the licenses have them: wrapped, and
                 // some laid out, for a fixed-width face.
                 Text(component.about).font(.body.monospaced())
@@ -152,7 +155,7 @@ struct AcknowledgmentsCommand: Commands {
     extension Acknowledgments {
         fileprivate static let preview = Acknowledgments(components: [
             Acknowledgment(
-                name: "Widget", version: "2.0.0", license: "MIT", supplier: "Acme",
+                name: "Widget", version: "2.0.0", license: "MIT",
                 source: URL(string: "https://github.com/acme/widget"),
                 about: """
                     Copyright (c) 2025 Acme. MIT License.
@@ -161,7 +164,7 @@ struct AcknowledgmentsCommand: Commands {
                     """,
                 licenseTexts: [Acknowledgment.mitLicense]),
             Acknowledgment(
-                name: "Big Model", version: nil, license: "MIT", supplier: "Acme",
+                name: "Big Model", version: nil, license: "MIT",
                 source: URL(string: "https://huggingface.co/acme/big-model"),
                 about: "Downloaded once, with your permission.", licenseTexts: []),
         ])
@@ -170,7 +173,7 @@ struct AcknowledgmentsCommand: Commands {
     extension Acknowledgment {
         fileprivate static let longLicense = Acknowledgment(
             name: "A Component With A Long Name And Several Licenses", version: "12.3.45",
-            license: "MIT AND BSD-2-Clause", supplier: "Acme",
+            license: "MIT AND BSD-2-Clause",
             source: URL(string: "https://example.org/a/long/path/to/the/component/source.tar.gz"),
             about: "Copyright (c) 2025 Acme.",
             licenseTexts: Array(repeating: mitLicense, count: 6))

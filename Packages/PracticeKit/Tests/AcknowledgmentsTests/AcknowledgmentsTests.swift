@@ -17,7 +17,7 @@ struct AcknowledgmentsTests {
         #expect(read.components.map(\.title) == ["Widget 2.0.0", "Thing 3.1", "Big Model"])
     }
 
-    @Test func readsTheLicenseSupplierAndSourceAProgramReads() throws {
+    @Test func readsTheLicenseAndSourceAProgramReads() throws {
         // Arrange
         let licenses = try LicensesFolder()
         defer { licenses.remove() }
@@ -28,7 +28,6 @@ struct AcknowledgmentsTests {
 
         // Assert
         #expect(thing.license == "LGPL-2.0-or-later AND LGPL-2.1-or-later")
-        #expect(thing.supplier == "Thing Project")
         #expect(thing.source == URL(string: "https://downloads.example.org/thing/thing-3.1.tar.gz"))
     }
 
