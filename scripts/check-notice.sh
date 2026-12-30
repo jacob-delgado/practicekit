@@ -12,9 +12,9 @@
 #   and a package whose Package.swift names a remote package has a
 #   Package.resolved pinning it, by its address: no registry package
 #   (.package(id:)), which has none;
-# - every binary target those manifests download (.binaryTarget(url:)),
-#   its address a string literal, which a component's Source gives,
-#   itself or a folder above it;
+# - every binary target those manifests declare, as SwiftPM evaluates
+#   them: one downloaded, from under a component's Source, by an address
+#   that can't climb out of it; one in the repository, named by its path;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
 # - every model the app downloads (a ModelAsset's source, its address
@@ -50,6 +50,8 @@ root="${NOTICE_ROOT:-$(cd "${here}/.." && pwd)}"
 readonly root notice="${root}/NOTICE"
 readonly allowed='^(MIT|BSD-2-Clause|BSD-3-Clause|Zlib|Apache-2[.]0)$'
 readonly lgpl='^LGPL-(2[.]0|2[.]1|3[.]0)-(only|or-later)$'
+# A path segment of one or two dots, which a URL resolves by climbing.
+readonly dot_segment='/[.][.]?(/|[?#]|$)'
 
 if [[ ! -s "${notice}" ]]; then
   echo "check-notice: no NOTICE at ${notice}" >&2
@@ -79,7 +81,8 @@ check_license() {
   spaced="${expression//[(]/ ( }"
   spaced="${spaced//[)]/ ) }"
   read -r -a tokens <<<"${spaced}"
-  for token in "${tokens[@]}"; do
+  ((${#tokens[@]} > 0)) || well_formed=false
+  for token in "${tokens[@]:-}"; do
     case "${want}:${token}" in
       identifier:"(") depth=$((depth + 1)) ;;
       identifier:AND | identifier:OR | identifier:WITH | identifier:")") well_formed=false ;;
@@ -155,49 +158,59 @@ check_pins() {
 }
 
 # check_binary_targets refuses a binary target a package's manifest
-# downloads (.binaryTarget(url:)) from an address no component's Source
-# gives, itself or a folder above it, and one whose address isn't a
-# string literal: prebuilt code, which a static target would link into
-# the app's own binary, where check-release-app.sh can't see it.
+# declares that the NOTICE doesn't give: prebuilt code, which a static
+# target would link into the app's own binary, where check-release-app.sh
+# can't see it. The manifest is read as SwiftPM evaluates it (swift
+# package dump-package), so a name or an address made at run time is read
+# as built; only one that names binaryTarget, as any declaring one must,
+# so the rest cost nothing, and one SwiftPM can't evaluate is refused. A
+# target downloaded (url:) must come from under a component's Source,
+# itself or a folder below it, by an address that can't climb out of it:
+# no dot segment, percent-encoded dot or slash, or backslash. One in the
+# repository (path:) must be named, by its path, in a component's lines.
 check_binary_targets() {
-  local manifests manifest targets name url
+  local manifests manifest folder scratch targets name url path status
   manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
   while IFS= read -r manifest; do
-    [[ -n "${manifest}" ]] || continue
-    targets="$(awk -v US="${notice_separator}" '
-      { text = text " " $0 }
-      END {
-        while (match(text, /binaryTarget[(]/)) {
-          text = substr(text, RSTART + RLENGTH)
-          arguments = text
-          if (match(arguments, /[)]/)) arguments = substr(arguments, 1, RSTART - 1)
-          if (arguments !~ /url:/) continue
-          name = url = ""
-          if (match(arguments, /name:[[:space:]]*"[^"]*"/)) {
-            name = substr(arguments, RSTART, RLENGTH)
-            sub(/^name:[[:space:]]*"/, "", name)
-            sub(/"$/, "", name)
-          }
-          if (match(arguments, /url:[[:space:]]*"[^"]*"/)) {
-            url = substr(arguments, RSTART, RLENGTH)
-            sub(/^url:[[:space:]]*"/, "", url)
-            sub(/"$/, "", url)
-          }
-          print name US url
-        }
-      }' "${root}/${manifest}")"
-    while IFS="${notice_separator}" read -r name url; do
-      [[ -n "${name}${url}" ]] || continue
+    if [[ -z "${manifest}" ]] || ! grep -q -F binaryTarget "${root}/${manifest}"; then
+      continue
+    fi
+    folder="${manifest%/Package.swift}"
+    scratch="$(mktemp -d)"
+    status=0
+    targets="$(swift package --package-path "${root}/${folder}" --scratch-path "${scratch}" dump-package \
+      | jq -r '.targets[] | select(.type == "binary") | [.name, (.url // ""), (.path // "")] | join("\u001f")')" \
+      || status=$?
+    rm -rf "${scratch}"
+    if ((status != 0)); then
+      refuse "${manifest} names binaryTarget, but SwiftPM can't evaluate it (swift package dump-package), so its binary targets weren't checked"
+      continue
+    fi
+    while IFS="${notice_separator}" read -r name url path; do
+      [[ -n "${name}" ]] || continue
       checked=$((checked + 1))
-      if [[ -z "${url}" ]]; then
-        refuse "${manifest} downloads the binary target ${name} from an address that isn't a string literal, which the gate can't read: write it as one"
-      elif ! awk -F"${notice_separator}" -v url="${url}" \
-        '$6 != "" && (url == $6 || index(url, $6 "/") == 1) { found = 1 } END { exit !found }' \
+      if [[ -n "${url}" ]]; then
+        check_binary_address "${manifest}" "${name}" "${url}"
+      elif ! awk -F"${notice_separator}" -v path="${folder}/${path}" 'index($7, path) { found = 1 } END { exit !found }' \
         <<<"${components}"; then
-        refuse "${manifest} downloads the binary target ${name} from ${url}, which no NOTICE component's Source gives: list it (CLAUDE.md, Dependencies and secrets)"
+        refuse "${manifest} has the binary target ${name} at ${folder}/${path}, which no NOTICE component names: list it with that path"
       fi
     done <<<"${targets}"
   done <<<"${manifests}"
+}
+
+# check_binary_address refuses a binary target's address that could
+# climb out of the folder a Source gives, and one no Source gives.
+#   check_binary_address <manifest> <name> <url>
+check_binary_address() {
+  local manifest="$1" name="$2" url="$3"
+  if [[ "${url}" =~ ${dot_segment} || "${url}" =~ %2[EeFf] || "${url}" == *\\* ]]; then
+    refuse "${manifest} downloads the binary target ${name} from ${url}, an address with a dot segment, a percent-encoded dot or slash, or a backslash, which could climb out of the folder a Source gives: write it plainly"
+  elif ! awk -F"${notice_separator}" -v url="${url}" \
+    '$6 != "" && (url == $6 || index(url, $6 "/") == 1) { found = 1 } END { exit !found }' \
+    <<<"${components}"; then
+    refuse "${manifest} downloads the binary target ${name} from ${url}, which no NOTICE component's Source gives: list it (CLAUDE.md, Dependencies and secrets)"
+  fi
 }
 
 # check_vendored refuses a folder of vendored code no component names.
