@@ -7,13 +7,14 @@ import SwiftUI
 /// song when it has a line. A clean chorus is not a clean song, and a
 /// section's line near the dashed full speed can read as nearly there.
 /// Once the section holds full speed, the next step: play it in context,
-/// out through the section it lies in, where it lies in one.
+/// back out through each section it lies in, as the coach says it.
 struct SectionLineNote: View {
     /// The section's name, as the chooser lists it.
     let section: String
     let song: String
-    /// The name of the section of the person's own it lies in, if any.
-    var around: String?
+    /// The way back out through the sections it lies in, if any: "all of
+    /// Chorus" (``SongSections/wayOut(from:before:)``).
+    var wayOut: String?
     /// Whether the whole song has a line of its own to show.
     let songHasALine: Bool
     /// Whether the section held the song's full speed on its latest day.
@@ -36,12 +37,12 @@ struct SectionLineNote: View {
         }
     }
 
-    /// The way back out to the whole song: "…into the bar after, then in
-    /// Chorus, then in the whole song."
+    /// The way back out to the whole song, as the coach says it: "…into
+    /// the bar after, then all of Chorus, then the whole song."
     private var inContext: String {
-        let through = around.map { "then in \($0), " } ?? ""
+        let through = wayOut.map { "then \($0), " } ?? ""
         return
-            "Next, play it in context: from the bar before it into the bar after, \(through)then in the whole song."
+            "Next, play it in context: from the bar before it into the bar after, \(through)then the whole song."
     }
 
     private var sentence: String {
@@ -69,7 +70,7 @@ struct SectionLineNote: View {
 
 #Preview("A part marked inside another at full speed") {
     SectionLineNote(
-        section: "Hard bar", song: "Morning Light", around: "Chorus", songHasALine: true,
+        section: "Hard bar", song: "Morning Light", wayOut: "all of Chorus", songHasALine: true,
         holdsFullSpeed: true
     ) {}
     .frame(width: 812)

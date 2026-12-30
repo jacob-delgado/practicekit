@@ -33,7 +33,8 @@ extension SessionModel {
     private func lineSaid(after count: CoachStage.CountSaid) -> String? {
         switch count {
         case .passed:
-            ladder.map { "\($0.meaning) \($0.nextTime) \($0.restOfStep)" } ?? Rep.passedMeans
+            ladder.map { "\($0.meaning) \($0.nextTime) \(restOfStep ?? $0.restOfStep)" }
+                ?? Rep.passedMeans
         case .inTheLineShown: afterOnceMore ?? onceMoreAsked ?? heldPassageLine
         case .notCounted, .inARow, .passStands: nil
         }

@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// A player in a session's previews, which loads no song: it shows the
@@ -11,6 +12,15 @@ final class PreviewStepPlayer: StepPlayer {
 
     let songID = PreviewLibrary.typicalSong.id
     let songParts: [SongFocus.Part]
+    /// Its parts, as the song's sections: no suggestions.
+    var songSections: SongSections {
+        SongSections(
+            songParts.map {
+                SongSection(
+                    id: $0.id, name: $0.name, start: $0.seconds.lowerBound,
+                    end: $0.seconds.upperBound)
+            })
+    }
     /// How it plays the song, as a preview last said.
     var playing = HowPlayed()
 

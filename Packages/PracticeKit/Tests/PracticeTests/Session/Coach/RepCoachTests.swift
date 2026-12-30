@@ -319,7 +319,7 @@ struct RepCoachTests {
         #expect(coach.streak == 5)
         #expect(!coach.hasPassed)
         #expect(
-            coach.heldPassageLine(atBPM: 72)
+            coach.heldPassageLine(atBPM: 72, among: SongSections())
                 == "5 clean in a row on the loop at 72 BPM. Widen it a bar each side, then play the whole song at 72."
         )
     }
@@ -335,8 +335,8 @@ struct RepCoachTests {
         // Assert
         #expect(!coach.hasPassed)
         #expect(
-            coach.heldPassageLine(atBPM: 72)
-                == "5 clean in a row on Chorus alone at 72 BPM. Now play it with the bar before it, then the whole song at 72."
+            coach.heldPassageLine(atBPM: 72, among: SongSections())
+                == "5 clean in a row on Chorus alone at 72 BPM. Now play it from the bar before it into the bar after, then the whole song at 72."
         )
     }
 
@@ -359,7 +359,7 @@ struct RepCoachTests {
         // Assert: out a step at a time, the chorus before the song
         #expect(
             coach.heldPassageLine(atBPM: 72, among: Self.chorusAndItsRiff)
-                == "5 clean in a row on Riff alone at 72 BPM. Now play it with the bar before it, then Chorus, then the whole song at 72."
+                == "5 clean in a row on Riff alone at 72 BPM. Now play it from the bar before it into the bar after, then all of Chorus, then the whole song at 72."
         )
     }
 
@@ -374,7 +374,7 @@ struct RepCoachTests {
         // Assert
         #expect(
             coach.heldPassageLine(atBPM: 72, among: Self.chorusAndItsRiff)
-                == "5 clean in a row on Riff alone at 72 BPM. Now play it with the bar before it, then Chorus at 72."
+                == "5 clean in a row on Riff alone at 72 BPM. Now play it from the bar before it into the bar after, then Chorus at 72."
         )
     }
 
@@ -389,7 +389,7 @@ struct RepCoachTests {
 
         // Assert
         #expect(coach.hasPassed)
-        #expect(coach.heldPassageLine(atBPM: 72) == nil)
+        #expect(coach.heldPassageLine(atBPM: 72, among: SongSections()) == nil)
     }
 
     @Test func fiveCleanOnALoopInAPartStepSayToPlayThePart() {
@@ -403,7 +403,7 @@ struct RepCoachTests {
         // Assert
         #expect(!coach.hasPassed)
         #expect(
-            coach.heldPassageLine(atBPM: nil)
+            coach.heldPassageLine(atBPM: nil, among: SongSections())
                 == "5 clean in a row on the loop. Widen it a bar each side, then play Chorus."
         )
     }
@@ -419,7 +419,7 @@ struct RepCoachTests {
 
         // Assert
         #expect(coach.hasPassed)
-        #expect(coach.heldPassageLine(atBPM: 72) == nil)
+        #expect(coach.heldPassageLine(atBPM: 72, among: SongSections()) == nil)
     }
 }
 

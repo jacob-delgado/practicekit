@@ -316,15 +316,23 @@ extension PracticeProgress {
         /// What to do with the rest of the step once it has passed: reach
         /// a step past it, then leave the hands with a clean run at the
         /// tempo passed.
-        public var restOfStep: String {
+        public var restOfStep: String { restOfStep(steppingOut: nil) }
+
+        /// ``restOfStep``, for a part that lies in other sections: its
+        /// clean run, last, is `wayOut`, the way back out through them
+        /// ("all of Chorus"), as a teacher steps a student back out of a
+        /// spot: "…, then play all of Chorus once at 80." Nil keeps the
+        /// part's own clean run.
+        public func restOfStep(steppingOut wayOut: String?) -> String {
+            let last = wayOut.map { "play \($0) once" } ?? "end with one clean"
             let reach: Int
             switch next {
-            case .fullSpeed: return "Loop the hardest bars, then end with one clean at full speed."
+            case .fullSpeed: return "Loop the hardest bars, then \(last) at full speed."
             case .backTo(let bpm): reach = bpm
             case .again, .up: reach = stepUpBPM
             }
             return
-                "Try a few at \(reach) (misses are fine), loop the hardest bars, then end with one clean at \(passedBPM)."
+                "Try a few at \(reach) (misses are fine), loop the hardest bars, then \(last) at \(passedBPM)."
         }
 
         /// "80 BPM", never broken across lines.

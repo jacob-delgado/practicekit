@@ -138,9 +138,10 @@ final class ProgressModel {
     /// Where the sections that share a name with another of their song's
     /// start, in seconds, by line, to tell them apart.
     private(set) var sectionStarts: [TempoLine: Double] = [:]
-    /// The name of the section of their own each charted section the
-    /// person marked lies in, by line: "Chorus" for its hard bar's.
-    private(set) var sectionsAround: [TempoLine: String] = [:]
+    /// The way back out from each charted section to the whole song, by
+    /// line, through each section it lies in: "all of Chorus" for a hard
+    /// bar marked in the chorus.
+    private(set) var waysOut: [TempoLine: String] = [:]
     let journal: Journal
     private let problems: PersonProblems
     /// Whose it is, for good: nil while nobody practices.
@@ -404,40 +405,49 @@ extension ProgressModel {
 }
 
 extension ProgressModel {
-    /// Reads where the sections with a line start, from the journal, for
-    /// those that share a name with another of their song's: a found
-    /// song's choruses are all "Chorus".
-    func readSectionStarts() {
+    /// Reads the charted sections' songs' sections from the journal, once:
+    /// where each charted section starts, for those that share a name with
+    /// another of their song's (a found song's choruses are all "Chorus"),
+    /// and the way back out from each to the whole song, for its note,
+    /// through the sections it lies in, suggestions too, each named as the
+    /// chooser names a section ("all of Chorus (0:45)").
+    func readSongSections() {
         let tempo = figures.tempo
-        let sections = tempo.lines.filter { $0.sectionID != nil }
-        let byName = Dictionary(grouping: sections) {
+        let lines = tempo.lines.filter { $0.sectionID != nil }
+        let byName = Dictionary(grouping: lines) {
             [$0.song.folderName, tempo.sectionNames[$0] ?? ""]
         }
         let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
         let journal = journal
         problems.attempt(.notRead("your progress")) { [self] in
-            let kept = try journal.sections(withIDs: Set(repeated.compactMap(\.sectionID)))
+            let songs = try journal.sections(ofSongs: Set(lines.map(\.song)))
+            let current = Dictionary(
+                songs.values.flatMap(\.all).map { ($0.id, $0.start) },
+                uniquingKeysWith: { first, _ in first })
+            // A charted section since removed is read by its identity.
+            let gone = Set(repeated.compactMap(\.sectionID).filter { current[$0] == nil })
+            let retired = try gone.isEmpty ? [:] : journal.sections(withIDs: gone)
             sectionStarts = repeated.reduce(into: [:]) { starts, line in
-                starts[line] = line.sectionID.flatMap { kept[$0]?.section.start }
+                starts[line] = line.sectionID.flatMap { current[$0] ?? retired[$0]?.section.start }
+            }
+            waysOut = lines.reduce(into: [:]) { waysOut, line in
+                guard let id = line.sectionID, let sections = songs[line.song] else { return }
+                waysOut[line] = Self.namedApart(sections).wayOut(from: id)
             }
         }
     }
 
-    /// Reads, from the journal, the section of the person's own each
-    /// charted section lies in, for its note's next step: in context,
-    /// out through the chorus around a hard bar to the whole song.
-    func readSectionsAround() {
-        let lines = figures.tempo.lines.filter { $0.sectionID != nil }
-        let journal = journal
-        problems.attempt(.notRead("your progress")) { [self] in
-            let songs = try journal.sections(ofSongs: Set(lines.map(\.song)))
-            sectionsAround = lines.reduce(into: [:]) { around, line in
-                let theirs = SongSections(songs[line.song]?.all.filter(\.isConfirmed) ?? [])
-                around[line] =
-                    theirs.all.first { $0.id == line.sectionID }
-                    .flatMap(theirs.around)?.name
-            }
-        }
+    /// `sections`, each whose name another shares named with where it
+    /// starts, as the chooser names them: "Chorus (0:45)".
+    private static func namedApart(_ sections: SongSections) -> SongSections {
+        let counts = Dictionary(sections.all.map { ($0.name, 1) }, uniquingKeysWith: +)
+        return SongSections(
+            sections.all.map { section in
+                guard counts[section.name, default: 0] > 1 else { return section }
+                var named = section
+                named.name = "\(section.name) (\(WaveformView.clock(section.start)))"
+                return named
+            })
     }
 }
 

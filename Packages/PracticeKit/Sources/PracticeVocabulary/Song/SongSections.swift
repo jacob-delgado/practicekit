@@ -316,18 +316,6 @@ public struct SongSections: Equatable, Sendable {
         return rows.map { $0.sorted(by: Self.inSongOrder) }
     }
 
-    /// The section `section` lies inside, or across the edge of: the
-    /// shortest of those longer than it holding its middle, the later to
-    /// start where two meet there; nil when it lies in none. A nested band
-    /// is read with it: "Hard bar, in Chorus".
-    public func around(_ section: SongSection) -> SongSection? {
-        let middle = (section.start + section.end) / 2
-        return all.filter {
-            $0.durationSeconds > section.durationSeconds && $0.range.contains(middle)
-        }
-        .min { ($0.durationSeconds, -$0.start) < ($1.durationSeconds, -$1.start) }
-    }
-
     /// The section Next Section goes to from `seconds`: the first to start
     /// after it, the longer where two start together.
     public func section(startingAfter seconds: Double) -> SongSection? {

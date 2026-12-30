@@ -157,8 +157,8 @@ struct CoachView: View {
     private var countSoFar: some View {
         if model.coach.hasPassed {
             passSaid
-            if let ladder = model.ladder {
-                Text(ladder.restOfStep).fixedSize(horizontal: false, vertical: true)
+            if let restOfStep = model.restOfStep {
+                Text(restOfStep).fixedSize(horizontal: false, vertical: true)
             }
         } else if let held = model.heldPassageLine {
             // A loop or another section doesn't pass a song step: its runs
