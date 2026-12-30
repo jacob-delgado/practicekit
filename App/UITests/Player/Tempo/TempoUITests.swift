@@ -34,9 +34,9 @@ final class TempoUITests: UITestCase {
 
     /// A song whose tempo import didn't find takes the tempo of the beats
     /// found in its drums as its own, estimated, so its tempo row, the
-    /// speed's tempo and the bar's display say one tempo. While they are
-    /// sought, the row says so, never "Not found", and offers no Set
-    /// Tempo… to open a sheet they would change.
+    /// speed's tempo and the bar's display say one tempo, and it is saved
+    /// for everyone. While they are sought, the row says so, never "Not
+    /// found", and offers no Set Tempo… to open a sheet they would change.
     @MainActor
     func testASongWithNoTempoFoundTakesItsBeatsTempo() throws {
         // Arrange: a song whose tempo wasn't found, its drums at 120
@@ -69,6 +69,18 @@ final class TempoUITests: UITestCase {
                 Self.displayAt120)
         ).firstMatch
         XCTAssertTrue(display.exists, "the bar's display")
+
+        // Act: a tempo goal on it, from Today, which reads the journal
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.chooseSong("Song Parts")
+        app.buttons["Add a Goal…"].click()
+        XCTAssertTrue(app.popovers.radioButtons["Tempo"].appears(within: 5))
+        app.popovers.radioButtons["Tempo"].click()
+
+        // Assert: aimed at a BPM, as the tempo was saved, not only shown
+        XCTAssertTrue(
+            app.popovers.textFields["5 clean in a row at … BPM"].appears(within: 5),
+            "the goal's tempo in BPM")
     }
 
     /// The bar's display with Song Parts open at 120 BPM.
