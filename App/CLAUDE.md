@@ -753,9 +753,10 @@ The root's binding references apply; these are the decisions already made:
     display, at 10.1:1, but not the rest of the bar, which passed; a
     window's title, which AppKit draws in its title bar, the audit
     failing Settings' "General" and "Pedals" at 5.9:1 as drawn and
-    passing the other tabs' titles alike; and the sidebar's selected
-    row, below), what the window's picture draws readably in the
-    sidebar, a popover's own window and the inspector column (below),
+    passing the other tabs' titles alike; and the label of the
+    sidebar's selected row, below), what the window's picture draws
+    readably in the sidebar, a popover's own window and the inspector
+    column (below),
     a text off a whole point that the picture draws readably (below),
     or anywhere on a 1x screen like CI's, where small text antialiases
     to gray.
@@ -774,9 +775,12 @@ The root's binding references apply; these are the decisions already made:
   too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`), under the
   columns, in the bottom bar outside its display, under the columns
   again with its top off a whole point, first in the mixer, on the
-  inspector's material, and last in the sidebar, on its own, the last
-  three judged by the window's picture, and fails unless the audit
-  reports all five, skipping itself on a 1x screen. It shows texts
+  inspector's material, and in the sidebar: last, on its own, as a
+  row's words past its icon, and as a word before a readable count in
+  one text, and under the chosen song's name, on the selection's
+  highlight. The last seven are judged by the window's picture, and the
+  test fails unless the audit reports all eight, skipping itself on a
+  1x screen. It shows texts
   alone: the audit of macOS 27.3 raised contrast for texts only, none
   for a faint borderless button, symbol or symbol button beside the
   mixer's (2026-12-30), so the rules below for a control and a graphic
@@ -798,46 +802,66 @@ The root's binding references apply; these are the decisions already made:
   So the filter judges a text off a whole point by the audited
   window's picture instead (`WindowPicture`): the color most of its
   frame shows, its ground, against the color most of its glyphs show,
-  kept as a failure under 4.5:1. The picture measures a frame only when
-  its pixels are one text's colors, the glyphs' and their mixes with
-  the ground, none of the mixes drawn solid; an icon, a cover or a badge
-  beside a faint name would otherwise be measured for it. So a faint
-  text there still fails, and so does one the picture can't measure; on
-  a whole point, the audit decides. A text that fails though its picture
-  reads well, on a whole point: find what the audit misjudges, and
-  leave it out only on the same evidence, its pixels alike where it
-  passes and where it fails.
+  kept as a failure under 4.5:1. The picture reads a frame as marks:
+  the commonest color drawn, with its mixes with the ground, its
+  glyphs' edges; then the commonest of what is left, and so on, up to
+  three. A run drawn solid in one of those mixes is a mark of its own,
+  a fainter text of the same hue beside the first: each pixel of an
+  edge has one beside it standing further from the ground, a run's
+  have none.
+  A text is measured only when its frame is one mark; an icon, a cover,
+  a badge or a faint run beside a readable name would otherwise be
+  measured for it. So a faint text there still fails, and so does one
+  the picture can't measure; on a whole point, the audit decides. A
+  text that fails though its picture reads well, on a whole point:
+  find what the audit misjudges, and leave it out only on the same
+  evidence, its pixels alike where it passes and where it fails.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what
   the app draws, on the system's material, where the audit failed text
   that reads well (a heading at 7.2:1, the mixer's footer at 12.5:1).
-  The sidebar's rows draw in the system's vibrant label colors, and
-  what the app adds there, a badge, a count or a caption, is measured
-  with them; each row's text holds its icon in its frame, so where the
-  audit fails one the picture can't measure, it stays a failure. What
-  the audit fails there is judged by the window's picture, as a text
-  off a whole point is. A text is kept under 4.5:1, or inside the
+  What the audit fails there is judged by the window's picture, as a
+  text off a whole point is. A text is kept under 4.5:1, or inside the
   window where the picture can't tell it from what's beside it (an
-  icon, a cover); so a `.secondary` caption added to the mixer fails.
+  icon, a cover, a fainter run); so a `.secondary` caption added to the
+  mixer fails. The sidebar's rows draw in the system's vibrant label
+  colors, and each row's text holds its icon in its frame, its cell
+  giving no frame of the icon's own: so every mark in a sidebar text's
+  frame is measured, the icon's too. The icon is the first mark, drawn
+  wholly before the others and no wider than the row is tall, and is
+  held to a graphic's 3:1; every other mark to the text's 4.5:1. The
+  system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
+  Mode; what the app adds there, a badge, a count, a caption or a faint
+  start, is measured with them, and a cover, of more than three marks,
+  stays a failure where the audit fails its row. So are a row and its
+  cell, which AppKit calls disabled, and which hold the same. The
+  sidebar's section headers, in AppKit's own gray at 2.2:1 in Dark
+  Mode, are judged too: the audit hasn't failed one, and if it does,
+  the header is drawn readably in the view, not left out.
   A control is kept under 4.5:1, its label being text, as a borderless
   button's faint label measures; a graphic, an image or a symbol,
   under 3:1, the contrast WCAG asks of one (1.4.11). One the picture
   can't measure, a bezel or a track and its knob around its label, is
-  left to its preview's renders, and so is a disabled one, which WCAG
-  exempts (1.4.3) and AppKit dims. A text past the window's frame, as a popover's can run, is
-  left out as any such text is: the picture holds only the window.
+  left to its preview's renders, but not in the sidebar, where nothing
+  is drawn around a label; and so is a disabled one, which WCAG exempts
+  (1.4.3) and AppKit dims. A text past the window's frame, as a
+  popover's can run, is left out as any such text is: the picture
+  holds only the window.
   What the system draws stays left out: a window's title and an
   alert's sheet. So does the bar's display, one element whose frame
   holds its words, its figures, its strip and its own ground, which
   the picture can't measure as one text: its previews' renders,
   measured, are its check. And so does the label of the sidebar's
-  selected row, which AppKit draws on its selection's highlight, white
-  on the accent: the audit failed Today's at 3.4:1 as drawn in Dark
-  Mode, the blue accent tinted by the sidebar's glass (2026-12-30), and
-  the HIG asks an app to use the system's selection, not to change it.
-  Only the texts of the row's cell are left out; anything else in the
-  row is judged as the rest of the sidebar is.
+  selected row, which AppKit draws white on its selection's highlight:
+  the audit failed Today's at 3.4:1 as drawn in Dark Mode, the blue
+  accent tinted by the sidebar's glass (2026-12-30), and the HIG asks
+  an app to use the system's selection, not to change it. It is left
+  out only as the picture shows it, every mark in its frame white on a
+  ground that isn't the sidebar's, and only in the row and its cell: a
+  text the app colors there, darker or fainter, as forcing a name's
+  color did (`SongRow`), or puts in a group of its own, is judged as
+  the rest of the sidebar is.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
