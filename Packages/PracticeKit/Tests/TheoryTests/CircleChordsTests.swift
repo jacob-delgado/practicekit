@@ -123,10 +123,10 @@ struct CircleChordsTests {
     /// own way, the other spelling small where there is one.
     @Test func aKeyOutsideTheWedgeIsTheCirclesOwn() {
         // Arrange
-        let g = Key(PitchClass(7))
+        let gMajor = Key(PitchClass(7))
 
         // Act
-        let keys = g.circleKeys(on: .major)
+        let keys = gMajor.circleKeys(on: .major)
         let bottom = keys.filter { $0.place == 6 }.map { "\($0.name)/\($0.otherName ?? "-")" }
         let top = keys.filter { $0.place == 0 }.map { "\($0.name)/\($0.otherName ?? "-")" }
 
