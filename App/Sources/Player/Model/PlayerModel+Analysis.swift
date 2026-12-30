@@ -77,6 +77,7 @@ extension PlayerModel {
         beatStrengths = grid.strengths
         beatTimes = grid.beats
         foundBeatsBPM = grid.tempoBPM
+        if let tempo = grid.tempoBPM { keep(foundTempo: tempo) }
         chordLane.beats = grid.beats
         tabLane.beats = grid.beats
     }
@@ -157,6 +158,19 @@ extension PlayerModel {
         let (journal, id) = (journal, song.id)
         problems.attempt(.notSaved("\(song.name)'s key")) {
             try journal.keepHeardKey(heard, ofSong: id)
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        }
+    }
+
+    /// Keeps the tempo of the beats found as the song's, found, where
+    /// import found none: the song's tempo row, the bar and an export's
+    /// names then read one tempo, an estimate until a person confirms one.
+    private func keep(foundTempo bpm: Double) {
+        guard song.tempo.foundBPM == nil else { return }
+        song = song.setting(\.tempo.foundBPM, to: bpm)
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notSaved("\(song.name)'s tempo")) {
+            try journal.keepFoundTempo(bpm, ofSong: id)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }

@@ -77,7 +77,7 @@ final class SongClickUITests: UITestCase {
 
         // Assert: dimmed
         XCTAssertEqual(underTheSheet, [])
-        sheet.buttons["Not Now"].click()
+        sheet.buttons["Cancel"].click()
     }
 
     @MainActor

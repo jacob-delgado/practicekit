@@ -102,9 +102,9 @@ final class TempoChoiceUITests: UITestCase {
 
     @MainActor
     func testASongWithNoTempoIsGivenOneByTapping() throws {
-        // Arrange: a song whose tempo wasn't found
-        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
-        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        // Arrange: a song whose tempo wasn't found, nor any beats
+        let app = FixtureLibrary(songs: ["Song Beatless"]).launch()
+        app.outlines["Songs"].staticTexts["Song Beatless"].click()
         XCTAssertTrue(app.songTempo(reading: "Not found").appears(within: 10))
 
         // Act: open Song Tempo from the tempo's row
