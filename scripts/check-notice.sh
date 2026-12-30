@@ -9,12 +9,12 @@
 # git would commit it, and fails unless the NOTICE lists, as a component:
 # - every package a Package.resolved of the app's packages (Packages/*)
 #   pins, its Source line the pin's address and its version the pin's;
-#   and a package whose Package.swift names a remote package, line breaks
-#   anywhere, has a Package.resolved pinning it, by its address: no
-#   registry package (.package(id:)), which has none;
-# - every binary target those manifests declare, as SwiftPM evaluates
-#   them: one downloaded, from under a component's Source, by an address
-#   that can't climb out of it; one in the repository, named by its path;
+#   and every package their manifests depend on by URL, pinned by the
+#   Package.resolved beside the manifest; none from a registry or a git
+#   repository on this Mac, which have no address for a Source to name;
+# - every binary target those manifests declare: one downloaded, from
+#   under a component's Source, by an address that can't climb out of
+#   it; one in the repository, named by its path;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
 #   and nothing directly in a ThirdParty/ but its README.md, a .gitignore
@@ -32,6 +32,10 @@
 # own, which its lines name by the component's name (<name>.framework). A license outside the
 # list is approved first (CLAUDE.md, Dependencies and secrets), then
 # added here.
+# The manifests are read as SwiftPM evaluates them (swift package
+# dump-package), whichever it chooses (a Package@swift-<version>.swift
+# too), so the gate runs each manifest's code, in SwiftPM's sandbox, as
+# a build of the package would.
 # The built app is held to the NOTICE by check-release-app.sh.
 set -euo pipefail
 
@@ -134,10 +138,9 @@ check_components() {
 }
 
 # check_pins refuses a package pinned that no component's Source names
-# at the version pinned, and a package with a remote dependency that
-# nothing pins.
+# at the version pinned.
 check_pins() {
-  local pins manifests resolved address version revision listed manifest
+  local pins resolved address version revision listed
   pins="$(resolved_pins "${root}")"
   while IFS="${notice_separator}" read -r resolved address version revision; do
     [[ -n "${resolved}" ]] || continue
@@ -149,59 +152,91 @@ check_pins() {
       refuse "NOTICE lists ${listed}, but ${resolved} pins ${version}"
     fi
   done <<<"${pins}"
-  manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
-  while IFS= read -r manifest; do
-    [[ -n "${manifest}" ]] || continue
-    if tr '\n' ' ' <"${root}/${manifest}" | grep -q -E '[.]package[(][[:space:]]*id:'; then
-      refuse "${manifest} depends on a package from a registry (.package(id:)), which has no address for a NOTICE Source to name: depend on it by its URL"
-    fi
-    if tr '\n' ' ' <"${root}/${manifest}" | grep -q -E '[.]package[(][^)]*url:' \
-      && [[ ! -f "${root}/${manifest%Package.swift}Package.resolved" ]]; then
-      refuse "${manifest} depends on a remote package, but no Package.resolved beside it pins one"
-    fi
-  done <<<"${manifests}"
 }
 
-# check_binary_targets refuses a binary target a package's manifest
-# declares that the NOTICE doesn't give: prebuilt code, which a static
-# target would link into the app's own binary, where check-release-app.sh
-# can't see it. The manifest is read as SwiftPM evaluates it (swift
-# package dump-package), so a name or an address made at run time is read
-# as built; only one that names binaryTarget, as any declaring one must,
-# so the rest cost nothing, and one SwiftPM can't evaluate is refused. A
-# target downloaded (url:) must come from under a component's Source,
-# itself or a folder below it, by an address that can't climb out of it:
-# no dot segment, percent-encoded dot or slash, or backslash. One in the
-# repository (path:) must be named, by its path, in a component's lines.
-check_binary_targets() {
-  local manifests manifest folder scratch targets name url path status
-  manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
+# check_manifests reads each package's manifest (Packages/<name>) as
+# SwiftPM evaluates it, and refuses one SwiftPM can't evaluate, whose
+# dependencies and binary targets would go unchecked.
+check_manifests() {
+  local manifests manifest folder scratch dump status
+  manifests="$(repository_files "${root}" 'Packages/*/Package.swift' | awk -F/ 'NF == 3')"
   while IFS= read -r manifest; do
-    if [[ -z "${manifest}" ]] || ! grep -q -F binaryTarget "${root}/${manifest}"; then
-      continue
-    fi
+    [[ -n "${manifest}" ]] || continue
     folder="${manifest%/Package.swift}"
     scratch="$(mktemp -d)"
     status=0
-    targets="$(swift package --package-path "${root}/${folder}" --scratch-path "${scratch}" dump-package \
-      | jq -r '.targets[] | select(.type == "binary") | [.name, (.url // ""), (.path // "")] | join("\u001f")')" \
+    dump="$(swift package --package-path "${root}/${folder}" --scratch-path "${scratch}" dump-package)" \
       || status=$?
     rm -rf "${scratch}"
     if ((status != 0)); then
-      refuse "${manifest} names binaryTarget, but SwiftPM can't evaluate it (swift package dump-package), so its binary targets weren't checked"
+      refuse "SwiftPM can't evaluate ${folder}'s manifest (swift package dump-package), so its dependencies and binary targets weren't checked"
       continue
     fi
-    while IFS="${notice_separator}" read -r name url path; do
-      [[ -n "${name}" ]] || continue
-      checked=$((checked + 1))
-      if [[ -n "${url}" ]]; then
-        check_binary_address "${manifest}" "${name}" "${url}"
-      elif ! awk -F"${notice_separator}" -v path="${folder}/${path}" 'index($7, path) { found = 1 } END { exit !found }' \
-        <<<"${components}"; then
-        refuse "${manifest} has the binary target ${name} at ${folder}/${path}, which no NOTICE component names: list it with that path"
-      fi
-    done <<<"${targets}"
+    check_dependencies "${folder}" "${dump}"
+    check_binary_targets "${folder}" "${dump}"
   done <<<"${manifests}"
+}
+
+# check_dependencies refuses a package a manifest depends on from a
+# registry or a git repository on this Mac, which no Source could name,
+# and one by URL that the Package.resolved beside the manifest doesn't
+# pin, as SwiftPM's dump of the manifest gives them.
+#   check_dependencies <folder> <dump>
+check_dependencies() {
+  local folder="$1" dump="$2" dependencies pinned kind address
+  dependencies="$(jq -r '.dependencies[] | to_entries[] | .key as $kind | .value[]
+    | if $kind == "registry" then ["registry", .identity]
+      elif $kind == "sourceControl" then
+        if .location.remote then (.location.remote[] | ["remote", .urlString]) else ["local", (.location.local[0] // .identity)] end
+      elif $kind == "fileSystem" then empty
+      else [$kind, (.identity // "")] end
+    | join("\u001f")' <<<"${dump}")"
+  pinned="$(resolved_pins "${root}" | awk -F"${notice_separator}" -v file="${folder}/Package.resolved" '$1 == file { print $2 }')"
+  while IFS="${notice_separator}" read -r kind address; do
+    case "${kind}" in
+      "") ;;
+      registry)
+        refuse "${folder}'s manifest depends on ${address} from a registry, which has no address for a NOTICE Source to name: depend on it by its URL"
+        ;;
+      local)
+        refuse "${folder}'s manifest depends on ${address}, a git repository on this Mac, which no NOTICE Source can name: depend on it by its URL"
+        ;;
+      remote)
+        address="$(source_url "${address}")"
+        if ! grep -q -x -F -- "${address}" <<<"${pinned}"; then
+          refuse "${folder}'s manifest depends on ${address}, which no Package.resolved beside it pins: resolve the package and commit its Package.resolved"
+        fi
+        ;;
+      *)
+        refuse "${folder}'s manifest depends on ${address} as SwiftPM names a ${kind} dependency, which the gate doesn't know how to check"
+        ;;
+    esac
+  done <<<"${dependencies}"
+}
+
+# check_binary_targets refuses a binary target a manifest declares that
+# the NOTICE doesn't give: prebuilt code, which a static target would
+# link into the app's own binary, where check-release-app.sh can't see
+# it. A target downloaded (url:) must come from under a component's
+# Source, itself or a folder below it, by an address that can't climb
+# out of it: no dot segment, percent-encoded dot or slash, or backslash.
+# One in the repository (path:) must be named, by its path, in a
+# component's lines.
+#   check_binary_targets <folder> <dump>
+check_binary_targets() {
+  local folder="$1" dump="$2" targets name url path
+  targets="$(jq -r '.targets[] | select(.type == "binary") | [.name, (.url // ""), (.path // "")] | join("\u001f")' \
+    <<<"${dump}")"
+  while IFS="${notice_separator}" read -r name url path; do
+    [[ -n "${name}" ]] || continue
+    checked=$((checked + 1))
+    if [[ -n "${url}" ]]; then
+      check_binary_address "${folder}'s manifest" "${name}" "${url}"
+    elif ! awk -F"${notice_separator}" -v path="${folder}/${path}" 'index($7, path) { found = 1 } END { exit !found }' \
+      <<<"${components}"; then
+      refuse "${folder}'s manifest has the binary target ${name} at ${folder}/${path}, which no NOTICE component names: list it with that path"
+    fi
+  done <<<"${targets}"
 }
 
 # check_binary_address refuses a binary target's address that could
@@ -294,7 +329,7 @@ models=""
 check_components
 shipped_before="${checked}"
 check_pins
-check_binary_targets
+check_manifests
 check_vendored
 check_models
 check_versions
