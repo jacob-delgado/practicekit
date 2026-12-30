@@ -51,4 +51,38 @@ struct SectionRigsTests {
         #expect(tooFar == nil)
         #expect(sameRig == nil)
     }
+
+    /// The chorus, 0:45 to 1:15, and a hard bar marked inside it.
+    private static let wholeChorus = SongSection(name: "Chorus", start: 45, end: 75)
+    private static let hardBar = SongSection(name: "Hard bar", start: 52, end: 56)
+
+    @Test func aPartWithoutARigKeepsTheRigAroundIt() {
+        // Arrange: the chorus on B, its hard bar on Keep
+        let sections = SongSections([Self.wholeChorus, Self.hardBar])
+        var rigs = SectionRigs()
+        rigs.setSlot(.rigB, of: Self.wholeChorus.id)
+
+        // Act
+        let slot = rigs.slot(at: 54, in: sections)
+
+        // Assert: nothing switches mid-phrase
+        #expect(slot == .rigB)
+    }
+
+    @Test func aPartWithARigPlaysItAndTheRigAroundItReturnsAfter() {
+        // Arrange: the chorus on B, its hard bar on C
+        let sections = SongSections([Self.wholeChorus, Self.hardBar])
+        var rigs = SectionRigs()
+        rigs.setSlot(.rigB, of: Self.wholeChorus.id)
+        rigs.setSlot(.rigC, of: Self.hardBar.id)
+
+        // Act
+        let slots = [54.0, 57].map { rigs.slot(at: $0, in: sections) }
+        let next = rigs.nextRigChange(in: sections, after: 50, within: 10, from: .rigB)
+
+        // Assert
+        #expect(slots == [.rigC, .rigB])
+        #expect(next?.section.name == "Hard bar")
+        #expect(next?.slot == .rigC)
+    }
 }
