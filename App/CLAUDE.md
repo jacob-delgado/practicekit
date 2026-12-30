@@ -831,11 +831,13 @@ The root's binding references apply; these are the decisions already made:
   alert's sheet. So does the bar's display, one element whose frame
   holds its words, its figures, its strip and its own ground, which
   the picture can't measure as one text: its previews' renders,
-  measured, are its check. And so does the sidebar's selected row,
-  whose words AppKit draws in its selection style, white on the
-  accent: the audit failed Today's at 3.4:1 as drawn in Dark Mode, the
-  blue accent tinted by the sidebar's glass (2026-12-30), and the HIG
-  asks an app to use the system's selection, not to change it.
+  measured, are its check. And so does the label of the sidebar's
+  selected row, which AppKit draws on its selection's highlight, white
+  on the accent: the audit failed Today's at 3.4:1 as drawn in Dark
+  Mode, the blue accent tinted by the sidebar's glass (2026-12-30), and
+  the HIG asks an app to use the system's selection, not to change it.
+  Only the texts of the row's cell are left out; anything else in the
+  row is judged as the rest of the sidebar is.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
