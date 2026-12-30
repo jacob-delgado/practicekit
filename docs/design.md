@@ -2139,14 +2139,15 @@ song step is short, and a step that can't pass in its time is the plan's
 doing, not the student's. Once the step has passed, "Passed: 5 clean in
 a row." heads the dots, with the count's own heading under it while it
 isn't the step's. Under it the coach says what passing means and where
-it leaves the tempo (*The method*'s tempo up), from the best this
-session has held over the stretch it passed on, and the best held there
-on each earlier day: the part's own line, else the line of the innermost
-section holding it that held, else the whole song's, where Progress
-charts those runs. A pass on a plain loop, which no line charts, says
-only "That wasn't luck." One day's pass could be a good day, so it
-claims no more than today: on the first day "That wasn't luck: 5 in a
-row at 80 BPM. Pass 80 on another day and it goes up.", then "Next time:
+it leaves the tempo (*The method*'s tempo up), from the best the step's
+own runs held over the stretch the passing run was over, and the best
+held there on each earlier day, on the line Progress charts those runs
+on: the part's own, a section's playing all of it, or the whole song's.
+A pass on a plain loop, which no line charts, says only "That wasn't
+luck."; saved as a section, the loop's runs, and the pass, are the
+section's. One day's pass could be a good day, so it claims no more
+than today: on the first day "That wasn't luck: 5 in a row at 80 BPM.
+Pass 80 on another day and it goes up.", then "Next time:
 80 BPM again."; once an earlier day held 80 or faster, "That wasn't
 luck: 5 in a row at 80 BPM.", then why it steps up, naming that day:
 "You also passed 80 on Monday, so next time: 85 BPM." ("yesterday" for

@@ -2,9 +2,9 @@ import Journal
 import Practice
 import PracticeVocabulary
 
-/// Where a step's pass held, as the session's own held lines show it:
-/// the line it passed on, and the best tempo held there, which the
-/// ladder steps from (``PracticeProgress/TempoLadder``).
+/// Where a step's pass held, as its own held lines show it: the line it
+/// passed on, and the best tempo held there, which the ladder steps from
+/// (``PracticeProgress/TempoLadder``).
 public struct StepPass: Equatable, Sendable {
     /// The line it passed on.
     public let line: TempoLine
@@ -17,20 +17,19 @@ public struct StepPass: Equatable, Sendable {
         self.bpm = bpm
     }
 
-    /// The pass of a step charting on `line`, from the session's held
-    /// lines `held`: on its own line, or, for a part's step, on the line of
-    /// a section `around` it, the lines of those holding it, the innermost
-    /// first, or on the whole song's, as runs over each of those pass it
-    /// too. Nil when none held.
-    public init?(
-        ofStepOn line: TempoLine, around: [TempoLine] = [], in held: HeldTempoLines
-    ) {
-        let whole = TempoLine(song: line.song, sectionID: nil)
-        let lines = [line] + around + [whole]
-        guard let passedOn = lines.first(where: { !held.days(of: $0).isEmpty }),
-            let best = held.days(of: passedOn).map(\.bpm).max()
-        else { return nil }
-        self.init(line: passedOn, bpm: best)
+    /// The pass of a step on `song` whose run passed it over `passed`,
+    /// from the step's own held lines `held`: on the line Progress charts
+    /// those runs on, the section's or the whole song's. Nil for a pass
+    /// on a plain loop, which no line charts, and when nothing held there.
+    public init?(passedOver passed: PlayedStretch, of song: SongID, in held: HeldTempoLines) {
+        let line: TempoLine
+        switch passed {
+        case .wholeSong: line = TempoLine(song: song, sectionID: nil)
+        case .section(let id, _, _): line = TempoLine(song: song, sectionID: id)
+        case .loop: return nil
+        }
+        guard let best = held.days(of: line).map(\.bpm).max() else { return nil }
+        self.init(line: line, bpm: best)
     }
 }
 

@@ -143,6 +143,10 @@ public struct RepCoach: Equatable, Sendable {
     private var bestOwnStreak = 0
     /// Whether it passed on another stretch before it was refocused.
     private var passedEarlier = false
+    /// What of its song the run that passed it was over: nil before it
+    /// passes, and where the run didn't say. A pass made before it was
+    /// refocused stands on its stretch.
+    public private(set) var passedOver: PlayedStretch?
     /// What of its song a run is over for the item to pass on it.
     private(set) var own: OwnStretch
     /// Every rep after the cold run, in order.
@@ -300,9 +304,11 @@ public struct RepCoach: Equatable, Sendable {
         let hadPassed = hasPassed
         if let played { follow(played) }
         guard let taken = take(rep) else { return nil }
+        let passed = hasPassed && !hadPassed
+        if passed { passedOver = stretch }
         return Recorded(
             run: taken.run, broughtHelp: taken.broughtHelp, cleanInARow: taken.cleanInARow,
-            passed: hasPassed && !hadPassed)
+            passed: passed)
     }
 
     /// What one try was, as ``take(_:)`` takes it.
@@ -346,12 +352,14 @@ public struct RepCoach: Equatable, Sendable {
     /// The song plays over `now`, where it played over `earlier`. When
     /// that is a plain loop saved as a section (the very same loop, now a
     /// section's) and the last runs were over its passage, they carry over
-    /// to the section, their count going on as its: returns how many, to
-    /// mark them so. Otherwise nothing changes, and none.
+    /// to the section, their count going on as its, and a pass over them
+    /// is over the section: returns how many, to mark them so. Otherwise
+    /// nothing changes, and none.
     public mutating func carryRuns(from earlier: PlayedStretch, to now: PlayedStretch) -> Int {
         guard now.isSaved(from: earlier), let stretch, case .loop = stretch,
             earlier.continues(stretch)
         else { return 0 }
+        if let passedOver, stretch.continues(passedOver) { self.passedOver = now }
         self.stretch = now
         return runsOverStretch
     }
