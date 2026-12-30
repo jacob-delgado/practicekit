@@ -14,22 +14,26 @@ extension PlayerModel {
     /// The song's named parts; none while they weren't read.
     var sections: SongSections { sectionLane.sections }
 
-    /// Jumps to the next section after the play position, or the previous
-    /// one (the start of the one playing when it has played a moment).
+    /// Jumps to the next section to start after the play position, or the
+    /// previous one (the start of the one playing when it has played a
+    /// moment), across the strip's rows in song order.
     func jumpToSection(forward: Bool) {
         let now = positionSeconds
         let target =
             forward
-            ? sections.all.first { $0.start > now + 0.01 }
-            : sections.all.last { $0.start < now - 1 }
+            ? sections.section(startingAfter: now) : sections.section(startingBefore: now - 1)
         if let target { jump(to: target) }
     }
 
-    /// Saves the loop as a section called `name`.
+    /// Saves the loop as a section called `name`: the same part as a
+    /// suggestion confirms it, and a suggestion it reaches under a bar
+    /// into meets its edge (``SongSections/save(_:leeway:)``).
     func saveLoop(as name: String) {
         guard let loop else { return }
-        sectionLane.change(leeway: barSeconds) {
-            $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
+        let bar = barSeconds
+        sectionLane.change(leeway: bar) {
+            $0.save(
+                SongSection(name: name, start: loop.lowerBound, end: loop.upperBound), leeway: bar)
         }
     }
 
