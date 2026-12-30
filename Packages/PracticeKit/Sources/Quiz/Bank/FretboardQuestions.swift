@@ -76,7 +76,7 @@ extension QuizBank {
         let start = fret <= 6 ? 0 : 12
         let step = fret > start ? 1 : -1
         let steps = stride(from: start + step, through: fret, by: step).map {
-            "\(noteName(Fretboard.pitch(string: string, fret: $0))) (\($0))"
+            "\(noteName(Fretboard.pitch(string: string, fret: $0))) (fret \($0))"
         }
         let from =
             start == 0
