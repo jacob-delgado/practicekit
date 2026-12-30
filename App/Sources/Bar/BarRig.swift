@@ -140,15 +140,15 @@ private struct RigButton: View {
 }
 
 /// The next section's rig, over the bar's end while the song plays
-/// toward it: "Chorus coming: B, Crunch", on one line, cut short where
-/// it is offered less room.
+/// toward it: "Chorus coming: B, Crunch", or "Back to B, Crunch after
+/// Hard bar", on one line, cut short where it is offered less room.
 struct UpcomingRig: View {
     let rig: PlayModel
     let player: PlayerModel?
 
     var body: some View {
         if let next = player?.upcomingRig(current: rig.slot) {
-            Text("\(next.section) coming: \(next.slot.name), \(rig.rigs[next.slot.rawValue].name)")
+            Text(next.said(rigName: rig.rigs[next.slot.rawValue].name))
                 .font(.caption2)
                 .lineLimit(1)
                 .offset(y: -14)

@@ -43,24 +43,43 @@ public struct SectionRigs: Equatable, Sendable {
         sections.all.contains { slots[$0.id] != nil }
     }
 
-    /// The section of `sections` whose rig plays next, and its slot: the
-    /// first change after `seconds`, within `window` more, of the rig
-    /// ``slot(at:in:)`` calls for, away from slot `current`, when rigs
-    /// switch by section; at a section's start, or at a part's end, the
-    /// rig around it coming back: for "Chorus coming: B, Crunch". Nothing
-    /// is said coming that doesn't play.
+    /// The next change of the rig ``slot(at:in:)`` calls for, away from
+    /// slot `current`, the first after `seconds`, within `window` more,
+    /// when rigs switch by section: at a section's start, or at a part's
+    /// end, the rig around it coming back. Nothing is said coming that
+    /// doesn't play.
     public func nextRigChange(
         in sections: SongSections, after seconds: Double, within window: Double,
         from current: RigSlot?
-    ) -> (section: SongSection, slot: RigSlot)? {
+    ) -> RigChange? {
         guard rigSwitching == .bySection else { return nil }
         let edges = Set(sections.all.flatMap { [$0.start, $0.end] })
             .filter { $0 > seconds && $0 <= seconds + window }
         for edge in edges.sorted() {
-            guard let playing = rig(at: edge, in: sections) else { continue }
-            if playing.slot != current { return playing }
+            guard let playing = rig(at: edge, in: sections), playing.slot != current else {
+                continue
+            }
+            return RigChange(
+                section: playing.section, slot: playing.slot,
+                after: Self.part(endingAt: edge, inside: playing.section, of: sections))
         }
         return nil
+    }
+
+    /// The innermost part of `sections` ending at `edge` inside `around`,
+    /// the last of them to start, where `around` began before it: the part
+    /// the song leaves as the rig around it comes back. Nil where `around`
+    /// starts there.
+    private static func part(
+        endingAt edge: Double, inside around: SongSection, of sections: SongSections
+    ) -> SongSection? {
+        let tolerance = SongSections.tolerance
+        guard around.start < edge - tolerance else { return nil }
+        return sections.all.filter { section in
+            section.id != around.id && abs(section.end - edge) <= tolerance
+                && section.start >= around.start - tolerance
+        }
+        .max { $0.start < $1.start }
     }
 
     /// The rig slot the section of `sections` playing at `seconds` calls
@@ -83,6 +102,26 @@ public struct SectionRigs: Equatable, Sendable {
         sections.holding(seconds).lazy.compactMap { section in
             slots[section.id].map { (section, $0) }
         }.first
+    }
+}
+
+/// A change of the rig as the song plays on: the section whose rig
+/// comes, said ahead over the bar.
+public struct RigChange: Equatable, Sendable {
+    /// The section whose rig plays.
+    public let section: SongSection
+    /// Its rig.
+    public let slot: RigSlot
+    /// The part ending as the rig comes back, for a section the song is in
+    /// already; nil for one starting.
+    public let after: SongSection?
+
+    /// It said, its rig named `rigName`: "Chorus coming: B, Crunch", or,
+    /// as a part inside the chorus ends, "Back to B, Crunch after Hard
+    /// bar", as the chorus is playing already.
+    public func said(rigName: String) -> String {
+        guard let after else { return "\(section.name) coming: \(slot.name), \(rigName)" }
+        return "Back to \(slot.name), \(rigName) after \(after.name)"
     }
 }
 

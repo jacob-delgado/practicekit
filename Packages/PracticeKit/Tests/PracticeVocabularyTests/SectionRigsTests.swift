@@ -48,6 +48,7 @@ struct SectionRigsTests {
         // Assert: the chorus, 8 s ahead; nothing 20 s ahead or on the same rig
         #expect(soon?.section.name == "Chorus")
         #expect(soon?.slot == .rigB)
+        #expect(soon?.said(rigName: "Crunch") == "Chorus coming: B, Crunch")
         #expect(tooFar == nil)
         #expect(sameRig == nil)
     }
@@ -96,9 +97,10 @@ struct SectionRigsTests {
         // Act: inside the hard bar, on C
         let next = rigs.nextRigChange(in: sections, after: 54, within: 10, from: .rigC)
 
-        // Assert: the chorus's B, as the hard bar ends
+        // Assert: the chorus's B, as the hard bar ends, said as coming back
         #expect(next?.section.name == "Chorus")
         #expect(next?.slot == .rigB)
+        #expect(next?.said(rigName: "Crunch") == "Back to B, Crunch after Hard bar")
     }
 
     @Test func aSuggestionsRigInsideASavedSectionPlaysAndIsSaidAhead() {

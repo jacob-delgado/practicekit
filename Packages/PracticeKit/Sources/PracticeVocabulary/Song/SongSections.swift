@@ -174,8 +174,9 @@ public struct SongSections: Equatable, Sendable {
     /// them and VoiceOver reads them.
     public private(set) var all: [SongSection] = []
 
-    /// A hundredth of a second, for the seconds' rounding.
-    fileprivate static let tolerance = 0.01
+    /// A hundredth of a second, for the seconds' rounding: two edges as
+    /// near are one.
+    static let tolerance = 0.01
 
     /// No sections.
     public init() {}
