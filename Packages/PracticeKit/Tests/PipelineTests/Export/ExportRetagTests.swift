@@ -11,6 +11,7 @@ import Testing
 /// or given the new artwork, never made again, their audio left as it
 /// was.
 @MainActor
+@Suite(.timeLimit(.minutes(5)))
 struct ExportRetagTests {
     /// The song in `workspace`'s library, imported from a tagged file.
     private static func importedSong(in workspace: Workspace) async throws -> Song {

@@ -9,6 +9,7 @@ import Testing
 /// A song's cover that can't go in its mixes: left out, the mixes made
 /// all the same, and said at the export's end where a mix carries one.
 @MainActor
+@Suite(.timeLimit(.minutes(5)))
 struct ExportCoverLeftOutTests {
     private typealias Fixture = CoverFixture
 
