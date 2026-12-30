@@ -16,8 +16,11 @@ import Quiz
 @Observable
 @dynamicMemberLookup
 final class ProgressModel {
+    /// The days the totals and charts cover, counted back from today, so
+    /// each range is named in days, never as a week, which would start on
+    /// the Mac's first day of the week.
     enum Range: String, CaseIterable, Identifiable {
-        case week = "Week"
+        case week = "Last 7 Days"
         case month = "30 Days"
         case block = "12-Week Block"
         case all = "All"
