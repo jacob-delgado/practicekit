@@ -64,16 +64,15 @@ extension TimingScreens {
     /// The last 7 days against the 30 before them
     /// (`ProgressModel+GettingBetter.swift`).
     private func measuresOfGettingBetter() throws {
-        let weekAgo = calendar.date(byAdding: .day, value: -7, to: now) ?? now
-        let monthBefore = calendar.date(byAdding: .day, value: -37, to: now) ?? now
-        for span in [
-            DateInterval(start: weekAgo, end: now), DateInterval(start: monthBefore, end: weekAgo),
-        ] {
-            for session in try journal.sessions(for: person, in: span) {
-                for stretch in journal.stretches(in: [session]) {
-                    _ = Journal.heldTempoEachDay(of: stretch.reps, inARow: Self.inARow)
+        guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return }
+        try journal.withSessions(for: person, in: spans) { recent, before in
+            for session in recent + before {
+                for (_, reps) in journal.itemReps(of: session) {
+                    _ = Journal.heldTempoEachDay(of: reps, inARow: Self.inARow)
                 }
             }
+        }
+        for span in [spans.recent, spans.before] {
             _ = try journal.changeHistory(for: person, in: span)
             _ = try journal.cardAnswers(for: person, in: span)
         }
