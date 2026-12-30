@@ -168,6 +168,19 @@ struct SongPlaceTests {
         #expect(place.section?.name == "Into Chorus")
     }
 
+    @Test func aBandChosenIsLetGoAsTheLoopChanges() {
+        // Arrange: the chorus chosen, a second into it
+        let place = Self.chorusWithAWayInAcrossItsStart()
+        place.move(to: 46)
+        place.choose(Self.foundChorus.id)
+
+        // Act: a loop set over the way in, the song still in the chorus
+        place.follow(.looping(43...47), leeway: 2)
+
+        // Assert: the loop's section, the choice let go
+        #expect(place.section?.name == "Into Chorus")
+    }
+
     @Test func sectionsChangedWhereTheSongStandsAreFollowed() {
         // Arrange
         let place = Self.verseThenChorus()
