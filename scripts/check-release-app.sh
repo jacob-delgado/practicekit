@@ -251,14 +251,21 @@ check_frameworks() {
 
 # named passes when a NOTICE component's lines name the word given whole,
 # not as part of a longer name (Foo.framework isn't BigFoo.framework's).
+# The word is a file's name, so it is matched as written, never as a
+# pattern (a plug-in named * would match anything), and handed to awk
+# through its environment, which leaves backslashes as they are.
 #   named <word>
 named() {
-  awk -F"${notice_separator}" -v word="$1" '
-    BEGIN {
-      gsub(/[.]/, "[.]", word)
-      pattern = "(^|[^A-Za-z0-9_.-])" word "([^A-Za-z0-9_-]|$)"
+  NAMED_WORD="$1" awk -F"${notice_separator}" '
+    function whole(text, word,    from, at, before, after) {
+      for (from = 1; (at = index(substr(text, from), word)) > 0; from += at) {
+        before = substr(text, from + at - 2, 1)
+        after = substr(text, from + at - 1 + length(word), 1)
+        if ((from + at == 2 || before !~ /[A-Za-z0-9_.-]/) && after !~ /[A-Za-z0-9_-]/) return 1
+      }
+      return 0
     }
-    $7 ~ pattern { found = 1 }
+    whole($7, ENVIRON["NAMED_WORD"]) { found = 1 }
     END { exit !found }' <<<"${components}"
 }
 
