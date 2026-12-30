@@ -25,7 +25,9 @@ final class LibraryWindowUITests: UITestCase {
     /// A library slow to read, as on a sleeping drive, says it is being
     /// read, where the window was blank until its songs came, and passes
     /// the audit so; Import, where a song added is, shows as it is read;
-    /// once read, its screen comes in its place.
+    /// after ten seconds, the window offers another library, opening the
+    /// folder chooser Settings' Choose… opens; once read, its screen comes
+    /// in its place.
     @MainActor
     func testALibrarySlowToReadSaysItIsBeingRead() throws {
         // Act: launched with the library's read held, as a slow drive holds it
@@ -36,18 +38,25 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(reading.appears(within: 10), "the read said in the window")
         try app.auditAccessibility()
 
-        // Act: Import chosen
+        // Act: Import chosen, then the read left a while
         app.outlines["Songs"].staticTexts["Import"].click()
 
         // Assert: its screen shown as the library is read
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5), "Import shown")
         XCTAssertFalse(reading.exists, "Import not behind the read")
 
-        // Act: back to Today
+        // Act: back to Today, after ten seconds
         app.outlines["Songs"].staticTexts["Today"].click()
+        let another = app.buttons["Choose Another Library…"]
+        XCTAssertTrue(another.appears(within: 15), "another library offered")
+        another.click()
 
-        // Assert: the read said again
-        XCTAssertTrue(reading.appears(within: 5), "the read said again")
+        // Assert: the folder chooser opens, and Cancel leaves the read as it was
+        let cancel = app.sheets.buttons["Cancel"]
+        XCTAssertTrue(cancel.appears(within: 5), "the folder chooser shown")
+        cancel.click()
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the chooser closed")
+        XCTAssertTrue(reading.exists, "the read still said")
 
         // Act: the drive answers
         app.menuBars.menuBarItems["File"].click()
@@ -57,6 +66,7 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(
             app.outlines["Songs"].staticTexts["Song A"].appears(within: 10), "the song listed")
         XCTAssertTrue(reading.disappears(within: 5), "the read no longer said")
+        XCTAssertFalse(another.exists, "another library no longer offered")
     }
 
     @MainActor
