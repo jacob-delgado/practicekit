@@ -2105,7 +2105,10 @@ a section looped, charted on its own line; "Clean in a row: the whole
 song" for the loop cleared in a step on one part, charted on the song's;
 or "Clean in a row: a loop, which Progress doesn't show" ("charted" is
 a word a novice doesn't use) for a loop that isn't a section, with
-*Save Loop as Section…* under the dots, so its runs are charted. Saving
+*Save Loop as Section…* under the dots, so its runs are charted. A
+section or a loop playing all of a part step's part counts for the
+step, its heading the step's own; such a loop still offers *Save Loop
+as Section…*. Saving
 takes the runs played over the loop along: the step's last runs over it
 count on as the new section's, and the journal marks every run over
 that loop of the song as its, earlier days' too, by the loop each run
@@ -2114,35 +2117,42 @@ loops were kept stay as they were). A review's runs are never charted,
 so there a loop's count says only "Clean in a row: a loop", without the
 button (the Playback menu's *Save Loop as Section…*, ⌥⌘S, still works).
 A step passes only on 5 clean in a row over its own stretch: the whole
-song for a song step; the part, or the whole song, for a step on one
-part. A loop or another section is how to get there, not the pass: its
-5 clean in a row fill the dots, and the coach says what comes next at
-the slowest of the five, on a loop "5 clean in a row on the loop at 72
+song for a song step; for a step on one part, five clean in a row over
+it, over a part holding it, or over the whole song (a section or a
+loop playing all of it, as the chorus does the hard bar inside it). A
+loop or another section is how to get there, not the pass: its 5 clean
+in a row fill the dots, and the coach says what comes next at the
+slowest of the five, on a loop "5 clean in a row on the loop at 72
 BPM. Widen it a bar each side, then play the whole song at 72.", on a
-section "5 clean in a row on Chorus alone at 72 BPM. Now play it with
-the bar before it, then the whole song at 72." (the part's name for a
-step on one part). When 5 runs of the whole song, at the speed it
-plays, take longer than a whole-song step's minutes, the coach says so
-until something else is said: "5 whole runs at 72 BPM take about 22
-minutes, more than this step's 4. Loop the hardest part to 5 clean
-today, then play the whole song once." A plan's song step is short, and
-a step that can't pass in its time is the plan's doing, not the
-student's. Once the step has passed, "Passed: 5 clean in a row." heads
-the dots, with the count's own heading under it while it isn't the
-step's. Under it the coach says what passing means and where it leaves
-the tempo (*The method*'s tempo up), from the best this session has
-held over the step's own stretch, and the best held there on each
-earlier day. One day's pass could be a good day, so it claims no more
-than today: on the first day "That wasn't luck: 5 in a row at 80 BPM.
-Pass 80 on another day and it goes up.", then "Next time: 80 BPM
-again."; once an earlier day held 80 or faster, "That wasn't luck: 5 in
-a row at 80 BPM.", then why it steps up, naming that day: "You also
-passed 80 on Monday, so next time: 85 BPM." ("yesterday" for the day
-before, a weekday within the week, a date before that), never past full
-speed; but when the latest earlier day in the last 90 days held faster
-than that step up, a day that started lower doesn't take the ladder
-down: "Next time: back to 89 BPM, where you left off."; at the top
-"That wasn't luck: 5 in a row at full speed." and "Next time: full
+section "5 clean in a row on Chorus alone at 72 BPM. Now play it from
+the bar before it into the bar after, then the whole song at 72." (the
+part's name for a step on one part; for a part marked inside others,
+back out through each, the innermost first: "…into the bar after, then
+all of Chorus, then the whole song at 72."). When 5 runs of the whole
+song, at the speed it plays, take longer than a whole-song step's
+minutes, the coach says so until something else is said: "5 whole runs
+at 72 BPM take about 22 minutes, more than this step's 4. Loop the
+hardest part to 5 clean today, then play the whole song once." A plan's
+song step is short, and a step that can't pass in its time is the plan's
+doing, not the student's. Once the step has passed, "Passed: 5 clean in
+a row." heads the dots, with the count's own heading under it while it
+isn't the step's. Under it the coach says what passing means and where
+it leaves the tempo (*The method*'s tempo up), from the best this
+session has held over the stretch it passed on, and the best held there
+on each earlier day: the part's own line, else the line of the innermost
+section holding it that held, else the whole song's, where Progress
+charts those runs. A pass on a plain loop, which no line charts, says
+only "That wasn't luck." One day's pass could be a good day, so it
+claims no more than today: on the first day "That wasn't luck: 5 in a
+row at 80 BPM. Pass 80 on another day and it goes up.", then "Next time:
+80 BPM again."; once an earlier day held 80 or faster, "That wasn't
+luck: 5 in a row at 80 BPM.", then why it steps up, naming that day:
+"You also passed 80 on Monday, so next time: 85 BPM." ("yesterday" for
+the day before, a weekday within the week, a date before that), never
+past full speed; but when the latest earlier day in the last 90 days
+held faster than that step up, a day that started lower doesn't take the
+ladder down: "Next time: back to 89 BPM, where you left off."; at the
+top "That wasn't luck: 5 in a row at full speed." and "Next time: full
 speed (92 BPM) again." A tempo never breaks from its "BPM" across
 lines. The step's size goes unsaid: next time's tempo says where it
 leads. Under it, what to do with the rest of the step: reach past the
@@ -4336,7 +4346,9 @@ suggestion the user takes is recorded.
   goes by runs of the whole song, with *Show Whole Song*; once the
   section holds full speed on its latest day, it says so and the next
   step: "Next, play it in context: from the bar before it into the bar
-  after, then in the whole song." A loop is its section when it
+  after, then all of Chorus, then the whole song." for a part inside
+  the chorus, "…into the bar after, then the whole song." for one in
+  no other. A loop is its section when it
   holds the section whole and reaches no more than a bar past either
   edge, as players loop from a beat early to catch a pickup or a bar
   late to land. A plain loop makes no line, as
@@ -5583,7 +5595,7 @@ marked plays whole, over its minutes.
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
 | 6–10 min | Tune (not timed), hear it first 1, warm-up 2, scale 3, chord changes 3, song 5, eyes closed 1 |
 | 11–30 min | Tune (not timed), hear it first 1, warm-up 3, scale 3, chord changes 4, song 6, review 4, eyes closed 2 |
-| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last. A middle stretch's song step works on the part missed most today. As it starts, it counts the day's misses in each of the song's sections since the section last passed (five clean in a row over it, or over the whole song): misses over the section, over a loop inside it, and in run throughs that slipped there, in today's sessions and this one so far. Sections of one name (the choruses) count theirs together, as the same music, and the step works on the one of them missed most; a tie goes to the first in the song, and the step says it was a tie. The step loops the part from a bar before it to a bar after as it finds it, the playhead at the loop's start, so its runs are the part's from the first and Play plays the part, wherever the song was left ("First run: play the Bridge once, from the bar before.", for a part with a whole bar before it, a part exactly a bar in too; "from the song's start" for one less than a bar in, whose loop starts at the song's start; "from the start" only for a part at 0:00, which has nothing before it; the review's one part and its loop after a miss say the same, and so does each loop button's help), with a *Loop* button to loop it so again; its tile says "the part missed most today", and the step names the part and its misses, a miss being what a run is, never "missed", and VoiceOver hears that line as the journal's read brings it. A pass needs its clean runs in a row, one after another over the part or the whole song; a clean run of a loop inside the part isn't the part, and passes nothing. A miss over the whole song says no part, so with none in a part the step plays the whole song and says the runs don't show where, never "no misses", which reads as praise unearned right after a miss ("Today's runs don't show which part slipped: choose the part that gave you trouble, or play the whole song."), or before the day's cold run, which comes first, as a part chosen before it would make it the part's, "After the cold run, choose the part that gave you trouble, or play the whole song."; with no sections it says how to mark one, and once one is marked offers *Choose Part…*. *Choose Part…* in the step and the Session menu, each part's start and misses beside it as read again when it opens ("Chorus 2 (1:52): 1 miss today"), works on another part, looped, or the whole song, unlooped, for the rest of the step: its runs so far and a pass stay, and the count toward one starts again. A day planned on one part keeps that part. The last stretch gives the scale and the song other jobs. Its scale step is *from memory, then phrases*: the scale the first stretch worked on, played once up and down with the neck hidden, then a minute of short phrases over a drone, each ending on home. The run from memory is the session's rep alone, never the scale's gate or its review, so a miss there can't send an unpassed scale back, and the scale isn't chosen again in it; the phrases after it are free play, counting nothing, as the review's minute is. Its song step is *Put it back together*: the whole song played through, start to finish, after the day's work on it and its parts, so the day ends on the whole song before eyes closed |
+| Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last. A middle stretch's song step works on the part missed most today. As it starts, it counts the day's misses in each of the song's sections since the section last passed (five clean in a row over it, over a part holding it, or over the whole song): misses over the section, or over a loop inside it that no part of the person's inside it holds, as a miss counts to the innermost of their sections holding all of its run (*Songs › Player*), and in run throughs that slipped there, in today's sessions and this one so far. Sections of one name (the choruses) count theirs together, as the same music, and the step works on the one of them missed most; a tie goes to the first in the song, and the step says it was a tie. The step loops the part from a bar before it to a bar after as it finds it, the playhead at the loop's start, so its runs are the part's from the first and Play plays the part, wherever the song was left ("First run: play the Bridge once, from the bar before.", for a part with a whole bar before it, a part exactly a bar in too; "from the song's start" for one less than a bar in, whose loop starts at the song's start; "from the start" only for a part at 0:00, which has nothing before it; the review's one part and its loop after a miss say the same, and so does each loop button's help), with a *Loop* button to loop it so again; its tile says "the part missed most today", and the step names the part and its misses, a miss being what a run is, never "missed", and VoiceOver hears that line as the journal's read brings it. A pass needs its clean runs in a row, one after another over the part, over a section or loop holding it, or over the whole song; a clean run of a loop inside the part isn't the part, and passes nothing. A miss over the whole song says no part, so with none in a part the step plays the whole song and says the runs don't show where, never "no misses", which reads as praise unearned right after a miss ("Today's runs don't show which part slipped: choose the part that gave you trouble, or play the whole song."), or before the day's cold run, which comes first, as a part chosen before it would make it the part's, "After the cold run, choose the part that gave you trouble, or play the whole song."; with no sections it says how to mark one, and once one is marked offers *Choose Part…*. *Choose Part…* in the step and the Session menu, each part's start and misses beside it as read again when it opens ("Chorus 2 (1:52): 1 miss today"), works on another part, looped, or the whole song, unlooped, for the rest of the step: its runs so far and a pass stay, and the count toward one starts again. A day planned on one part keeps that part. The last stretch gives the scale and the song other jobs. Its scale step is *from memory, then phrases*: the scale the first stretch worked on, played once up and down with the neck hidden, then a minute of short phrases over a drone, each ending on home. The run from memory is the session's rep alone, never the scale's gate or its review, so a miss there can't send an unpassed scale back, and the scale isn't chosen again in it; the phrases after it are free play, counting nothing, as the review's minute is. Its song step is *Put it back together*: the whole song played through, start to finish, after the day's work on it and its parts, so the day ends on the whole song before eyes closed |
 | Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *One Sitting* opts out, with a 20-minute break nearest an hour in |
 
 ## Data model
