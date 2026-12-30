@@ -249,7 +249,7 @@ struct FretboardView: View {
         let place = "\(note.string)-\(note.fret)"
         let isMarked = marked.contains(place)
         let isLifted = lifted.contains(place)
-        let color: Color = note.isRoot ? Self.home : isMarked ? .purple : .accentColor
+        let color = note.isRoot ? Self.home : isMarked ? .purple : context.environment.markAccent
         // The accent is the person's, and yellow measures about 1.3:1 on
         // the board, so an accent mark is outlined in the label color: a
         // faded dot in the secondary one, which keeps it faded beside the
@@ -345,7 +345,8 @@ extension FretboardView {
             x: low.x - radius, y: high.y - radius, width: radius * 2,
             height: low.y - high.y + radius * 2)
         let shape = Path(roundedRect: bar, cornerRadius: radius)
-        context.fill(shape, with: .color(.accentColor))
+        let accent = context.environment.markAccent
+        context.fill(shape, with: .color(accent))
         // Edged in the label color, so the strings it lies across show
         // whatever accent the person chose (``drawNote``).
         context.edgeInLabelColor(shape)
@@ -356,7 +357,7 @@ extension FretboardView {
                         size: FretboardLayout.labelSize(characters: 1, radius: radius),
                         weight: .semibold)
                 )
-                .foregroundStyle(Self.ink(on: .accentColor, in: context.environment)),
+                .foregroundStyle(Self.ink(on: accent, in: context.environment)),
             at: low)
     }
 }
@@ -408,7 +409,10 @@ extension FretboardView {
         })
 }
 
-#Preview("A minor pentatonic, box 1, the rest faded") {
+/// A minor pentatonic's first box on the whole neck, the rest of the
+/// scale faded.
+@MainActor
+private func boxOne() -> some View {
     let notes = Fretboard.notes(
         of: Scale(key: PitchClass(9), type: .minorPentatonic), in: .number(1))
     return FretboardView(
@@ -417,6 +421,18 @@ extension FretboardView {
     )
     .frame(width: 852)
     .padding()
+}
+
+#Preview("A minor pentatonic, box 1, the rest faded") {
+    boxOne()
+}
+
+#Preview("A minor pentatonic, box 1, a yellow accent") {
+    boxOne().markAccent(.yellow)
+}
+
+#Preview("A minor pentatonic, box 1, a graphite accent") {
+    boxOne().markAccent(.gray)
 }
 
 #Preview("G Mixolydian, the note that makes it a diamond") {
