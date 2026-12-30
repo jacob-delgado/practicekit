@@ -5201,12 +5201,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   11), counted back from today, never from the first day of a week,
   which the Mac's Language & Region settings choose, so the choice
   means the same days to the person and to whoever reads the report. A
-  line under the choices names the days chosen, the count in
-  parentheses, apart from a year's comma: "Dec 5 to today (7 days)";
-  "Dec 8, your last lesson, to today (4 days)", or "No lesson marked
-  yet, so Dec 5 to today (7 days). To mark one, choose its day in the
-  Journal, then Mark as Lesson Day."; "Dec 28, 2025 to Jan 2 (6
-  days)", the year added to a day in another; include
+  line under the choices, set in under them as their caption, names
+  the days chosen, the count in parentheses, apart from a year's comma:
+  "Dec 5 to today (7 days)"; "Dec 8, your last lesson, to today (4
+  days)", or "No lesson marked yet, so Dec 5 to today (7 days). To mark
+  one, choose its day in the Journal, then Mark as Lesson Day."; "Dec
+  28, 2025 to Jan 2 (6 days)", the year added to a day in another;
+  VoiceOver hears it as it changes, as it sits apart from the choice
+  moved to; include
   journal and metrics, notes (any day can be left out, each listed with
   the start of what it says, not by date alone), recordings of the
   person playing, in a group of their own (*Recordings to share*), as

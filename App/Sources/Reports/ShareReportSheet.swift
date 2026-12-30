@@ -106,32 +106,7 @@ struct ShareReportSheet: View {
     /// in the report, and what holds it back.
     private var choices: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("Days", selection: $range) {
-                ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.radioGroup)
-            if range == .chosen {
-                HStack(spacing: 16) {
-                    // The Mac shows a date picker's title beside it without
-                    // naming the picker; VoiceOver needs the name on it.
-                    // Each bounded by today alone: a day typed past the
-                    // other isn't snapped to it, and the days read run
-                    // from the earlier to the later (ReportDays.chosen).
-                    DatePicker(
-                        "From", selection: $from, in: ...Date.now, displayedComponents: .date
-                    )
-                    .datePickerStyle(.field)
-                    .accessibilityLabel("From")
-                    DatePicker(
-                        "To", selection: $to, in: ...Date.now, displayedComponents: .date
-                    )
-                    .datePickerStyle(.field)
-                    .accessibilityLabel("To")
-                }
-                .fixedSize()
-                .padding(.leading, 20)
-            }
-            if let span { Text(span).fixedSize(horizontal: false, vertical: true) }
+            daysChoice
             // Before notes and takes: it says why the first days are bare.
             if case .read(let read, _) = days, let began = read.historyStartSaid {
                 Text(began).fixedSize(horizontal: false, vertical: true)
@@ -196,6 +171,48 @@ struct ShareReportSheet: View {
             return listed.count
         }
         takes = listed
+    }
+
+    /// Which days: the choices, the dates of those the person types, and
+    /// under them, set in as their caption, the days chosen, which
+    /// VoiceOver hears as they change, as it reads only the choice moved
+    /// to.
+    private var daysChoice: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("Days", selection: $range) {
+                ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.radioGroup)
+            if range == .chosen {
+                HStack(spacing: 16) {
+                    // The Mac shows a date picker's title beside it without
+                    // naming the picker; VoiceOver needs the name on it.
+                    // Each bounded by today alone: a day typed past the
+                    // other isn't snapped to it, and the days read run
+                    // from the earlier to the later (ReportDays.chosen).
+                    DatePicker(
+                        "From", selection: $from, in: ...Date.now, displayedComponents: .date
+                    )
+                    .datePickerStyle(.field)
+                    .accessibilityLabel("From")
+                    DatePicker(
+                        "To", selection: $to, in: ...Date.now, displayedComponents: .date
+                    )
+                    .datePickerStyle(.field)
+                    .accessibilityLabel("To")
+                }
+                .fixedSize()
+                .padding(.leading, 20)
+            }
+            if let span {
+                Text(span)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 20)
+            }
+        }
+        .onChange(of: span) { _, span in
+            if let span { AccessibilityNotification.Announcement(span).post() }
+        }
     }
 
     /// The days chosen, up to `now`, from the last lesson read for Since
@@ -461,7 +478,7 @@ private struct NotesToShare: View {
         }
     }
 
-    #Preview("Since the last lesson, four days ago") {
+    #Preview("Since the last lesson, 4 days") {
         let library = previewWithNote()
         if let person = library.person {
             markLesson(daysAgo: 3, for: person, in: library.journal)
