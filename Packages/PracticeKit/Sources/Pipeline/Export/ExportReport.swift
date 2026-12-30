@@ -46,7 +46,8 @@ public struct ExportReport: Equatable, Sendable {
         case fileUnreadable
     }
 
-    /// Notes that `song`'s mixes were made without its artwork, and
+    /// Notes that `song`'s mixes were made without its artwork, or kept
+    /// without it, made before it, and
     /// `why`: for artwork that isn't a picture, how to choose some, from
     /// the song chosen in the sidebar, as the sheet's own song may not be
     /// the window's once it closes, which the next export puts on these
@@ -57,13 +58,13 @@ public struct ExportReport: Equatable, Sendable {
         switch why {
         case .notAPicture:
             notes.append(
-                "\(song)'s mixes have no artwork, as its saved artwork isn't a picture "
+                "\(song)'s mixes don't have its artwork, as its saved artwork isn't a picture "
                     + "PracticeKit can read. To add one, choose \(song) in the sidebar, then "
                     + "Song › Choose Artwork…; the next export puts it on these mixes.")
         case .fileUnreadable:
             notes.append(
-                "\(song)'s mixes have no artwork, as its artwork couldn't be read from your "
-                    + "library's disk.")
+                "\(song)'s mixes don't have its artwork, as its artwork couldn't be read from "
+                    + "your library's disk.")
         }
     }
 
@@ -120,6 +121,8 @@ public struct ExportReport: Equatable, Sendable {
                 ? "Made \(mixes), and renamed \(filesRenamed) \(renamed)." : "Made \(mixes)."
         }
         if filesRenamed > 0 { return "Renamed \(ExportPlan.mixes(filesRenamed)) \(renamed)." }
-        return problems.isEmpty ? "Every mix was already there." : "No mixes were made."
+        // Not where a song's mixes lack something it has, as a note says.
+        return problems.isEmpty && notes.isEmpty
+            ? "Every mix was already there." : "No mixes were made."
     }
 }

@@ -151,13 +151,15 @@ public struct SongExporter: Sendable {
         let song = listed.withCoverAsSaved()
         let tags = MixTags(song)
         let renamed = try await retag(tags)
-        var artwork = await giveArtwork(tags, to: try madeBeforeTheArtwork(of: song))
+        let older = try madeBeforeTheArtwork(of: song)
+        var artwork = await giveArtwork(tags, to: older)
         let variants = try options.pending(for: song)
         guard !variants.isEmpty else {
             artwork += await artworkChanged(since: song, on: renamed)
             return Made(
                 files: [], total: 0, renamed: renamed.map(\.file),
-                coverLeftOut: tags.leavesCoverOut(of: renamed.count, as: options.format),
+                coverLeftOut: tags.leavesCoverOut(
+                    of: renamed.count + older.count, as: options.format),
                 givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
         }
         guard let stemFiles = song.stems else { throw Failure.noStems }
@@ -190,7 +192,7 @@ public struct SongExporter: Sendable {
         return Made(
             files: made, total: variants.count, renamed: renamed.map(\.file),
             coverLeftOut: tags.leavesCoverOut(
-                of: made.count + renamed.count, as: options.format),
+                of: made.count + renamed.count + older.count, as: options.format),
             givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
     }
 
@@ -356,9 +358,10 @@ extension SongExporter {
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
                 plan.add(renamed: try songOptions.retagged(for: song).count)
-                plan.add(
-                    givenArtwork: try songOptions.madeBeforeTheArtwork(of: song.withCoverAsSaved())
-                        .count)
+                plan.addArtwork(
+                    of: song.withCoverAsSaved(),
+                    toMixes: try songOptions.madeBeforeTheArtwork(of: song.withCoverAsSaved()).count
+                )
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),

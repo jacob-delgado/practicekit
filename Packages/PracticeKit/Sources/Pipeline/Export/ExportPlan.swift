@@ -35,6 +35,10 @@ public struct ExportPlan: Equatable, Sendable {
     /// The mixes kept that were made before their song's artwork
     /// changed, which it gives the artwork rather than make again.
     public private(set) var filesGivenArtwork = 0
+    /// Each song whose artwork changed since some of its mixes were made
+    /// but can't go on them, as it isn't a picture, or couldn't be read.
+    private var artworkLeftOff: [ArtworkLeftOff] = []
+
     /// The songs whose mixes folder couldn't be read to count them.
     /// Their export says what to do.
     public private(set) var songsUncounted = 0
@@ -96,10 +100,17 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Counts `count` mixes kept that it gives their song's artwork,
-    /// changed since they were made.
-    mutating func add(givenArtwork count: Int) {
-        filesGivenArtwork += count
+    /// Counts `count` mixes of `song` kept that were made before its
+    /// artwork changed: those it gives the artwork, where it can go in a
+    /// mix; else said apart, never promised.
+    mutating func addArtwork(of song: Song, toMixes count: Int) {
+        guard count > 0 else { return }
+        switch MixTags(song).cover {
+        case .picture: filesGivenArtwork += count
+        case .leftOut(let why):
+            artworkLeftOff.append(ArtworkLeftOff(song: song.name, mixes: count, why: why))
+        case .none: break
+        }
     }
 
     /// Counts `count` mixes kept that it renames for their song's tempo
@@ -177,6 +188,7 @@ public struct ExportPlan: Equatable, Sendable {
             if let renaming { sentences.append(renaming) }
             if let givingArtwork { sentences.append(givingArtwork) }
         }
+        sentences += artworkLeftOff.map(\.sentence)
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
             let their = songsUncounted == 1 ? "its" : "their"
@@ -335,8 +347,8 @@ public struct ExportPlan: Equatable, Sendable {
     }
 }
 
-/// What a plan says of a song apart: why its mixes are made again, or
-/// put in tune.
+/// What a plan says of a song apart: why its mixes are made again, put
+/// in tune, or can't take its new artwork.
 extension ExportPlan {
     /// A song recorded off A = 440 Hz, whose mixes are put in tune with it.
     public struct OffPitch: Equatable, Sendable {
@@ -394,6 +406,33 @@ extension ExportPlan {
                 ? "a semitone (one fret)" : "\(distance) semitones (\(distance) frets)"
             return "“[\(bracket)]” means the mix was moved \(direction) \(moved), "
                 + ExportPlan.forAGuitarInStandardTuning
+        }
+    }
+
+    /// A song's new artwork that can't go on its mixes made before it.
+    private struct ArtworkLeftOff: Equatable, Sendable {
+        /// The song's name.
+        let song: String
+        /// Its mixes made before its artwork changed.
+        let mixes: Int
+        /// Why it can't go on them.
+        let why: ExportReport.CoverLeftOut
+
+        /// That it can't, why, and what to do where choosing artwork
+        /// helps.
+        var sentence: String {
+            let one = mixes == 1
+            let made = one ? "the mix" : "the \(ExportPlan.mixes(mixes))"
+            let cantGoOn = "so it can't go on \(made) made before it."
+            switch why {
+            case .notAPicture:
+                return "\(song)'s new artwork isn't a picture PracticeKit can read, \(cantGoOn) "
+                    + "To change it, choose \(song) in the sidebar, then Song › Choose "
+                    + "Artwork…; the next export gives \(one ? "it" : "them") the artwork."
+            case .fileUnreadable:
+                return "\(song)'s new artwork couldn't be read from your library's disk, "
+                    + cantGoOn
+            }
         }
     }
 }
