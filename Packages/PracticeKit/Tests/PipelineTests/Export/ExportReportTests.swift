@@ -90,20 +90,24 @@ struct ExportReportTests {
     }
 
     private static let givenArtworkSaid = [
-        GivenArtwork(made: 0, given: 1, summary: "Put the new artwork on 1 mix."),
-        GivenArtwork(made: 0, given: 12, summary: "Put the new artwork on 12 mixes."),
-        GivenArtwork(made: 4, given: 12, summary: "Made 4 mixes. Put the new artwork on 12 mixes."),
+        GivenArtwork(made: 0, given: 1, summary: "Gave 1 mix the new artwork."),
+        GivenArtwork(made: 0, given: 12, summary: "Gave 12 mixes the new artwork."),
+        GivenArtwork(made: 4, given: 12, summary: "Made 4 mixes. Gave 12 mixes the new artwork."),
         GivenArtwork(
             made: 4, renamed: 3, given: 12,
-            summary: "Made 4 mixes, and renamed 3 for the song's tempo now. Put the new artwork "
-                + "on 12 mixes."),
+            summary: "Made 4 mixes, and renamed 3 for the song's tempo now. Gave 12 mixes the new "
+                + "artwork."),
         GivenArtwork(
             made: 4, stopped: true, given: 2,
-            summary: "Stopped after making 4 mixes. Put the new artwork on 2 mixes."),
+            summary: "Gave 2 mixes the new artwork. Stopped after making 4 mixes."),
+        GivenArtwork(
+            made: 0, stopped: true, given: 3,
+            summary: "Gave 3 mixes the new artwork. Stopped before any mixes were made."),
     ]
 
-    /// Mixes given their song's new artwork are said after what else
-    /// the export did: nothing was made of them again.
+    /// Mixes given their song's new artwork are said as done, after what
+    /// else the export did, nothing made of them again; or, stopped,
+    /// before the stop, as it ends what was done.
     @Test(arguments: givenArtworkSaid)
     func mixesGivenNewArtworkAreSaid(export: GivenArtwork) {
         // Arrange

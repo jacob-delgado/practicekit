@@ -96,13 +96,15 @@ public struct ExportReport: Equatable, Sendable {
     }
 
     /// What it came to, in a sentence: "Made 12 mixes.", "Every mix was
-    /// already there.", or that it was stopped; then the mixes given their
-    /// song's new artwork, if any: "Put the new artwork on 12 mixes.". Each
-    /// file is a mix, as the sheet and its progress count them.
+    /// already there.", or that it was stopped; and the mixes given their
+    /// song's new artwork, if any, as done: "Gave 12 mixes the new
+    /// artwork.", before a stop, which ends what was done. Each file is a
+    /// mix, as the sheet and its progress count them.
     public var summary: String {
         guard filesGivenArtwork > 0 else { return made }
-        let artwork = "Put the new artwork on \(ExportPlan.mixes(filesGivenArtwork))."
-        guard wasStopped || filesMade > 0 || filesRenamed > 0 else { return artwork }
+        let artwork = "Gave \(ExportPlan.mixes(filesGivenArtwork)) the new artwork."
+        if wasStopped { return "\(artwork) \(made)" }
+        guard filesMade > 0 || filesRenamed > 0 else { return artwork }
         return "\(made) \(artwork)"
     }
 

@@ -306,7 +306,7 @@ struct ExportRetagTests {
             Issue.record("Not finished: \(runner.run.mode)")
             return
         }
-        #expect(report.summary == "Put the new artwork on 3 mixes.")
+        #expect(report.summary == "Gave 3 mixes the new artwork.")
         #expect(
             report.notes == [
                 "Harbor Road's mix “Harbor Road - 1.m4a” still has its old artwork, as it "
