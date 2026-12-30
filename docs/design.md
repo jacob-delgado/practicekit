@@ -5395,7 +5395,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   stopped it.", *Choose Library* and *Cancel*); then it ends and saves
   those, and asks again about a save of theirs that failed, without
   *Cancel*, as staying wouldn't bring them back, never again about what
-  the person chose to lose already, as Quit asks in the same words.
+  the person chose to lose already, as Quit asks in the same words. It
+  waits for takes still being saved, ten seconds at most, as Quit does,
+  and asks about one saving on past the wait ("A take is still being
+  saved", "If you choose another library now and it can't be saved,
+  you won't be told.", *Wait* and *Choose Anyway*); its row is written
+  once it is saved, as the same practice history opens for the library
+  chosen.
   Songs importing into the library left stop, and so does an export,
   once the mix in hand is made, as no sheet is left to show it, so the
   first question names them, the songs as Quit's does (Quit never meets
