@@ -204,4 +204,57 @@ struct ExportCoverLeftOutTests {
             ])
         #expect(!runner.run.offersExportAgain)
     }
+
+    /// `song`'s cover saved again as `cover`, now, as the library lists
+    /// it then.
+    private static func saving(
+        _ cover: Data, for song: Song, in workspace: Workspace
+    ) throws -> Song {
+        try CoverArt.save(cover, in: song.folder)
+        return try #require(try workspace.listed().first)
+    }
+
+    /// A new cover that isn't a picture can't go on the mixes made before
+    /// it: the sheet never promises it, and says why, with what to do,
+    /// so Export has nothing to do for it.
+    @Test func aNewCoverThatIsntAPictureIsPromisedToNoMix() async throws {
+        // Arrange: every mix made an hour before a cover that isn't one
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (earlier, mixes) = try await ExportRetagTests.newArtwork(after: .aac, in: workspace)
+        let song = try Self.saving(Data("not a picture".utf8), for: earlier, in: workspace)
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), options: Fixture.options(.aac))
+
+        // Assert
+        #expect(plan.filesGivenArtwork == 0)
+        #expect(plan.makesNothing)
+        #expect(
+            plan.sentence.hasSuffix(
+                "Morning Tone's new artwork isn't a picture PracticeKit can read, so it can't go "
+                    + "on the \(mixes.count) mixes made before it. To change it, choose Morning "
+                    + "Tone in the sidebar, then Song › Choose Artwork…; the next export gives "
+                    + "them the artwork."))
+    }
+
+    /// Exported all the same, with another song, those mixes are said to
+    /// lack the song's artwork, as mixes made without it are, never
+    /// passed over as if every mix were as it should be.
+    @Test func mixesANewCoverThatIsntAPictureCantGoOnAreSaid() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (earlier, _) = try await ExportRetagTests.newArtwork(after: .aac, in: workspace)
+        let song = try Self.saving(Data("not a picture".utf8), for: earlier, in: workspace)
+
+        // Act
+        let made = try await SongExporter(
+            options: Fixture.options(.aac), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(made.givenArtwork.isEmpty)
+        #expect(made.coverLeftOut == .notAPicture)
+    }
 }
