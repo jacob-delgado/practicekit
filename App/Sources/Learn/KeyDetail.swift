@@ -135,7 +135,7 @@ struct KeyDetail: View {
                 hearing ? .silent : .alone(yardstick: false), of: hearable, click: metronome)
         }
         // "Drone" said, as the Modes view's checkbox says it.
-        .help("Up and down over a steady \(model.modal.notes[0])")
+        .help("Up and down over a steady \(Spelling.played(model.modal.notes[0]))")
     }
 
     /// `listed` under `heading`, with what `fits` over all of them if
