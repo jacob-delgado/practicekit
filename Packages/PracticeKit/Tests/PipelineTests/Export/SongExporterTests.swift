@@ -3,6 +3,7 @@ import Foundation
 import Library
 import Pipeline
 import Testing
+import UniformTypeIdentifiers
 
 @MainActor
 struct SongExporterTests {
@@ -97,7 +98,9 @@ struct SongExporterTests {
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
         #expect(tags.artist == "The Sines")
-        #expect(try tags.artwork == Self.artwork)
+        let artwork = try #require(tags.artwork)
+        #expect(CoverFixture.read(artwork).type == UTType.jpeg.identifier)
+        #expect(CoverFixture.read(artwork).width == CoverFixture.side)
     }
 
     @Test func mixesAsMP3CarryTheSameTagsAsAnM4A() async throws {
@@ -120,7 +123,9 @@ struct SongExporterTests {
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
         #expect(tags.artist == "The Sines")
-        #expect(try tags.artwork == Self.artwork)
+        let artwork = try #require(tags.artwork)
+        #expect(CoverFixture.read(artwork).type == UTType.jpeg.identifier)
+        #expect(CoverFixture.read(artwork).width == CoverFixture.side)
     }
 
     @Test func exportingAgainMakesNothingNew() async throws {

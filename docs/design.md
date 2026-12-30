@@ -3994,9 +3994,10 @@ suggestion the user takes is recorded.
   order; with "Replace mixes already made" on, it keeps the mixes this
   export made, by name, and replaces only those made before;
   a song's MP3 and M4A mixes carry its cover art (FLAC and WAV carry
-  no tags), as JPEG or PNG, which every player shows and an MP3's tag
-  takes (a cover saved as HEIC or TIFF goes in converted, upright, and
-  no larger than 1400 pixels a side), and a cover
+  no tags), made anew from its picture as JPEG, or PNG where it is
+  partly clear, which every player shows and an MP3's tag takes,
+  upright and no larger than 1400 pixels a side, never the cover's own
+  bytes, which a library may have kept as they came, and a cover
   that can't be read as a picture is left out of them, the end saying
   so behind an information sign, as the mixes are made and Export Again
   wouldn't change it. It says how to add artwork and put it in the
