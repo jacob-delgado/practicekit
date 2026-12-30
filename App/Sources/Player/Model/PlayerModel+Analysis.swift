@@ -166,12 +166,15 @@ extension PlayerModel {
     /// has no tempo at all (`SongTempo.takes(beatsTempo:)`): the song's
     /// tempo row, the bar and an export's names then read one tempo, an
     /// estimate until a person confirms one.
+    /// The tempo shows here only once it is saved, so this window never
+    /// reads a tempo the others don't, and every window reads the library
+    /// again only when it changed.
     private func keep(foundTempo bpm: Double) {
         guard song.tempo.takes(beatsTempo: bpm) else { return }
-        song = song.setting(\.tempo.foundBPM, to: bpm)
         let (journal, id) = (journal, song.id)
-        problems.attempt(.notSaved("\(song.name)'s tempo")) {
-            try journal.keepFoundTempo(bpm, ofSong: id)
+        problems.attempt(.notSaved("\(song.name)'s tempo")) { [weak self] in
+            guard try journal.keepFoundTempo(bpm, ofSong: id), let self else { return }
+            song = song.setting(\.tempo.foundBPM, to: bpm)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }

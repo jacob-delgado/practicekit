@@ -38,12 +38,15 @@ extension Journal {
     /// the song has one tempo everywhere: an estimate until a person
     /// confirms one. A tempo import found stays, and so does one a person
     /// gave a song with none found, which Song Tempo's choices are worked
-    /// out from. Throws ``Failure/songUnknown`` for a song not ready.
-    public func keepFoundTempo(_ bpm: Double, ofSong song: SongID) throws {
+    /// out from. Returns whether it kept it. Throws
+    /// ``Failure/songUnknown`` for a song not ready.
+    @discardableResult
+    public func keepFoundTempo(_ bpm: Double, ofSong song: SongID) throws -> Bool {
         try write {
             let record = try record(of: song)
-            guard record.foundTempoBPM == nil, record.confirmedTempoBPM == nil else { return }
+            guard record.foundTempoBPM == nil, record.confirmedTempoBPM == nil else { return false }
             record.foundTempoBPM = bpm
+            return true
         }
     }
 
