@@ -133,7 +133,7 @@ public struct SongSection: Equatable, Sendable, Identifiable {
     }
 
     /// Whether it starts or ends within a hundredth of a second of `seconds`.
-    fileprivate func hasEdge(at seconds: Double) -> Bool {
+    public func hasEdge(at seconds: Double) -> Bool {
         abs(start - seconds) <= SongSections.tolerance
             || abs(end - seconds) <= SongSections.tolerance
     }

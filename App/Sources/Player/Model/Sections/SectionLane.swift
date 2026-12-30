@@ -21,8 +21,14 @@ final class SectionLane {
     private let name: String
     /// The sections as the journal keeps them, once read.
     private(set) var kept = JournalRead<SongSections>.unread {
-        didSet { place.follow(sections, rigs: rigs) }
+        didSet {
+            shown.keep(kept.value ?? SongSections())
+            place.follow(sections, rigs: rigs)
+        }
     }
+    /// The sections as shown: the suggestions on the click's bars as they
+    /// are now, worked out from their edges as kept.
+    private var shown = ShownSections()
     /// Which rig each section plays for the person, and how their rig
     /// changes, once read.
     private var keptRigs = JournalRead<SectionRigs>.unread {
@@ -55,11 +61,11 @@ final class SectionLane {
         self.practicing = practicing
     }
 
-    /// The song's named parts; none while they weren't read.
+    /// The song's named parts, as shown; none while they weren't read.
     ///
-    /// SongPlace follows this from `kept`'s didSet: a new input needs
-    /// one too.
-    var sections: SongSections { kept.value ?? SongSections() }
+    /// SongPlace follows this from `kept`'s didSet and
+    /// ``show(onBars:songSeconds:)``: a new input needs one too.
+    var sections: SongSections { shown.shown }
 
     /// Which rig each section plays, and how the rig changes: none, by
     /// section, while they weren't read.
@@ -91,23 +97,35 @@ final class SectionLane {
         }
     }
 
-    /// Changes the sections, and keeps them in the journal for everyone;
-    /// not until they are read, as keeping the rest would remove them. A
+    /// Makes `change` to the sections as shown, and keeps what it changed
+    /// in the journal for everyone (``ShownSections/change(_:)``); not
+    /// until they are read, as keeping the rest would remove them. A
     /// section added that is the same part as one removed, within
     /// `leeway` seconds of each edge, a bar, is that one again
     /// (``Journal/setSections(_:of:leeway:at:)``). Every window's Today
     /// follows.
     func change(leeway: Double, _ change: (inout SongSections) -> Void) {
         if !kept.isRead { read() }
-        let sections: SongSections
-        do {
-            sections = try kept.change(change)
-        } catch {
-            // Unread: the read that failed is said in the window's notice,
-            // with Try Again, and nothing is kept over the journal's.
-            return
-        }
+        // Unread: the read that failed is said in the window's notice,
+        // with Try Again, and nothing is kept over the journal's.
+        guard kept.isRead else { return }
+        var changed = shown
+        changed.change(change)
+        let sections = changed.kept
+        kept = .read(sections)
         keep { journal, song in try journal.setSections(sections, of: song, leeway: leeway) }
+    }
+
+    /// Shows the suggestions on `barStarts`, the click's bars as they are
+    /// now, in a song `songSeconds` long, as the person moves its accent
+    /// or changes its beats: nothing is kept, so a bar changed and changed
+    /// back shows each where it was.
+    func show(onBars barStarts: [Double], songSeconds: Double) {
+        var moved = shown
+        moved.show(onBars: barStarts, songSeconds: songSeconds)
+        guard moved != shown else { return }
+        shown = moved
+        place.follow(sections, rigs: rigs)
     }
 
     /// Keeps a change of the sections with `write`, then reads them and
@@ -179,7 +197,8 @@ final class SectionLane {
     /// Keeps `found` as the song's suggested sections, `songSeconds` long,
     /// each edge, found on a whole second, moved onto the nearest of
     /// `barStarts`, the bars the click counts
-    /// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``).
+    /// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``):
+    /// kept so, and shown on the click's bars as they change.
     /// One the person has, or had and removed, keeps its identity and
     /// their name, within a bar either way, as long as `bars` says a bar
     /// lasts there (``Journal/keepFoundSections(_:of:barSeconds:at:)``).
@@ -191,19 +210,6 @@ final class SectionLane {
             to: barStarts, songSeconds: songSeconds, edgesLateBy: SectionFinder.edgeLateSeconds)
         keep { journal, song in
             try journal.keepFoundSections(snapped.all, of: song, barSeconds: bars.seconds(over:))
-        }
-    }
-
-    /// Moves the suggestions' edges onto `barStarts`, the click's bars as
-    /// they are now, as when the person moves its accent: the person's
-    /// sections stay, and nothing is kept unless an edge moved.
-    func moveSuggestions(onto barStarts: [Double], songSeconds: Double, leeway: Double) {
-        guard kept.isRead else { return }
-        var moved = sections
-        moved.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: 0)
-        guard moved != sections else { return }
-        change(leeway: leeway) {
-            $0.snapSuggestions(to: barStarts, songSeconds: songSeconds, edgesLateBy: 0)
         }
     }
 
