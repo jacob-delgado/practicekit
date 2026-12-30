@@ -336,3 +336,33 @@ struct LoopSavedAsSectionTests {
         #expect(line == nil)
     }
 }
+
+/// What a marking reads: a span's runs alone.
+extension LoopSavedAsSectionTests {
+    /// Each write fetches the runs over a loop of its own span of days
+    /// alone, never the person's whole history filtered after: counted as
+    /// rows fetched, which the runs marked can't show.
+    @Test func eachWriteFetchesOnlyTheLoopRunsOfItsSpan() async throws {
+        // Arrange: five clean over the riff and one over the solo on each
+        // of four days, three days apart
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for days in [-9, -6, -3, 0] {
+            try Self.play(
+                Array(repeating: 90, count: 6),
+                over: Array(repeating: Self.riff, count: 5) + [Self.solo], daysOn: days, by: sam,
+                in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        var fetched: [Int] = []
+
+        // Act: four days a write
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+            between: {}, fetched: { fetched.append($0) })
+
+        // Assert: today's and three days back's twelve, then six's six,
+        // then nine's six, the solo's among them
+        #expect(fetched == [12, 6, 6])
+    }
+}
