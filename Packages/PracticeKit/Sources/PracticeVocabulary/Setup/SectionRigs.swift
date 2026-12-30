@@ -43,28 +43,46 @@ public struct SectionRigs: Equatable, Sendable {
         sections.all.contains { slots[$0.id] != nil }
     }
 
-    /// The next section of `sections` starting after `seconds` and within
-    /// `window` more that switches the rig away from slot `current`, when
-    /// rigs switch by section: for "Chorus coming: B, Crunch".
+    /// The section of `sections` whose rig plays next, and its slot: the
+    /// first change after `seconds`, within `window` more, of the rig
+    /// ``slot(at:in:)`` calls for, away from slot `current`, when rigs
+    /// switch by section; at a section's start, or at a part's end, the
+    /// rig around it coming back: for "Chorus coming: B, Crunch". Nothing
+    /// is said coming that doesn't play.
     public func nextRigChange(
         in sections: SongSections, after seconds: Double, within window: Double,
         from current: RigSlot?
     ) -> (section: SongSection, slot: RigSlot)? {
-        guard rigSwitching == .bySection,
-            let next = sections.all.first(where: { $0.start > seconds && slots[$0.id] != nil }),
-            let slot = slots[next.id], next.start <= seconds + window, slot != current
-        else { return nil }
-        return (next, slot)
+        guard rigSwitching == .bySection else { return nil }
+        let edges = Set(sections.all.flatMap { [$0.start, $0.end] })
+            .filter { $0 > seconds && $0 <= seconds + window }
+        for edge in edges.sorted() {
+            guard let playing = rig(at: edge, in: sections) else { continue }
+            if playing.slot != current { return playing }
+        }
+        return nil
     }
 
     /// The rig slot the section of `sections` playing at `seconds` calls
     /// for, when rigs switch by section: its own, or where it keeps the
     /// rig that's on, as a part marked inside a chorus does by default,
-    /// the rig of the section around it, so nothing switches mid-phrase
-    /// (``SongSections/holding(_:)``).
+    /// the rig of the section around it, so nothing switches mid-phrase.
+    /// The innermost with a rig plays it, the person's or a suggestion
+    /// alike (``SongSections/holding(_:)``), so a rig set on a suggestion
+    /// inside a section of theirs plays, as it is said coming.
     public func slot(at seconds: Double, in sections: SongSections) -> RigSlot? {
         guard rigSwitching == .bySection else { return nil }
-        return sections.holding(seconds).lazy.compactMap { slots[$0.id] }.first
+        return rig(at: seconds, in: sections)?.slot
+    }
+
+    /// The innermost section of `sections` at `seconds` with a rig, and
+    /// its rig.
+    private func rig(
+        at seconds: Double, in sections: SongSections
+    ) -> (section: SongSection, slot: RigSlot)? {
+        sections.holding(seconds).lazy.compactMap { section in
+            slots[section.id].map { (section, $0) }
+        }.first
     }
 }
 

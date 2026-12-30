@@ -208,7 +208,7 @@ struct NestedSectionsTests {
             sections.all.map(\.name) == ["Verse", "Chorus", "Way in", "Hard bar", "Verse"])
     }
 
-    @Test func aNestedSectionNamesTheOneAroundIt() throws {
+    @Test func aPartLiesInsideTheOneAroundItOrAcrossWhereTwoMeet() throws {
         // Arrange
         var sections = Self.found
         sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
@@ -217,11 +217,11 @@ struct NestedSectionsTests {
         let into = try #require(sections.all.first { $0.name == "Into Chorus" })
 
         // Act
-        let around = [hardBar, into, Self.chorus].map { sections.around($0)?.name }
+        let settings = [hardBar, into, Self.chorus].map(sections.setting)
 
-        // Assert: the one across names the one its middle is in, the
-        // later where two meet there; the form names none
-        #expect(around == ["Chorus", "Chorus", nil])
+        // Assert: the one across names both it lies across; the form, none
+        #expect(
+            settings == [.inside([Self.chorus]), .across([Self.firstVerse, Self.chorus]), nil])
     }
 
     @Test func theSectionsUnderAMomentPutTheOnePlayingFirst() {
@@ -234,5 +234,50 @@ struct NestedSectionsTests {
 
         // Assert
         #expect(under == ["Hard bar", "Chorus"])
+    }
+
+    @Test func aPartNamesEachSectionItLiesInsideTheInnermostFirst() throws {
+        // Arrange: a bend in the solo's last bars
+        var sections = SongSections()
+        sections.save(SongSection(name: "Solo", start: 60, end: 90), leeway: Self.bar)
+        sections.save(SongSection(name: "Solo end", start: 80, end: 90), leeway: Self.bar)
+        sections.save(SongSection(name: "Bend", start: 85, end: 86.5), leeway: Self.bar)
+        let bend = try #require(sections.all.first { $0.name == "Bend" })
+
+        // Act
+        let setting = sections.setting(of: bend)
+
+        // Assert
+        guard case .inside(let around) = setting else {
+            Issue.record("Bend lies inside \(String(describing: setting))")
+            return
+        }
+        #expect(around.map(\.name) == ["Solo end", "Solo"])
+    }
+
+    @Test func ofTwoSavedSectionsMeetingByLittleTheLaterPlaysWhateverTheirLengths() {
+        // Arrange: the chorus saved with a bar before it, over the verse's
+        // end: once longer than the verse, once shorter
+        let verse = SongSection(name: "Verse", start: 10, end: 30)
+        let longer = SongSections([verse, SongSection(name: "Chorus", start: 28, end: 50)])
+        let shorter = SongSections([verse, SongSection(name: "Chorus", start: 28, end: 45)])
+
+        // Act
+        let playing = [longer, shorter].map { $0.section(at: 29)?.name }
+
+        // Assert
+        #expect(playing == ["Chorus", "Chorus"])
+    }
+
+    @Test func theFormsSectionIsTheOutermostThere() {
+        // Arrange: Hard bar inside the chorus
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+
+        // Act
+        let form = sections.formSection(at: 54)
+
+        // Assert
+        #expect(form?.name == "Chorus")
     }
 }

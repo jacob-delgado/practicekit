@@ -62,18 +62,68 @@ public struct SongSection: Equatable, Sendable, Identifiable {
     /// How long it lasts.
     fileprivate var durationSeconds: Double { end - start }
 
-    /// Whether, both under `seconds`, it is the one playing there before
-    /// `other`: starting or going on there before ending there, then the
-    /// person's before a suggestion, then the shorter, then the later to
-    /// start.
-    fileprivate func plays(before other: SongSection, at seconds: Double) -> Bool {
-        let (goesOn, otherGoesOn) = (end > seconds, other.end > seconds)
-        if goesOn != otherGoesOn { return goesOn }
-        if isConfirmed != other.isConfirmed { return isConfirmed }
-        if durationSeconds != other.durationSeconds {
-            return durationSeconds < other.durationSeconds
-        }
+    /// How much of the song it shares with `other`, in seconds.
+    fileprivate func shared(with other: SongSection) -> Double {
+        max(0, min(end, other.end) - max(start, other.start))
+    }
+
+    /// Whether it lies inside `other`, the longer, as a hard bar lies in
+    /// a chorus.
+    fileprivate func liesInside(_ other: SongSection) -> Bool {
+        durationSeconds < other.durationSeconds
+            && start >= other.start - SongSections.tolerance
+            && end <= other.end + SongSections.tolerance
+    }
+
+    /// Whether it lies across an edge of `other`, the longer, with more
+    /// than a quarter of it in `other`, as a spot leading into the chorus
+    /// lies across where the verse meets it. Less than that, as a
+    /// section saved with a bar before it reaches into the one before,
+    /// and the two only meet.
+    fileprivate func liesAcross(_ other: SongSection) -> Bool {
+        durationSeconds < other.durationSeconds && !liesInside(other)
+            && shared(with: other) > durationSeconds / 4
+    }
+
+    /// Whether it is a part marked in `other`: inside it, or across its
+    /// edge.
+    fileprivate func isNested(in other: SongSection) -> Bool {
+        liesInside(other) || liesAcross(other)
+    }
+
+    /// Whether, the two holding the same moment, it plays there rather
+    /// than `other`: it is marked in `other`, or the two only meet and
+    /// it starts later, whichever is the longer, so the answer never
+    /// flips as one of them is moved.
+    fileprivate func plays(over other: SongSection) -> Bool {
+        if isNested(in: other) { return true }
+        if other.isNested(in: self) { return false }
         return start > other.start
+    }
+
+    /// Whether it holds all of `stretch`: a moment anywhere in it, or a
+    /// stretch from its start to its end at most.
+    fileprivate func holds(_ stretch: ClosedRange<Double>) -> Bool {
+        guard stretch.lowerBound < stretch.upperBound else {
+            return range.contains(stretch.lowerBound)
+        }
+        return start <= stretch.lowerBound + SongSections.tolerance
+            && end >= stretch.upperBound - SongSections.tolerance
+    }
+
+    /// Whether a run over `stretch` plays all of it, as a run over a
+    /// chorus plays a hard bar inside it: clean, it counts for it too.
+    public func isPlayedWhole(by stretch: ClosedRange<Double>) -> Bool {
+        stretch.lowerBound <= start + SongSections.tolerance
+            && stretch.upperBound >= end - SongSections.tolerance
+    }
+
+    /// Whether it goes on past `stretch`, a moment: of the sections
+    /// holding a moment, one ending there plays only after those going
+    /// on, so a click on a section, which plays from its start, plays it.
+    /// Every one holding a longer stretch goes on.
+    fileprivate func goesOn(past stretch: ClosedRange<Double>) -> Bool {
+        stretch.lowerBound < stretch.upperBound || end > stretch.upperBound
     }
 
     /// Whether it and `other` share some of the song, each drawn at least
@@ -112,7 +162,10 @@ public struct SongSection: Equatable, Sendable, Identifiable {
 /// A song's sections, ordered by where they start. One may lie inside
 /// another, as a hard bar marked in a chorus does, or across where two
 /// meet, as a spot leading into the chorus does: each stays whole, on a
-/// row of its own beneath the one around it (``rows(eachAtLeast:)``).
+/// row of its own beneath the one around it (``rows(eachAtLeast:)``). Two questions
+/// of them name a section for everything else: the part practiced over a
+/// stretch of the song (``section(practicedOver:)``), and the section of
+/// the song's form at a moment (``formSection(at:)``).
 public struct SongSections: Equatable, Sendable {
     /// The sections, in song order: by where each starts, the longer first
     /// where two start together, as next and previous section step through
@@ -137,20 +190,104 @@ public struct SongSections: Equatable, Sendable {
             ? first.start < second.start : first.durationSeconds > second.durationSeconds
     }
 
-    /// The section playing at `seconds`, if any: the first of
-    /// ``holding(_:)``, the innermost of the person's there, else the
-    /// innermost suggestion.
+    /// The section playing at `seconds`, if any: the part practiced there
+    /// (``section(practicedOver:)``), the innermost of the person's, else
+    /// the innermost suggestion.
     public func section(at seconds: Double) -> SongSection? {
-        holding(seconds).first
+        section(practicedOver: seconds...seconds)
     }
 
-    /// The sections under `seconds`, the one playing there first: the
-    /// person's before suggestions, the innermost first (the shorter, then
-    /// the later to start), and one ending there after those starting, so
-    /// a click on a section, which plays from its start, plays it. A
-    /// section's rig, where it has none, is the next one's here.
+    /// The part being practiced over `stretch`, a loop or a run, or a
+    /// moment of the song: the innermost of the person's sections holding
+    /// all of it, else the innermost suggestion (``holding(all:)``).
+    /// A miss on a loop over most of the chorus is a miss in the chorus,
+    /// not in a hard bar its middle falls in. Where none holds all of it,
+    /// as a loop across where a verse meets the chorus, the form's
+    /// section at its middle (``formSection(at:)``). At a moment where one
+    /// section ends and another starts, the one starting, as a click on a
+    /// section plays it from its start.
+    public func section(practicedOver stretch: ClosedRange<Double>) -> SongSection? {
+        let holding = holding(all: stretch)
+        let goingOn = holding.prefix { $0.goesOn(past: stretch) }
+        let held = goingOn.isEmpty ? holding[...] : goingOn
+        if let first = held.first(where: \.isConfirmed) ?? held.first { return first }
+        return formSection(at: (stretch.lowerBound + stretch.upperBound) / 2)
+    }
+
+    /// The section of the song's form at `seconds`: of those there, the
+    /// one marked in none of the others, as the chorus is around a hard
+    /// bar; the later to start where two only meet. Saved or suggested
+    /// alike: what the song is doing there, as its chords are placed.
+    public func formSection(at seconds: Double) -> SongSection? {
+        let holding = holding(seconds)
+        return holding.first { inner in !holding.contains { inner.isNested(in: $0) } }
+    }
+
+    /// The sections under `seconds`, the one playing there first
+    /// (``holding(all:)``).
     public func holding(_ seconds: Double) -> [SongSection] {
-        all.filter { $0.range.contains(seconds) }.sorted { $0.plays(before: $1, at: seconds) }
+        holding(all: seconds...seconds)
+    }
+
+    /// The sections holding all of `stretch`, the innermost first: one
+    /// marked in another before it, the later to start where two only
+    /// meet, then the shorter, then the later to start; and, for a moment,
+    /// one ending there after those going on. Saved and suggested alike:
+    /// a section's rig, where it has none, is the next one's here.
+    public func holding(all stretch: ClosedRange<Double>) -> [SongSection] {
+        let holders = all.filter { $0.holds(stretch) }
+        return holders.map { section in
+            Holder(
+                section: section, goesOn: section.goesOn(past: stretch),
+                depth: holders.count { section.plays(over: $0) })
+        }
+        .sorted(by: Holder.isInner)
+        .map(\.section)
+    }
+
+    /// A section holding a stretch, ranked for ``holding(all:)``.
+    private struct Holder {
+        let section: SongSection
+        /// Whether it goes on past the stretch: a moment where one ends is
+        /// the next one's.
+        let goesOn: Bool
+        /// How many of the others holding the stretch it plays over.
+        let depth: Int
+
+        /// Whether `first` is the inner of the two.
+        static func isInner(_ first: Holder, _ second: Holder) -> Bool {
+            if first.goesOn != second.goesOn { return first.goesOn }
+            if first.depth != second.depth { return first.depth > second.depth }
+            let (one, other) = (first.section, second.section)
+            if one.durationSeconds != other.durationSeconds {
+                return one.durationSeconds < other.durationSeconds
+            }
+            return one.start > other.start
+        }
+    }
+
+    /// Where a section lies among the others.
+    public enum Setting: Equatable, Sendable {
+        /// Inside these, the innermost first: a bend in a solo's last bars
+        /// lies inside them and inside the solo.
+        case inside([SongSection])
+        /// Across the edge of each of these, in song order: a spot leading
+        /// into the chorus lies across where the verse meets it.
+        case across([SongSection])
+    }
+
+    /// Where `section` lies: inside the sections it is marked in, or
+    /// across them; nil for one of the form, marked in none. A part is
+    /// played back out through them: "then all of Solo end, then all of
+    /// Solo".
+    public func setting(of section: SongSection) -> Setting? {
+        let around = all.filter { $0.id != section.id }
+        let inside = around.filter(section.liesInside)
+        if !inside.isEmpty {
+            return .inside(inside.sorted { $0.durationSeconds < $1.durationSeconds })
+        }
+        let across = around.filter(section.liesAcross)
+        return across.isEmpty ? nil : .across(across)
     }
 
     /// The sections in rows, as the strip draws them, the top row first and
@@ -211,7 +348,7 @@ public struct SongSections: Equatable, Sendable {
     /// section before a suggestion over the same stretch, as one saved
     /// from a suggestion's loop is.
     public func section(spanning loop: ClosedRange<Double>, leeway: Double) -> SongSection? {
-        let reach = -0.01...(leeway + 0.01)
+        let reach = -Self.tolerance...(leeway + Self.tolerance)
         let fits = all.compactMap { section -> (section: SongSection, overhang: Double)? in
             let early = section.start - loop.lowerBound
             let late = loop.upperBound - section.end

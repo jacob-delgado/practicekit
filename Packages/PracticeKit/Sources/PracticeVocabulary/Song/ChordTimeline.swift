@@ -189,9 +189,10 @@ extension ChordTimeline {
     /// (``section(of:in:)``). Nil when the chord sounds in sections of two
     /// names, outside them all, or never.
     public func onlySection(of chord: Chord, in sections: SongSections) -> String? {
+        let kept = Self.kept(sections)
         let names = Set(
             changes.indices.filter { changes[$0].chord == chord }.map {
-                section(of: $0, in: sections)
+                section(of: $0, in: kept)
             })
         guard names.count == 1, let only = names.first else { return nil }
         return only
@@ -200,8 +201,9 @@ extension ChordTimeline {
     /// The chords that sound in the sections called `name`, each once, in
     /// the order each first sounds there.
     public func chords(inSection name: String, of sections: SongSections) -> [Chord] {
+        let kept = Self.kept(sections)
         var chords: [Chord] = []
-        for change in changes.indices.filter({ section(of: $0, in: sections) == name })
+        for change in changes.indices.filter({ section(of: $0, in: kept) == name })
             .map({ changes[$0] }) where !chords.contains(change.chord)
         {
             chords.append(change.chord)
@@ -209,13 +211,20 @@ extension ChordTimeline {
         return chords
     }
 
-    /// The name of the section the change at `index` sounds in: where its
+    /// The sections the person kept: only those name a chord's place, as a
+    /// guess isn't named as fact.
+    private static func kept(_ sections: SongSections) -> SongSections {
+        SongSections(sections.all.filter(\.isConfirmed))
+    }
+
+    /// The name of the section of the song's form the change at `index`
+    /// sounds in, of `kept` (``SongSections/formSection(at:)``): where its
     /// middle falls, so a chord found a moment before its section starts
     /// is still in it, and the last change, with no next to end it, where
-    /// it starts. Only a section the person kept counts, as a guess isn't
-    /// named as fact; of two there, the later, as the player names it.
-    private func section(of index: Int, in sections: SongSections) -> String? {
+    /// it starts. A part marked inside a section is in the section, so a
+    /// chord in a chorus's hard bar is a chorus chord.
+    private func section(of index: Int, in kept: SongSections) -> String? {
         let middle = (changes[index].time + end(of: index, songEnd: changes[index].time)) / 2
-        return sections.all.last { $0.isConfirmed && $0.range.contains(middle) }?.name
+        return kept.formSection(at: middle)?.name
     }
 }
