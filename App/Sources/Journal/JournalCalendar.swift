@@ -43,18 +43,23 @@ struct JournalCalendar: View {
             HStack {
                 Text(model.month.formatted(.dateTime.month(.wide).year())).font(.headline)
                 Spacer()
-                Button("Previous Month", systemImage: "chevron.left") {
-                    model.showMonth(-1)
+                // Joined, as Calendar's "‹ Today ›" is: the bezel says
+                // Today is a button, and draws its word in the label
+                // color, not the secondary gray a borderless one has.
+                ControlGroup {
+                    Button("Previous Month", systemImage: "chevron.left") {
+                        model.showMonth(-1)
+                    }
+                    .labelStyle(.iconOnly)
+                    Button("Today", action: showToday)
+                        .help("Show today in the calendar")
+                    Button("Next Month", systemImage: "chevron.right") {
+                        model.showMonth(1)
+                    }
+                    .labelStyle(.iconOnly)
                 }
-                .labelStyle(.iconOnly)
-                Button("Today", action: showToday)
-                    .help("Show today in the calendar")
-                Button("Next Month", systemImage: "chevron.right") {
-                    model.showMonth(1)
-                }
-                .labelStyle(.iconOnly)
+                .fixedSize()
             }
-            .buttonStyle(.borderless)
             days
             Text(
                 "Click a day, up to today, to open it, or press Tab, then use the arrow keys and Return. Mark a lesson day from an open day, by Control-clicking it, or from the Session menu."
