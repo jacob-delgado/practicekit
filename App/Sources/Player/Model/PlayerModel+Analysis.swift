@@ -35,6 +35,15 @@ extension PlayerModel {
     var barStarts: [Double] {
         clickGrid.barStarts(onBeatsAt: beatTimes, of: bar)
     }
+
+    /// Shows the suggested sections on the click's bars as they are now,
+    /// and has the loop measured by them again, a loop reaching a bar
+    /// past a section's edges being its: as the bar, the beats found or
+    /// the click's tempo change.
+    func barsChanged() {
+        sectionLane.show(onBars: barStarts, songSeconds: durationSeconds)
+        followLoop()
+    }
 }
 
 /// What the player works out from a song's sound once its stems load: where
@@ -93,6 +102,7 @@ extension PlayerModel {
     /// yet: the bar follows once they are.
     func regrid(from old: Song) {
         player?.clickGrid = clickGrid
+        barsChanged()
         guard foundBeatsBPM != nil else {
             if songAwaitingBeats == nil { songAwaitingBeats = old }
             return
@@ -104,6 +114,7 @@ extension PlayerModel {
     /// of tempo made while they were still to be found.
     func beatsFound() {
         player?.clickGrid = clickGrid
+        barsChanged()
         guard foundBeatsBPM != nil, let old = songAwaitingBeats else { return }
         songAwaitingBeats = nil
         bar.follow(from: savedGrid(of: old), to: savedGrid(of: song))

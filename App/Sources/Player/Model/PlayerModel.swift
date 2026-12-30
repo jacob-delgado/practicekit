@@ -198,7 +198,12 @@ final class PlayerModel {
     var isShowingTempo = false
     /// The tempo chosen in Song Tempo while it is open, for the click to
     /// play so it can be heard against the song; nil keeps the song's.
-    var tempoTried: Int? { didSet { player?.clickGrid = clickGrid } }
+    var tempoTried: Int? {
+        didSet {
+            player?.clickGrid = clickGrid
+            barsChanged()
+        }
+    }
     /// The changes to the song's tempo made here, which Edit › Undo and
     /// Redo act on; nil before the first.
     @ObservationIgnored var tempoEditor: TempoEditor?
@@ -224,9 +229,7 @@ final class PlayerModel {
     /// When each beat found falls, in seconds, for the notes' beat and bar
     /// lines; empty until found.
     var beatTimes: [Double] = [] {
-        // A loop reaching a bar past a section's edges is its, measured
-        // again by the beats there.
-        didSet { followLoop() }
+        didSet { barsChanged() }
     }
     /// The person practicing's takes of this song, oldest first.
     var takes: [TakeFiles.Kept] = []
@@ -297,8 +300,7 @@ final class PlayerModel {
             player?.beatsPerBar = bar.beats
             player?.accentOffset = bar.accentOffset
             keepBar()
-            sectionLane.moveSuggestions(
-                onto: barStarts, songSeconds: durationSeconds, leeway: barSeconds)
+            barsChanged()
         }
     }
 
