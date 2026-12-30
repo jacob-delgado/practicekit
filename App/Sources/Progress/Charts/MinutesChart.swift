@@ -41,7 +41,17 @@ struct MinutesChart: View {
                     )
                     .foregroundStyle(by: .value("Kind", Self.practiced))
                     if day.planned > 0 {
-                        // Drawn after the bar, so it shows across it.
+                        // Drawn after the bar, so it shows across it, on a
+                        // point of the page's ground either side: on the
+                        // green bar the dash, in the label color, is 1.5:1
+                        // dark; on its ground it is 10.8:1 dark and 14.4:1
+                        // light, and the ground 7.1:1 and 4.3:1 on the bar.
+                        RectangleMark(
+                            x: .value("Day", day.day, unit: .day),
+                            y: .value("Minutes", day.planned), width: .ratio(0.9), height: .fixed(5)
+                        )
+                        .foregroundStyle(.background)
+                        .accessibilityHidden(true)
                         RectangleMark(
                             x: .value("Day", day.day, unit: .day),
                             y: .value("Minutes", day.planned), width: .ratio(0.9), height: .fixed(3)
