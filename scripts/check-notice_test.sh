@@ -56,6 +56,18 @@ manifest() {
 readonly widget='.package(url: "https://github.com/acme/widget.git", exact: "2.0.0")'
 readonly gadget='.package(url: "https://github.com/acme/gadget.git", exact: "1.0.0")'
 
+# project writes the app's Xcode project, as Xcode writes it (JSON with
+# trailing commas), its packages list the entries given.
+#   project <root> <entry>...
+project() {
+  local root="$1"
+  shift
+  mkdir -p "${root}/App.xcodeproj"
+  printf '%s\n' '{' '  "default-configuration": "Debug",' '  "packages": [' "$@" '  ],' '}' \
+    >"${root}/App.xcodeproj/project.xcproj"
+}
+readonly local_kit='    { "kind": "local", "path": "Packages/Kit", },'
+
 # repo makes a repository that ships what NOTICE lists, and prints its
 # root. Its files are left unstaged: the gate reads what git would commit.
 #   repo <name>
@@ -65,6 +77,7 @@ repo() {
     "${root}/Packages/Lib/ThirdParty/libthing" "${root}/Packages/Lib/Sources/Lib"
   git -C "${root}" init -q
   manifest "${root}/Packages/Kit/Package.swift" "${widget}"
+  project "${root}" "${local_kit}"
   printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
     '      "location" : "https://github.com/acme/widget.git",' \
     '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    }' '  ],' '  "version" : 3' '}' \
@@ -209,6 +222,13 @@ notice "${longer_binary}" "  Prebuilt at Packages/Kit/Frameworks/Local.xcframewo
 unreadable_binary="$(repo unreadable-binary)"
 printf '%s\n' '.binaryTarget(name: "Closed", url: "https://example.com/Closed.zip"' \
   >"${unreadable_binary}/Packages/Kit/Package.swift"
+remote_in_project="$(repo remote-in-project)"
+project "${remote_in_project}" "${local_kit}" \
+  '    { "kind": "remote", "repository": "https://github.com/acme/gadget.git", "version": { "version": "1.0.0", }, },'
+local_elsewhere="$(repo local-elsewhere)"
+project "${local_elsewhere}" "${local_kit}" '    { "kind": "local", "path": "Vendor/Gadget", },'
+unreadable_project="$(repo unreadable-project)"
+echo '{ "packages": [ ' >"${unreadable_project}/App.xcodeproj/project.xcproj"
 no_revision="$(repo no-revision)"
 edit "${no_revision}/NOTICE" 's/^  At revision .*$/  At its latest revision./'
 two_revisions="$(repo two-revisions)"
@@ -281,6 +301,12 @@ expect_output fail "a binary target in the manifest for Swift 6, Package@swift-6
   "Packages/Kit's manifest ${unlisted}" gate "${versioned_binary}"
 expect_output fail "a manifest SwiftPM can't evaluate" \
   "SwiftPM can't evaluate Packages/Kit's manifest" gate "${unreadable_binary}"
+expect_output fail "a remote package the Xcode project adds" \
+  "App.xcodeproj/project.xcproj adds the remote package https://github.com/acme/gadget.git" gate "${remote_in_project}"
+expect_output fail "a local package the Xcode project adds from outside Packages/" \
+  "App.xcodeproj/project.xcproj adds the local package Vendor/Gadget, outside Packages/" gate "${local_elsewhere}"
+expect_output fail "an Xcode project plutil can't read" \
+  "plutil can't read App.xcodeproj/project.xcproj" gate "${unreadable_project}"
 expect_output fail "a model whose lines name no revision" \
   "the model from https://huggingface.co/acme/big-model names no one revision" gate "${no_revision}"
 expect_output fail "a model whose lines name two revisions" \
