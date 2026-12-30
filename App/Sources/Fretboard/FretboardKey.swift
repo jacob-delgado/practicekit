@@ -151,7 +151,7 @@ struct FretboardKey: View {
         case .lit: Circle().fill(Color.accentColor)
         case .blank: BlankFret()
         case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
-        case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
+        case .openString: Circle().strokeBorder(.primary, lineWidth: 2)
         case .faded: FadedDot()
         }
     }
@@ -175,7 +175,7 @@ private struct HomeMark: View {
             Circle().strokeBorder(FretboardView.home, lineWidth: line)
             Group {
                 if isFaded {
-                    FadedDot(color: FretboardView.home)
+                    FadedDot(color: FretboardView.home, outline: AnyShapeStyle(FretboardView.home))
                 } else {
                     Circle().fill(FretboardView.home)
                 }
@@ -185,13 +185,15 @@ private struct HomeMark: View {
     }
 }
 
-/// A faded note as the board draws it: a pale dot, outlined in its color.
+/// A faded note as the board draws it: a pale dot, outlined in the
+/// secondary label color, or home's in its orange.
 private struct FadedDot: View {
     var color = Color.accentColor
+    var outline = AnyShapeStyle(.secondary)
 
     var body: some View {
         Circle().fill(color.opacity(FretboardView.fadedFill))
-            .overlay { Circle().strokeBorder(color, lineWidth: 1) }
+            .overlay { Circle().strokeBorder(outline, lineWidth: 1) }
     }
 }
 

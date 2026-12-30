@@ -250,6 +250,12 @@ struct FretboardView: View {
         let isMarked = marked.contains(place)
         let isLifted = lifted.contains(place)
         let color: Color = note.isRoot ? Self.home : isMarked ? .purple : .accentColor
+        // The accent is the person's, and yellow measures about 1.3:1 on
+        // the board, so where an accent mark has no fill or label to say
+        // it, its outline is in the label color: a faded dot's in the
+        // secondary one, which keeps it faded beside the dots played, and
+        // a played open string's ring in the primary one.
+        let isAccent = !note.isRoot && !isMarked
         // The note that makes the mode is a diamond, so its shape says it as
         // well as its color.
         let shape =
@@ -258,14 +264,15 @@ struct FretboardView: View {
             : squared.contains(place)
                 ? Path(roundedRect: dot, cornerRadius: radius * 0.3) : Path(ellipseIn: dot)
         // A faded note, an open string's too, is a pale dot with a thin
-        // outline in its full color: 3:1 against the board where a pale
-        // fill alone measured under 2:1, and unlike a played open string's
-        // empty ring, which it read as.
+        // outline, 3:1 against the board where a pale fill alone measured
+        // under 2:1, and unlike a played open string's empty ring, which it
+        // read as.
         if faded {
             context.fill(shape, with: .color(color.opacity(Self.fadedFill)))
-            context.stroke(shape, with: .color(color), lineWidth: 1)
+            context.stroke(
+                shape, with: isAccent ? .color(.secondary) : .color(color), lineWidth: 1)
         } else if note.fret == 0 {
-            context.stroke(shape, with: .color(color), lineWidth: 2)
+            context.stroke(shape, with: isAccent ? .color(.primary) : .color(color), lineWidth: 2)
         } else if isLifted {
             // Down like the rest, as the exercise starts.
             drawLiftingRing(around: center, radius: radius, color: color, in: &context)
@@ -332,6 +339,11 @@ extension FretboardView {
             x: low.x - radius, y: high.y - radius, width: radius * 2,
             height: low.y - high.y + radius * 2)
         context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
+        // Edged in the label color, so the strings it lies across show
+        // whatever accent the person chose (``drawNote``).
+        context.stroke(
+            Path(roundedRect: bar.insetBy(dx: 0.5, dy: 0.5), cornerRadius: radius - 0.5),
+            with: .color(.primary), lineWidth: 1)
         context.draw(
             Text("\(barre.finger)")
                 .font(
