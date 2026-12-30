@@ -71,8 +71,9 @@ final class ClickUITests: UITestCase {
             display(app, matching: Self.noTempo).appears(within: 5), "no tempo once it stops")
     }
 
-    /// The display's tempo figure with none to show: "–" over "BPM".
-    private static let noTempo = "(?s)Nothing playing.*–,? BPM.*"
+    /// The display's tempo figure with none to show: "–" over "BPM", said
+    /// "No tempo".
+    private static let noTempo = "(?s)Nothing playing.*No tempo.*"
 
     /// The bar's element, the display among them, whose words match
     /// `pattern`.
