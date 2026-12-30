@@ -4064,10 +4064,11 @@ suggestion the user takes is recorded.
   rating and note…" once rated), with *Unmark* and *Cancel*, the
   default, as Return shouldn't delete what the teacher asked for. *Edit
   › Undo Unmark Lesson Day* brings all three back, and Redo unmarks it
-  again; *Undo Mark Lesson Day* unmarks a day marked, a rating and note
-  given since going with it, and Redo puts them back. A step whose day
-  changed since, in another window, plays the alert sound and leaves it
-  as it is. On Today too, while the page shows; VoiceOver hears each
+  again; *Undo Mark Lesson Day* unmarks a day marked, and Redo marks it
+  again. A step whose day changed since, rated, written about, marked
+  or unmarked, here or in another window, plays the alert sound and
+  leaves it as it is, so Undo never deletes what was given after the
+  step. On Today too, while the page shows; VoiceOver hears each
   change ("December 12 marked as a lesson day"). The note stays in the
   journal: a report carries none yet (a report file change, for a
   later release). A day without practice is listed too when it is a lesson

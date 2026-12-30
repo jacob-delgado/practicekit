@@ -55,14 +55,16 @@ extension Journal {
         }
     }
 
-    /// Marks `date`'s day in `calendar` a lesson day for `person`: whether
-    /// it was marked now, not already one, whose rating and note stay.
+    /// Marks `date`'s day in `calendar` a lesson day for `person`: the
+    /// lesson as marked, not rated and with no note, for Undo to unmark
+    /// (``unmarkLesson(_:for:)``), or nil where the day was a lesson day
+    /// already, whose rating and note stay.
     public func markLesson(
         on date: Date, for person: Person, calendar: Calendar = .current
-    ) throws -> Bool {
-        guard try lesson(on: date, for: person, calendar: calendar) == nil else { return false }
+    ) throws -> LessonAsLeft? {
+        guard try lesson(on: date, for: person, calendar: calendar) == nil else { return nil }
         try write { try markLessonDay(true, on: date, for: person, calendar: calendar) }
-        return true
+        return LessonAsLeft(day: DayNumber(date, in: calendar), feeling: nil, note: "")
     }
 
     /// Unmarks `person`'s lesson on `date`'s day in `calendar`, its rating
@@ -74,9 +76,19 @@ extension Journal {
         guard let lesson = try lesson(on: date, for: person, calendar: calendar) else {
             return nil
         }
-        let unmarked = LessonAsLeft(day: lesson.day, feeling: lesson.feeling, note: lesson.note)
+        let unmarked = LessonAsLeft(lesson)
         try write { context.delete(lesson) }
         return unmarked
+    }
+
+    /// Unmarks `person`'s lesson on `lesson`'s day while it is as
+    /// `lesson` has it: whether it was, as a day rated, written about or
+    /// unmarked since keeps what it has now.
+    public func unmarkLesson(_ lesson: LessonAsLeft, for person: Person) throws -> Bool {
+        guard let now = try self.lesson(on: lesson.day, for: person), LessonAsLeft(now) == lesson
+        else { return false }
+        try write { context.delete(now) }
+        return true
     }
 
     /// Puts `lesson` back for `person` as it was unmarked: whether it was,
@@ -174,8 +186,10 @@ extension Journal {
     }
 }
 
-/// A lesson as a change left it: its day, how it felt and its note, as
-/// it was unmarked, which ``Journal/putBack(_:for:)`` puts back.
+/// A lesson as a change left it: its day, how it felt and its note. One
+/// unmarked is what ``Journal/putBack(_:for:)`` puts back; one marked or
+/// put back is what ``Journal/unmarkLesson(_:for:)`` unmarks, only while
+/// the day still has it so.
 public struct LessonAsLeft: Equatable, Sendable {
     /// The lesson's day.
     public let day: DayNumber
@@ -183,4 +197,11 @@ public struct LessonAsLeft: Equatable, Sendable {
     public let feeling: PracticeSession.Feeling?
     /// What was written about it.
     public let note: String
+}
+
+extension LessonAsLeft {
+    /// `lesson` as it is now.
+    init(_ lesson: LessonDay) {
+        self.init(day: lesson.day, feeling: lesson.feeling, note: lesson.note)
+    }
 }

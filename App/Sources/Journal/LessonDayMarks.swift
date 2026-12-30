@@ -73,11 +73,14 @@ final class LessonDayMarks {
     }
 
     /// Marks `day`, the start of a day, unless it is a lesson day already:
-    /// Undo unmarks it, a rating and note given since going with it, and
-    /// Redo puts them back.
+    /// Undo unmarks it while it has no rating or note, and Redo marks it
+    /// again.
     private func mark(_ day: Date, for person: Person) throws {
-        guard try journal.markLesson(on: day, for: person, calendar: calendar) else { return }
-        undo.offer(Self.markName) { [weak self] in self?.step(unmarking: day, as: Self.markName) }
+        guard let marked = try journal.markLesson(on: day, for: person, calendar: calendar)
+        else { return }
+        undo.offer(Self.markName) { [weak self] in
+            self?.step(unmarking: marked, as: Self.markName)
+        }
         show(.marked(day))
         say("marked as a lesson day", of: day)
     }
@@ -91,6 +94,27 @@ final class LessonDayMarks {
             NSSound.beep()
             return
         }
+        unmarked(lesson, offeredAs: name)
+    }
+
+    /// Unmarks `lesson` while its day has it as a change here left it,
+    /// as a rating or note given since, here or in another window, would
+    /// go with it unasked: `name`'s Undo, or Redo, puts it back.
+    private func unmark(
+        _ lesson: LessonAsLeft, for person: Person, offeredAs name: String
+    )
+        throws
+    {
+        guard try journal.unmarkLesson(lesson, for: person) else {
+            NSSound.beep()
+            return
+        }
+        unmarked(lesson, offeredAs: name)
+    }
+
+    /// `lesson` just unmarked: `name`'s Undo, or Redo, puts it back.
+    private func unmarked(_ lesson: LessonAsLeft, offeredAs name: String) {
+        let day = lesson.day.start(in: calendar)
         undo.offer(name) { [weak self] in self?.step(puttingBack: lesson, as: name) }
         show(.unmarked(day))
         say("unmarked as a lesson day", of: day)
@@ -109,14 +133,15 @@ final class LessonDayMarks {
             NSSound.beep()
             return
         }
-        undo.offer(name) { [weak self] in self?.step(unmarking: day, as: name) }
+        undo.offer(name) { [weak self] in self?.step(unmarking: lesson, as: name) }
         show(.putBack(day, feeling: lesson.feeling, note: lesson.note))
         say("put back as a lesson day", of: day)
     }
 
-    /// Edit › Undo or Redo unmarking `day`, offered as `name`.
-    private func step(unmarking day: Date, as name: String) {
-        attempt(on: day) { [self] person in try unmark(day, for: person, offeredAs: name) }
+    /// Edit › Undo or Redo unmarking `lesson`, offered as `name`.
+    private func step(unmarking lesson: LessonAsLeft, as name: String) {
+        let day = lesson.day.start(in: calendar)
+        attempt(on: day) { [self] person in try unmark(lesson, for: person, offeredAs: name) }
     }
 
     /// Edit › Undo or Redo putting `lesson` back, offered as `name`.
