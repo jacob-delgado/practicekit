@@ -128,17 +128,18 @@ source_url() {
 # resolved_pins prints each package a Package.resolved of the app's
 # packages (Packages/*) pins:
 #   resolved file, address (as source_url gives it), version, revision
-# It fails on a Package.resolved without a list of pins (.pins), as
-# versions 2 and 3 give them, and on a pin with no location, as a
-# registry package's is: an older file, one jq can't parse, or such a
-# pin would otherwise read as pinning nothing.
+# It fails on a Package.resolved that isn't of version 2 or 3, with its
+# list of pins (.pins), and on a pin with no location, as a registry
+# package's is: an older file (SwiftPM reads one by its version, so a
+# .pins beside version 1's own would be a decoy), one jq can't parse,
+# or such a pin would otherwise read as pinning nothing.
 #   resolved_pins <root>
 resolved_pins() {
   local base="$1" files resolved pins location version revision
   files="$(repository_files "${base}" 'Packages/*/Package.resolved')" || return 1
   while IFS= read -r resolved; do
     [[ -n "${resolved}" ]] || continue
-    if ! pins="$(jq -r 'if (.pins | type) == "array" then .pins[] else error("no list of pins") end
+    if ! pins="$(jq -r 'if (.version | IN(2, 3)) and (.pins | type) == "array" then .pins[] else error("no list of pins") end
       | if (.location // "") == "" then error("\(.identity // "a package") is pinned with no location")
         else [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f") end' \
       "${base}/${resolved}")"; then

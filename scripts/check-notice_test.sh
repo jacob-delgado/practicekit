@@ -145,6 +145,11 @@ edit "${no_license_text}/NOTICE" '/^- Fast Math/,/^$/{/In the app:/d;}'
 no_source="$(repo no-source)"
 # shellcheck disable=SC2016 # sed's $, the last line, not bash's
 edit "${no_source}/NOTICE" '/^- Big Model/,${/Source:/d;}'
+decoy_pins="$(repo decoy-pins)"
+printf '%s\n' '{' '  "pins" : [],' '  "object" : { "pins" : [ { "package" : "evil",' \
+  '    "repositoryURL" : "https://github.com/evil/evil.git",' \
+  '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
+  >"${decoy_pins}/Packages/Kit/Package.resolved"
 old_resolved="$(repo old-resolved)"
 printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "repositoryURL" : "https://github.com/evil/evil.git",' \
@@ -286,6 +291,8 @@ expect_output fail "a component the app ships without its license text in the ap
   "Fast Math names no license text in the app" gate "${no_license_text}"
 expect_output fail "a Package.resolved whose pins can't be read" \
   "Packages/Kit/Package.resolved has pins jq can't read" gate "${old_resolved}"
+expect_output fail "a version 1 Package.resolved with an empty list of pins beside its own" \
+  "Packages/Kit/Package.resolved has pins jq can't read" gate "${decoy_pins}"
 expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
   gate "${nothing_listed}"
 expect_output fail "a repository with nothing to hold the NOTICE to" \
