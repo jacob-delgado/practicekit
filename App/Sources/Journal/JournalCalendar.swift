@@ -2,11 +2,12 @@ import AppKit
 import Journal
 import SwiftUI
 
-/// The journal's month calendar: the month's name between Previous Month
-/// and Next Month, and its days, each opening below (docs/design.md,
-/// *Journal*). Its days are one control, as Calendar's month view is: Tab
-/// reaches it once, the arrow keys move a day or a week, Page Up and Page
-/// Down a month, and Space or Return opens the day the keyboard is on.
+/// The journal's month calendar: the month's name, then Previous Month,
+/// Today and Next Month, as Calendar has them, and its days, each opening
+/// below (docs/design.md, *Journal*). Its days are one control, as
+/// Calendar's month view is: Tab reaches it once, the arrow keys move a
+/// day or a week, Page Up and Page Down a month, and Space or Return
+/// opens the day the keyboard is on.
 struct JournalCalendar: View {
     @Bindable var model: JournalModel
     /// Brings the calendar back into view, as a move made with the page
@@ -40,13 +41,14 @@ struct JournalCalendar: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
+                Text(model.month.formatted(.dateTime.month(.wide).year())).font(.headline)
+                Spacer()
                 Button("Previous Month", systemImage: "chevron.left") {
                     model.showMonth(-1)
                 }
                 .labelStyle(.iconOnly)
-                Spacer()
-                Text(model.month.formatted(.dateTime.month(.wide).year())).font(.headline)
-                Spacer()
+                Button("Today", action: showToday)
+                    .help("Show today in the calendar")
                 Button("Next Month", systemImage: "chevron.right") {
                     model.showMonth(1)
                 }
@@ -63,6 +65,7 @@ struct JournalCalendar: View {
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Calendar")
+        .focusedSceneValue(\.calendarToday, CalendarToday(show: showToday))
     }
 
     /// The month's days under their weekdays: one control the keyboard
@@ -149,6 +152,16 @@ struct JournalCalendar: View {
         dayToOpen = nil
         model.showMonth(of: keyboardDay)
         spokenDay = keyboardDay
+        bringIntoView()
+    }
+
+    /// Shows today's month, the keyboard on today, as Calendar's Today
+    /// does; the keyboard stays where it was, a note being typed too.
+    private func showToday() {
+        keyboardDay = model.calendar.startOfDay(for: .now)
+        dayToOpen = nil
+        model.showMonth(of: keyboardDay)
+        if hasKeys { spokenDay = keyboardDay }
         bringIntoView()
     }
 
@@ -363,6 +376,18 @@ private struct DayMarkStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         environment.backgroundProminence == .increased ? AnyShapeStyle(.primary) : color
     }
+}
+
+/// Go › Today in the Calendar: shows today's month, the keyboard on
+/// today, from the Journal's calendar while it shows.
+struct CalendarToday {
+    let show: () -> Void
+}
+
+extension FocusedValues {
+    /// The Journal's calendar, while it shows, for Go › Today in the
+    /// Calendar.
+    @Entry var calendarToday: CalendarToday?
 }
 
 #if DEBUG
