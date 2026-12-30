@@ -222,7 +222,7 @@ check_licenses() {
   while IFS= read -r path; do
     check_license "${path}"
     named=$((named + 1))
-  done < <(grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' "${notice}" | sort -u)
+  done < <(notice_license_paths <"${notice}" | sort -u)
   if ((named == 0)); then
     refuse "the NOTICE names no license text in Licenses/, so none was checked"
   elif [[ -n "${packages}" ]] && ((compared == 0)); then

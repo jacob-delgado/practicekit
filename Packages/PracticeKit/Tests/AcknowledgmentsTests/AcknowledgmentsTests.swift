@@ -119,8 +119,8 @@ struct AcknowledgmentsTests {
     }
 
     /// The window reads the repository's own NOTICE as the gates and the
-    /// SBOM read it (`scripts/lib/notice.sh`, and the license paths as
-    /// `scripts/check-release-app.sh` finds them): each component's name,
+    /// SBOM read it (`notice_components` and `notice_license_paths`, in
+    /// `scripts/lib/notice.sh`): each component's name,
     /// version, license, source and license texts alike. So a NOTICE the
     /// gates pass can't show a component in the window without its
     /// licenses.
@@ -368,12 +368,12 @@ private struct GatesReading {
     }
 
     /// Each component as `notice_components` gives it, and the license
-    /// paths in its lines as check-release-app.sh finds them in the
-    /// NOTICE, one line a component.
+    /// paths `notice_license_paths` finds in its lines, one line a
+    /// component.
     private static let reading = #"""
         source scripts/lib/notice.sh
         notice_components NOTICE | while IFS=$'\037' read -r name version note license supplier source text; do
-          paths=$({ grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' <<<"${text}" || true; } | awk '!seen[$0]++' | paste -s -d ' ' -)
+          paths=$(notice_license_paths <<<"${text}" | awk '!seen[$0]++' | paste -s -d ' ' -)
           printf '%s\037%s\037%s\037%s\037%s\n' "${name}" "${version}" "${license}" "${source}" "${paths}"
         done
         """#
