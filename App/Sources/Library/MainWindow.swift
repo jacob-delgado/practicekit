@@ -439,10 +439,14 @@ extension MainWindow {
 
     /// Clean or Miss as its key would do it: the session's while it takes
     /// the key, else, on the Theory page in the window in front, the
-    /// flash card's Return and Not Yet.
+    /// flash card's Return and Not Yet. Never the card while another
+    /// window's session holds who's practicing: that window marks its
+    /// run with the same press, in front or not.
     private func mark(_ rep: Rep) {
+        let anotherWindowHoldsASession = session == nil && people.hold != nil
         let cardTakesIt =
-            session?.canMark(rep) != true && isInFront && sidebarSelection.wrappedValue == .learn
+            session?.canMark(rep) != true && !anotherWindowHoldsASession
+            && isInFront && sidebarSelection.wrappedValue == .learn
             && !SheetInFront.isShowingNow
         guard cardTakesIt else {
             session?.record(rep)
