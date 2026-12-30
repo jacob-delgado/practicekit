@@ -101,8 +101,9 @@ public final class ExportRunner {
     }
 
     /// Exports the songs of the export ended that failed, that Stop
-    /// left, or whose mixes couldn't take their new artwork, again, in order, as they are now among `current`, the
-    /// library's songs, with its choices: Export Again, once a failure's
+    /// left, or whose mixes couldn't take their new artwork, again, in
+    /// order, as they are now among `current`, the library's songs, with
+    /// its choices: Export Again, once a failure's
     /// cause is put right, makes only what they still miss, keeping the
     /// mixes the export made even where it replaces those made before,
     /// and says a song gone from `current` gone. Returns the export's
