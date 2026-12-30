@@ -15,6 +15,9 @@ enum SecretInPicture: CaseIterable, Sendable {
     case afterTheJPEGsEnd
     /// A PNG's text chunk.
     case pngText
+    /// A tag of its color profile, as a profile's description or a
+    /// private tag may carry.
+    case colorProfile
 
     /// What the picture carries that no tag says.
     static let secret = Data("Harbor Road, 37.33 N 122.03 W".utf8)
@@ -37,6 +40,8 @@ enum SecretInPicture: CaseIterable, Sendable {
             let text = PNGBytes.chunk("tEXt", Data("Location".utf8) + Data([0]) + Self.secret)
             // Before IEND, the last chunk: its length, type and CRC.
             return png.dropLast(12) + text + png.suffix(12)
+        case .colorProfile:
+            return try Self.square(as: .jpeg, in: Self.profileCarryingTheSecret())
         }
     }
 
@@ -45,10 +50,11 @@ enum SecretInPicture: CaseIterable, Sendable {
         cover.range(of: secret) != nil
     }
 
-    /// A square of one color as `type`; as PNG, its left half clear.
-    private static func square(as type: UTType) throws -> Data {
+    /// A square of one color as `type`, drawn in `space`, sRGB unless
+    /// given; as PNG, its left half clear.
+    private static func square(as type: UTType, in space: CGColorSpace? = nil) throws -> Data {
         let side = 48
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let space = try space ?? #require(CGColorSpace(name: CGColorSpace.sRGB))
         let isPNG = type == .png
         let alpha: CGImageAlphaInfo = isPNG ? .premultipliedLast : .noneSkipLast
         let context = try #require(
@@ -64,5 +70,45 @@ enum SecretInPicture: CaseIterable, Sendable {
         CGImageDestinationAddImage(destination, image, nil)
         try #require(CGImageDestinationFinalize(destination))
         return data as Data
+    }
+
+    /// sRGB's profile with a text tag of its own holding ``secret``: one
+    /// more entry in its table, every tag after it moved along, and the
+    /// text at its end.
+    private static func profileCarryingTheSecret() throws -> CGColorSpace {
+        let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB)?.copyICCData()) as Data
+        var profile = [UInt8](sRGB)
+        let tags = Self.word(at: 128, in: profile)
+        let tableEnd = 132 + 12 * tags
+        for entry in 0..<tags {
+            let offset = 132 + 12 * entry + 4
+            Self.setWord(Self.word(at: offset, in: profile) + 12, at: offset, in: &profile)
+        }
+        let padding = (4 - profile.count % 4) % 4
+        let text = Array("text".utf8) + [0, 0, 0, 0] + Array(secret) + [0]
+        let entry = Array("pkSc".utf8) + [UInt8](repeating: 0, count: 8)
+        profile =
+            Array(profile[..<tableEnd]) + entry + Array(profile[tableEnd...])
+            + [UInt8](repeating: 0, count: padding)
+        Self.setWord(profile.count, at: tableEnd + 4, in: &profile)
+        Self.setWord(text.count, at: tableEnd + 8, in: &profile)
+        profile += text
+        Self.setWord(tags + 1, at: 128, in: &profile)
+        Self.setWord(profile.count, at: 0, in: &profile)
+        // The profile's ID, a checksum of the rest: none, as the rest changed.
+        profile.replaceSubrange(84..<100, with: [UInt8](repeating: 0, count: 16))
+        return try #require(CGColorSpace(iccData: Data(profile) as CFData))
+    }
+
+    /// The big-endian 32-bit number at `offset` in `bytes`.
+    private static func word(at offset: Int, in bytes: [UInt8]) -> Int {
+        bytes[offset..<offset + 4].reduce(0) { $0 << 8 | Int($1) }
+    }
+
+    /// Sets the big-endian 32-bit number at `offset` in `bytes`.
+    private static func setWord(_ value: Int, at offset: Int, in bytes: inout [UInt8]) {
+        for index in 0..<4 {
+            bytes[offset + index] = UInt8(truncatingIfNeeded: value >> (24 - 8 * index))
+        }
     }
 }

@@ -356,8 +356,9 @@ pixels a side, as JPEG, or PNG where it's partly clear: a cover is
 drawn filling its square, centered, as Music draws one, and a player
 that fits rather than fills would otherwise letterbox it in every mix.
 It is always made anew, never kept as the file has it: a file can
-carry what no tag shows (a place, a comment, bytes after the picture),
-which every mix would carry to whoever it is shared with. A picture of
+carry what no tag shows (a place, a comment, bytes after the picture,
+text in its color profile, so it is drawn again in sRGB), which every
+mix would carry to whoever it is shared with. A picture of
 more than 120 million pixels is refused unread (`CoverArt.cover`), as
 every cover read for a mix or the sidebar is (`CoverArt.mostPixels`). It
 is written in the song's turn, as an import writes a cover, after any

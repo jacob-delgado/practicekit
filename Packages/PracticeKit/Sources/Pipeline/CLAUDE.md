@@ -269,7 +269,8 @@ The rules at the top are import's; export writes into each song's
   upright as it is stored to show and no larger than 1400 pixels a side
   (`CoverArt.converted`, `CoverArt.largestSide`, which says why). A
   file carries more than its picture (a JPEG's comments, a PNG's text,
-  bytes after the image), and a library may keep a cover as it came,
+  bytes after the image, its color profile's tags: it is drawn again
+  in sRGB), and a library may keep a cover as it came,
   as builds before 0.5.1 kept a song file's. Every cover the library
   saves is made again too (`CoverArt.cover`): one a person chooses
   (Song › Choose Artwork…), a song file's as it is imported or saved
