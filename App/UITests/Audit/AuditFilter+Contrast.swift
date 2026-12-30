@@ -54,14 +54,17 @@ extension XCUIApplication.AuditFilter {
     /// row's text holds in its frame with no frame of its own, at 3:1 or
     /// more, the contrast WCAG asks of a graphic (``visible``), and every
     /// other mark in it at 4.5:1 or more, the words, a count or a faint
-    /// start among them (``WindowPicture/iconAndWords(in:)``). The audit
+    /// start among them, a short first word of `label` too
+    /// (``WindowPicture/iconAndWords(in:label:)``). The audit
     /// failed the sidebar's own rows there as they read well, white at
     /// 14.9:1 beside their icons at 4.6:1 in Dark Mode, "Play",
     /// "Setlists" and "Theory and Cards" in turn (2026-12-30). Kept where
     /// a mark is fainter, or the frame draws more than three, a cover:
     /// nothing shows it reads well.
-    static func isLeftOutInSidebar(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-        guard let drawn = picture.iconAndWords(in: frame) else { return false }
+    static func isLeftOutInSidebar(
+        framed frame: CGRect, labeled label: LabelWidths, in picture: WindowPicture
+    ) -> Bool {
+        guard let drawn = picture.iconAndWords(in: frame, label: label) else { return false }
         return (drawn.icon ?? visible) >= visible && drawn.words.allSatisfy { $0 >= readable }
     }
 

@@ -77,6 +77,15 @@ struct WindowPicture {
             }
             return isBefore && spans[first].count <= widest ? first : nil
         }
+
+        /// The columns every mark but `mark` spans, together, in pixels.
+        func span(besides mark: Int) -> ClosedRange<Int>? {
+            let others = spans.indices.filter { $0 != mark }.map { spans[$0] }
+            guard let start = others.map(\.lowerBound).min(),
+                let end = others.map(\.upperBound).max()
+            else { return nil }
+            return start...end
+        }
     }
 
     /// The contrasts of what a text's frame draws, its icon apart.
@@ -133,11 +142,20 @@ struct WindowPicture {
     /// in its frame, as a sidebar row's does, with no frame of the icon's
     /// own: the icon's, the first mark, if it is drawn wholly before the
     /// others and no wider than the frame is tall and two points, as an
-    /// icon stands in a square column; and every other mark's. Nil when
-    /// the frame isn't all in the picture, or draws more than three marks.
-    func iconAndWords(in frame: CGRect) -> IconAndWords? {
+    /// icon stands in a square column, and isn't the first word of
+    /// `label` (``LabelWidths/isFirstWord(leading:rest:)``); and every
+    /// other mark's. Nil when the frame isn't all in the picture, or
+    /// draws more than three marks.
+    func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
         guard let drawing = drawing(in: frame) else { return nil }
         let icon = drawing.leadingIcon(widest: Int(((frame.height + 2) * scale).rounded(.up)))
+            .flatMap { lead -> Int? in
+                guard let rest = drawing.span(besides: lead) else { return lead }
+                let isWord = label.isFirstWord(
+                    leading: CGFloat(drawing.spans[lead].count) / scale,
+                    rest: CGFloat(rest.count) / scale)
+                return isWord ? nil : lead
+            }
         let contrasts = drawing.contrasts
         return IconAndWords(
             icon: icon.map { contrasts[$0] },

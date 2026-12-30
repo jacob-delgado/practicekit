@@ -10,6 +10,10 @@ final class SidebarContrastUITests: UITestCase {
     /// 11, of a window at (100, 100) drawn at 2x.
     private let onAWholePoint = CGRect(x: 105, y: 102, width: 10, height: 4)
 
+    /// The label of a row in these pictures, as wide as the words drawn
+    /// past its icon, two and a half points, its first word all of it.
+    private let rowsWords = LabelWidths(whole: 2.5, firstWord: 2.5)
+
     /// The sidebar's material in Dark Mode, as a UI test's window drew
     /// it, a level apart where it dithers.
     private let sidebar: [UInt32] = [0x24282A, 0x25292B]
@@ -23,7 +27,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: caption)
+            framed: onAWholePoint, labeled: rowsWords, in: caption)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a faint text on the sidebar is kept")
@@ -39,7 +43,7 @@ final class SidebarContrastUITests: UITestCase {
         // Act
         let contrast = name.contrast(of: onAWholePoint)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: name)
+            framed: onAWholePoint, labeled: rowsWords, in: name)
 
         // Assert
         XCTAssertEqual(contrast ?? 0, 14.7, accuracy: 0.05, "the glyphs against their ground")
@@ -60,9 +64,9 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let whole = row.contrast(of: onAWholePoint)
-        let drawn = row.iconAndWords(in: onAWholePoint)
+        let drawn = row.iconAndWords(in: onAWholePoint, label: rowsWords)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertNil(whole, "the frame, icon and name, isn't one text")
@@ -80,7 +84,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertTrue(isLeftOut, "an icon is held to a graphic's 3:1")
@@ -96,10 +100,70 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a start wider than an icon is held to 4.5:1")
+    }
+
+    /// A text whose first mark, two points of blue at 3.5:1, comes before
+    /// the rest, white, five and a half points: drawn as an icon is, but
+    /// its label's first word is as wide, and the rest too narrow to hold
+    /// the whole label, so it is the word, held to the text's 4.5:1, and
+    /// kept. A short word was taken for an icon and held to 3:1.
+    func testAShortFirstWordOfTheLabelIsHeldToTheText() throws {
+        // Arrange
+        let text = try sidebarRow(shortStartThenWords)
+        let label = LabelWidths(whole: 8.5, firstWord: 2.5)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: label, in: text)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a short first word at 3.5:1 is held to 4.5:1")
+    }
+
+    /// The same picture, its label the five and a half points drawn after
+    /// the first mark: the rest holds the whole label, so the first mark
+    /// is an icon, as wide as the label's first word or not, held to
+    /// 3:1, and left out.
+    func testAnIconBeforeTheWholeLabelStaysAnIcon() throws {
+        // Arrange
+        let row = try sidebarRow(shortStartThenWords)
+        let label = LabelWidths(whole: 5.5, firstWord: 2.5)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: label, in: row)
+
+        // Assert
+        XCTAssertTrue(isLeftOut, "an icon at 3.5:1 before the whole label is left out")
+    }
+
+    /// A label's widths in the sidebar's font: its first word's, "A",
+    /// about the width of an icon's column or less, and the whole's.
+    func testALabelsWidthsAreMeasuredInTheSystemFont() {
+        // Arrange
+        let label = "A short start"
+
+        // Act
+        let widths = LabelWidths(of: label)
+
+        // Assert
+        XCTAssertEqual(widths.firstWord, 8.7, accuracy: 1.5, "the width of A at 13 points")
+        XCTAssertGreaterThan(widths.whole, widths.firstWord * 5, "the whole label's")
+    }
+
+    /// Two points of blue, 3.5:1 on the sidebar, at columns 10 to 13,
+    /// then white strokes every other column from 18 to 28.
+    private var shortStartThenWords: [Int: UInt32] {
+        let start = Dictionary(uniqueKeysWithValues: (10..<14).map { ($0, UInt32(0x467DBE)) })
+        let words = Dictionary(
+            uniqueKeysWithValues: stride(from: 18, through: 28, by: 2).map {
+                ($0, UInt32(0xFFFFFF))
+            })
+        return start.merging(words) { $1 }
     }
 
     /// A row's name in the quaternary gray, 1.8:1, past its icon: kept.
@@ -109,7 +173,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a row's faint name past its icon is kept")
@@ -127,7 +191,7 @@ final class SidebarContrastUITests: UITestCase {
         // Act
         let contrast = name.contrast(of: onAWholePoint)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: name)
+            framed: onAWholePoint, labeled: rowsWords, in: name)
 
         // Assert
         XCTAssertNil(contrast, "the frame, square and name, isn't one text")
@@ -180,7 +244,7 @@ final class SidebarContrastUITests: UITestCase {
         let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
             framed: onAWholePoint, in: row, sidebar: wholeWindow)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertFalse(isLabel, "dark text on the highlight is the app's")
@@ -197,7 +261,7 @@ final class SidebarContrastUITests: UITestCase {
         let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
             framed: onAWholePoint, in: row, sidebar: wholeWindow)
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertFalse(isLabel, "faint text on the highlight is the app's")
@@ -325,7 +389,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: text)
+            framed: onAWholePoint, labeled: rowsWords, in: text)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a text that starts faint is kept")
@@ -341,7 +405,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
-            framed: onAWholePoint, in: row)
+            framed: onAWholePoint, labeled: rowsWords, in: row)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a row with a faint icon is kept")
