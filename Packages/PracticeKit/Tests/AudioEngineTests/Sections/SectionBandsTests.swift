@@ -63,6 +63,25 @@ struct SectionBandsTests {
         #expect(placed.map(\.length) == [176, 24])
     }
 
+    /// A band's letters keep 4 points each side, clear of its outline,
+    /// which a playing band draws 2 points wide across its edge.
+    @Test func aBandsLettersKeepClearOfItsOutline() throws {
+        // Arrange: a 28-second intro between bands with no room for a
+        // flag: "Int" is 21 points, 7 short of the band
+        let sections = [
+            SongSection(name: "Intro", start: 0, end: 28),
+            SongSection(name: "Pre", start: 28, end: 52),
+            SongSection(name: "Verse", start: 52, end: 200),
+        ]
+
+        // Act
+        let intro = try #require(Self.placing(sections).first)
+
+        // Assert: fewer letters, as "Int" would leave only 3.5 points a side
+        #expect(intro.length == 28)
+        #expect(intro.name == .letters("In"))
+    }
+
     @Test func aBandWithNoRoomForALetterStillShowsItsFirst() throws {
         // Arrange: a 4-second intro before a pre-chorus with nothing to
         // give, and a verse with no room beside it for a flag
