@@ -132,7 +132,7 @@ old_resolved="${workdir}/old-resolved"
 cp -R "${root}" "${old_resolved}"
 printf '%s\n' '{ "object" : { "pins" : [] }, "version" : 1 }' >"${old_resolved}/Packages/Kit/Package.resolved"
 expect_output fail "a Package.resolved whose pins can't be read" \
-  "make-sbom: Packages/Kit/Package.resolved has no pins jq can read" \
+  "make-sbom: Packages/Kit/Package.resolved has pins jq can't read" \
   env SBOM_ROOT="${old_resolved}" "${script}" "${app}" acme/kit
 
 no_notice="${workdir}/no-notice"

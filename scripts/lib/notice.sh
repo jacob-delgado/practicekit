@@ -97,8 +97,9 @@ source_url() {
 # packages (Packages/*) pins:
 #   resolved file, address (as source_url gives it), version, revision
 # It fails on a Package.resolved without a list of pins (.pins), as
-# versions 2 and 3 give them: an older one, or one jq can't parse, would
-# otherwise read as pinning nothing.
+# versions 2 and 3 give them, and on a pin with no location, as a
+# registry package's is: an older file, one jq can't parse, or such a
+# pin would otherwise read as pinning nothing.
 #   resolved_pins <root>
 resolved_pins() {
   local base="$1" files resolved pins location version revision
@@ -106,8 +107,10 @@ resolved_pins() {
   while IFS= read -r resolved; do
     [[ -n "${resolved}" ]] || continue
     if ! pins="$(jq -r 'if (.pins | type) == "array" then .pins[] else error("no list of pins") end
-      | [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f")' "${base}/${resolved}")"; then
-      echo "$(basename "$0" .sh): ${resolved} has no pins jq can read: a Package.resolved of version 2 or 3 lists them in .pins" >&2
+      | if (.location // "") == "" then error("\(.identity // "a package") is pinned with no location")
+        else [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f") end' \
+      "${base}/${resolved}")"; then
+      echo "$(basename "$0" .sh): ${resolved} has pins jq can't read: a Package.resolved of version 2 or 3 lists them in .pins, each at its location (a registry package has none)" >&2
       return 1
     fi
     while IFS="${notice_separator}" read -r location version revision; do
