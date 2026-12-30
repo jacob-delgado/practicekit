@@ -291,7 +291,7 @@ private struct MajorScaleStepsFigure: View {
             context.fill(dot, with: .color(color))
             // Edged in the label color, as the neck's are, whatever the
             // accent the person chose.
-            if !isHome { FretboardView.edge(dot, in: context) }
+            if !isHome { context.edgeInLabelColor(dot) }
         }
         context.draw(
             Text("\(note.number)").font(
