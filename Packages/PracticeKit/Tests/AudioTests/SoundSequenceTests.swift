@@ -92,6 +92,30 @@ struct SoundSequenceTests {
         #expect(heardAt == [.zero, .seconds(1), .seconds(2)])
     }
 
+    /// A step found due already, after the main actor stalled, plays at
+    /// once, and the steps after it keep their spacing from it: played
+    /// in the same turn, the tone, which takes only the latest sound
+    /// handed it between blocks, would sound only the last.
+    @Test func stepsAfterAStallKeepTheirSpacing() async {
+        // Arrange: the first sound held up 2.5 s, past two steps' turns
+        let clock = TestClock()
+        let sequence = SoundSequence(
+            now: { clock.now }, sleep: { clock.advance(by: $0) })
+        var heardAt: [Duration] = []
+        let steps = SoundSequence.Step.each(of: [0, 1, 2, 3], apart: .seconds(1)) { step in
+            heardAt.append(clock.sinceStart)
+            if step == 0 { clock.advance(by: .milliseconds(2_500)) }
+        }
+
+        // Act
+        sequence.play(steps)
+        await sequence.played()
+
+        // Assert
+        #expect(
+            heardAt == [.zero, .milliseconds(2_500), .milliseconds(3_500), .milliseconds(4_500)])
+    }
+
     /// Answering a card while its melody plays: the note sounding rings
     /// out, and none after it plays.
     @Test func stopAfterASoundEndsTheRest() async throws {
