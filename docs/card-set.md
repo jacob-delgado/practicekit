@@ -19,45 +19,45 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which note is fret 10 on the high E string? | D | From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10). The same as the low E string, two octaves up. |
 | Which note is fret 12 on the high E string? | E | Fret 12 is the open string's E, an octave up. The same as the low E string, two octaves up. |
 | Which note is the open 2nd string? | B |  |
-| Which note is fret 1 on the B string? | C | From the open string, B: C (fret 1) |
-| Which note is fret 3 on the B string? | D | From the open string, B: C (fret 1), C♯ (fret 2), D (fret 3) |
+| Which note is fret 1 on the B string? | C | From the open string, B: C (fret 1). |
+| Which note is fret 3 on the B string? | D | From the open string, B: C (fret 1), C♯ (fret 2), D (fret 3). |
 | Which note is fret 5 on the B string? | E | From fret 3, D: D♯ (fret 4), E (fret 5). It’s the next string’s open note, as you tune. |
-| Which note is fret 6 on the B string? | F | From fret 5, E: F (fret 6) |
-| Which note is fret 8 on the B string? | G | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8) |
-| Which note is fret 10 on the B string? | A | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8), G♯ (fret 9), A (fret 10) |
-| Which note is fret 12 on the B string? | B | Fret 12 is the open string's B, an octave up |
+| Which note is fret 6 on the B string? | F | From fret 5, E: F (fret 6). |
+| Which note is fret 8 on the B string? | G | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8). |
+| Which note is fret 10 on the B string? | A | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8), G♯ (fret 9), A (fret 10). |
+| Which note is fret 12 on the B string? | B | Fret 12 is the open string's B, an octave up. |
 | Which note is the open 3rd string? | G |  |
-| Which note is fret 2 on the G string? | A | From the open string, G: G♯ (fret 1), A (fret 2) |
+| Which note is fret 2 on the G string? | A | From the open string, G: G♯ (fret 1), A (fret 2). |
 | Which note is fret 4 on the G string? | B | From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4). It’s the next string’s open note, as you tune. |
-| Which note is fret 5 on the G string? | C | From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4), C (fret 5) |
-| Which note is fret 7 on the G string? | D | From fret 5, C: C♯ (fret 6), D (fret 7) |
-| Which note is fret 9 on the G string? | E | From fret 7, D: D♯ (fret 8), E (fret 9) |
-| Which note is fret 10 on the G string? | F | From fret 9, E: F (fret 10) |
-| Which note is fret 12 on the G string? | G | Fret 12 is the open string's G, an octave up |
+| Which note is fret 5 on the G string? | C | From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4), C (fret 5). |
+| Which note is fret 7 on the G string? | D | From fret 5, C: C♯ (fret 6), D (fret 7). |
+| Which note is fret 9 on the G string? | E | From fret 7, D: D♯ (fret 8), E (fret 9). |
+| Which note is fret 10 on the G string? | F | From fret 9, E: F (fret 10). |
+| Which note is fret 12 on the G string? | G | Fret 12 is the open string's G, an octave up. |
 | Which note is the open 4th string? | D |  |
-| Which note is fret 2 on the D string? | E | From the open string, D: D♯ (fret 1), E (fret 2) |
-| Which note is fret 3 on the D string? | F | From the open string, D: D♯ (fret 1), E (fret 2), F (fret 3) |
+| Which note is fret 2 on the D string? | E | From the open string, D: D♯ (fret 1), E (fret 2). |
+| Which note is fret 3 on the D string? | F | From the open string, D: D♯ (fret 1), E (fret 2), F (fret 3). |
 | Which note is fret 5 on the D string? | G | From fret 3, F: F♯ (fret 4), G (fret 5). It’s the next string’s open note, as you tune. |
-| Which note is fret 7 on the D string? | A | From fret 5, G: G♯ (fret 6), A (fret 7) |
-| Which note is fret 9 on the D string? | B | From fret 7, A: A♯ (fret 8), B (fret 9) |
-| Which note is fret 10 on the D string? | C | From fret 9, B: C (fret 10) |
-| Which note is fret 12 on the D string? | D | Fret 12 is the open string's D, an octave up |
+| Which note is fret 7 on the D string? | A | From fret 5, G: G♯ (fret 6), A (fret 7). |
+| Which note is fret 9 on the D string? | B | From fret 7, A: A♯ (fret 8), B (fret 9). |
+| Which note is fret 10 on the D string? | C | From fret 9, B: C (fret 10). |
+| Which note is fret 12 on the D string? | D | Fret 12 is the open string's D, an octave up. |
 | Which note is the open 5th string? | A |  |
-| Which note is fret 2 on the A string? | B | From the open string, A: A♯ (fret 1), B (fret 2) |
-| Which note is fret 3 on the A string? | C | From the open string, A: A♯ (fret 1), B (fret 2), C (fret 3) |
+| Which note is fret 2 on the A string? | B | From the open string, A: A♯ (fret 1), B (fret 2). |
+| Which note is fret 3 on the A string? | C | From the open string, A: A♯ (fret 1), B (fret 2), C (fret 3). |
 | Which note is fret 5 on the A string? | D | From fret 3, C: C♯ (fret 4), D (fret 5). It’s the next string’s open note, as you tune. |
-| Which note is fret 7 on the A string? | E | From fret 5, D: D♯ (fret 6), E (fret 7) |
-| Which note is fret 8 on the A string? | F | From fret 7, E: F (fret 8) |
-| Which note is fret 10 on the A string? | G | From fret 7, E: F (fret 8), F♯ (fret 9), G (fret 10) |
-| Which note is fret 12 on the A string? | A | Fret 12 is the open string's A, an octave up |
+| Which note is fret 7 on the A string? | E | From fret 5, D: D♯ (fret 6), E (fret 7). |
+| Which note is fret 8 on the A string? | F | From fret 7, E: F (fret 8). |
+| Which note is fret 10 on the A string? | G | From fret 7, E: F (fret 8), F♯ (fret 9), G (fret 10). |
+| Which note is fret 12 on the A string? | A | Fret 12 is the open string's A, an octave up. |
 | Which note is the open 6th string (the thickest)? | E |  |
-| Which note is fret 1 on the low E string? | F | From the open string, E: F (fret 1) |
-| Which note is fret 3 on the low E string? | G | From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3) |
+| Which note is fret 1 on the low E string? | F | From the open string, E: F (fret 1). |
+| Which note is fret 3 on the low E string? | G | From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3). |
 | Which note is fret 5 on the low E string? | A | From fret 3, G: G♯ (fret 4), A (fret 5). It’s the next string’s open note, as you tune. |
-| Which note is fret 7 on the low E string? | B | From fret 5, A: A♯ (fret 6), B (fret 7) |
-| Which note is fret 8 on the low E string? | C | From fret 7, B: C (fret 8) |
-| Which note is fret 10 on the low E string? | D | From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10) |
-| Which note is fret 12 on the low E string? | E | Fret 12 is the open string's E, an octave up |
+| Which note is fret 7 on the low E string? | B | From fret 5, A: A♯ (fret 6), B (fret 7). |
+| Which note is fret 8 on the low E string? | C | From fret 7, B: C (fret 8). |
+| Which note is fret 10 on the low E string? | D | From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10). |
+| Which note is fret 12 on the low E string? | E | Fret 12 is the open string's E, an octave up. |
 
 ## Key signatures (15)
 
