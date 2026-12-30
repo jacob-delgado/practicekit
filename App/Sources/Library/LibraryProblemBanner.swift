@@ -217,9 +217,9 @@ private func takesUnlisted() -> LibraryProblems {
     let problems = LibraryProblems()
     let takes = harborRoad("takes/Sam")
     problems.tell(
-        "Two takes you recorded before starting over or choosing another library won't be "
-            + "listed. Their recordings are still in their songs' folders: click Show in Finder "
-            + "to see them, then press Space to listen to one.",
+        "Two takes you recorded before starting over won't be listed. Their recordings are "
+            + "still in their songs' folders: click Show in Finder to see them, then press "
+            + "Space to listen to one.",
         showing: [takes.appending(path: "1.flac"), takes.appending(path: "2.flac")])
     return problems
 }

@@ -471,7 +471,7 @@ extension PlayerModel {
     /// refused as its song went to the Trash as it was saved throws, its
     /// sound saved into the folder first and gone with it, for the person
     /// to hear where the take was; one a journal opened since
-    /// let go, as Start Over's or another library's doesn't know its
+    /// let go, as Start Over's doesn't know its
     /// recorder, goes in the notice of the library open now, as the takes
     /// a journal opened lets go do (``WhileJournalOpen``), with Show in
     /// Finder; one refused for what the app rules out is a mistake. A row

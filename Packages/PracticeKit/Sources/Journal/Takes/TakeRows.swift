@@ -47,8 +47,8 @@ public final class TakeRows {
         /// Refused, as its recorder was removed: its sound is deleted too.
         case recorderRemoved
         /// Refused, as a journal that doesn't know its recorder refuses
-        /// it, opened by Start Over or for another library as its sound
-        /// was saved. Its sound stays, said as `unlisted`.
+        /// it, opened by Start Over as its sound was saved. Its sound
+        /// stays, said as `unlisted`.
         case notKept(Unlisted)
         /// Refused for what the app rules out: the row found invalid as it
         /// was saved, or its take's ID in use. Its sound stays, unlisted,
@@ -100,16 +100,16 @@ public final class TakeRows {
 
     /// Takes whose rows were let go as the journal opened doesn't know
     /// their songs or who recorded them, their sounds kept: a new
-    /// journal's, after Start Over, or one opened for another library.
+    /// journal's, after Start Over.
     public struct Unlisted: Equatable, Sendable {
         /// Their sounds, oldest first.
         public let sounds: [URL]
 
         /// What happened to them, to say, with what Show in Finder is
-        /// for: a practice history opened by Start Over, or another
-        /// library's, knows neither their songs nor who recorded them.
+        /// for: a practice history opened by Start Over knows neither
+        /// their songs nor who recorded them.
         public var sentence: String {
-            let before = "before starting over or choosing another library won't be listed."
+            let before = "before starting over won't be listed."
             guard sounds.count > 1 else {
                 return "A take you recorded \(before) Its recording is still in its song's "
                     + "folder: click Show in Finder to see it, then press Space to listen."

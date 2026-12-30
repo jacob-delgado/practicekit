@@ -935,12 +935,12 @@ Two strips stay visible on every screen, and the bar holds the click:
   folder, but can't be listed again. Click Try Again to open your
   practice history and list it.", *Try Again*, *Quit Anyway*, and
   *Cancel* until Quit has ended what it ends; "Two takes…" for more).
-  A practice history opened by Start Over, or another library's,
-  knows neither its song nor who recorded it, and the banner says so,
-  with *Show in Finder* ("A take you recorded before starting over or
-  choosing another library won't be listed. Its recording is still in
-  its song's folder: click Show in Finder to see it, then press Space
-  to listen."; "Two takes…"). Removing
+  A practice history opened by Start Over knows neither its song nor
+  who recorded it, and the banner says so, with *Show in Finder* ("A
+  take you recorded before starting over won't be listed. Its
+  recording is still in its song's folder: click Show in Finder to see
+  it, then press Space to listen."; "Two takes…"); another library
+  chosen opens the same practice history, which lists it. Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
   setup of each song, settings, rigs, pedals and 12 recorded takes are
