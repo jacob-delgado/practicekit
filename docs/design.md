@@ -1182,7 +1182,13 @@ song, a rig for each section; per song, switching *Automatically, by
 section* or *With my pedal*, a choice the player's *Rig changes* row
 offers only once a section has a rig, as it means nothing before. All
 are each person's own, kept with their setup of the song: a section's
-rig is theirs, while the section itself is the song's, everyone's.
+rig is theirs, while the section itself is the song's, everyone's. A
+part marked inside another plays its own rig; one with none (*Keep*)
+leaves the rig of the section around it on, and coming back to the rig
+already on changes nothing, so a hard bar inside a chorus switches
+nothing mid-phrase. Saved or suggested, the innermost section with a
+rig plays it, a suggestion's inside a saved section too, and the Play
+window names the rig coming next, a part's end as well as its start.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
@@ -3357,23 +3363,72 @@ suggestion the user takes is recorded.
   circle, on the fretboard, its cards).
 - **Player:** sections **suggested** from repeated parts of the audio and
   marked unconfirmed ("Chorus?", dashed) until *Looks right* or edited,
-  never over the person's sections, saved since the song opened or
-  waiting for *Try Again*; a failed save of them isn't asked about at
-  Quit, as the song's next opening suggests them again;
-  under the sections, the one playing (inside a part's loop, as a part
-  step's from a bar before the part to a bar after, the part all through
-  the loop, not a section its lead-in or landing bar passes through, and
-  its runs are the part's; outside the loop, or in a loop the person set
-  or changed, the one under the playhead) with its actions on the
-  player, not
+  found once, as the song first opens, beside the person's sections,
+  saved since the song opened or waiting for *Try Again*, and never in
+  place of them; a failed save of them isn't asked about at Quit, as the
+  song's next opening suggests them again. A suggestion's edges fall on
+  the bars the click counts in with: each moves to the nearest bar start
+  within half a bar, a bar as long as it lasts where the edge lies, where
+  the band speeds up or slows down, else stays as found; *Move Accent*
+  moves them with where 1 falls, never a section the person saved. No section hides another: a part marked inside another, as a
+  chorus's hard bar is, or across where two meet, as "Into Chorus" is,
+  however short, sits whole on a row of its own beneath the one around
+  it, named and clickable, the strip taking a row more only while one
+  lies inside or across another (as many as the nesting needs), growing
+  downward so the form row never moves. Rows go by which lies inside
+  which, never by which is saved nor by how wide the strip is, so *Looks
+  Right* moves no band, and a song with nothing marked inside another
+  has one row at every width, a band too short for its row clipped
+  where the next starts. A band too short for its name has it beside it,
+  in a flag the band runs on into, or cut to its letters ("IC"), never
+  "…" alone, the whole name in its help and VoiceOver. A section saved
+  beside a suggestion, reaching less than a bar into it (a bar of the
+  song where it lies, whatever the speed) and more than a bar beyond it,
+  moves the suggestion's edge to its own, kept so, as the person's edge
+  is on the beat and a guess on the second, and a section found beside
+  one saved meets it alike; a pickup or landing spot, across the edge by
+  under a bar each side, or inside a suggestion, moves no edge. One
+  saved over the same part as a suggestion (each edge within a bar, and
+  sharing 80% of the longer) is that suggestion, confirmed with the name
+  and edges saved, so the runs looped over it stay its. Removing a
+  section removes only it: the suggestion around a part removed stays
+  as it was. A click on a band plays it from its start and names it,
+  though a part starts with it, for as long as the song stays in it
+  (*Loop* and ⌘L loop the band named); Next and Previous Section step
+  band by band in song order across the rows, the longer first where
+  two start together, so every band is reached; and VoiceOver reads the
+  bands in that order, each with where it lies and which is suggested
+  ("Hard bar, 0:52 to 0:56, inside Chorus (suggested)"), the one
+  playing selected. Two questions name a section for everything else,
+  each answered in one place: the section of the song's form at a
+  moment is the outermost there (the Chords guide's sections); the part
+  practiced over a stretch, a loop or a run, is the innermost of the
+  person's sections holding all of it, else the innermost suggestion,
+  else the form's section at its middle. So a miss marked after a run
+  over the whole chorus counts to the chorus, not to the hard bar in it,
+  and one after a run over the hard bar's loop to the hard bar; two of
+  the person's sections overlapping by under a bar give the later one
+  there, whatever their lengths. A clean run counts for each part of the
+  person's it plays whole: five clean over the chorus count toward the
+  hard bar inside it, and toward its step's pass. Under the sections,
+  the one playing (inside a part's loop, as a part step's from a bar
+  before the part to a bar after, each bar as long as it lasts there,
+  the part all through the loop, not a section its lead-in or landing
+  bar passes through, and its runs are the part's; inside a loop that is
+  a section, holding it whole to within a bar past either edge, that
+  section all through the loop, not a part marked inside it; elsewhere,
+  the band clicked or stepped to while the song stays in it, else the
+  innermost of the person's sections under the playhead, the shorter
+  where two start together, else the innermost suggestion) with its
+  actions on the player, not
   only in its Control-click menu: *Loop*, *Looks Right*, *Rename…* and its
   rig (*Keep*, the rig that's on, or A to D; "Any" read as a rig chosen
   at random; where the player is too narrow for the segments beside
   their label, as beside a session's steps with the mixer open, the
   label goes above them and they narrow to the player), or with none
   playing, how to choose one; a
-  section's help gives its whole name, its times and that a click plays
-  from it; hover shows the time; drag across the waveform to select a passage, then *Play
+  section's help gives its whole name, where it lies, its times and that
+  a click plays from its start; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the
   waveform says so ("To loop a part, drag across it, or press [ and ] as
   it plays."), and once [ marks a start, where it is and how to end it
