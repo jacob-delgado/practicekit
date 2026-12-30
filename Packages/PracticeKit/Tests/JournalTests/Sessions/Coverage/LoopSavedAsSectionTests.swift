@@ -337,7 +337,8 @@ struct LoopSavedAsSectionTests {
     }
 }
 
-/// What a marking reads: a span's runs alone.
+/// What a marking reads and writes again: a span's runs alone, and every
+/// span once more after a failure part-way.
 extension LoopSavedAsSectionTests {
     /// Each write fetches the runs over a loop of its own span of days
     /// alone, never the person's whole history filtered after: counted as
@@ -364,5 +365,35 @@ extension LoopSavedAsSectionTests {
         // Assert: today's and three days back's twelve, then six's six,
         // then nine's six, the solo's among them
         #expect(fetched == [12, 6, 6])
+    }
+
+    /// A marking that failed part-way, its first span written, is tried
+    /// again whole, by Try Again or at Quit, and marks every span: the
+    /// days the first reached are marked again as they were.
+    @Test func aMarkingTriedAgainAfterFailingPartWayMarksEverySpan() async throws {
+        // Arrange: five clean over the riff today and nine days back, the
+        // marking failed after its first write
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (days, bpm) in [(-9, 70), (0, 100)] {
+            try Self.play(
+                Array(repeating: bpm, count: 5), over: Array(repeating: Self.riff, count: 5),
+                daysOn: days, by: sam, in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        await #expect(throws: CocoaError.self) {
+            try await journal.markLoopRuns(
+                over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+                between: { throw CocoaError(.fileWriteOutOfSpace) })
+        }
+
+        // Act
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4)
+
+        // Assert: both days' runs are Riff's, each day's once
+        let line = try Self.lines(for: sam, in: journal, days: 10).sections[songA]?.first
+        #expect(line?.days.map(\.bpm) == [70, 100])
+        #expect(try Self.runsMarked(by: sam, in: journal) == 10)
     }
 }

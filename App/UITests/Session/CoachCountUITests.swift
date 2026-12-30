@@ -4,11 +4,14 @@ import XCTest
 /// section: what the heading says it counts, when the count starts again,
 /// and a loop saved as a section, its runs taken along.
 final class CoachCountUITests: UITestCase {
-    /// A session on `song`: its cold run, then a loop over its opening
-    /// second or so, set with "]" as it plays, and the song paused.
+    /// A session on `song`, launched as `launched`: its cold run, then a
+    /// loop over its opening second or so, set with "]" as it plays, and
+    /// the song paused.
     @MainActor
-    private func loopingTheOpening(of song: String) -> XCUIApplication {
-        let app = FixtureLibrary(songs: [song]).launch()
+    private func loopingTheOpening(
+        of song: String, in launched: XCUIApplication = XCUIApplication()
+    ) -> XCUIApplication {
+        let app = FixtureLibrary(songs: [song]).launch(launched)
         app.startSession(song: song)
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
@@ -332,5 +335,92 @@ final class CoachCountUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", next, next)
             ).firstMatch.appears(within: 5), "next time's tempo")
+    }
+}
+
+/// A loop's runs that failed to be marked as the section it was saved
+/// as, a write a span of days, are marked by Try Again or at Quit, though
+/// the session that began the marking has ended.
+extension CoachCountUITests {
+    private static let notMarked = "Couldn't save your runs as Riff's"
+    private static let riffsLine = "Fastest 5 clean runs in a row: Song 120 – Riff"
+
+    /// Five clean over a loop of Song 120's opening, the first four before
+    /// it was saved as Riff, whose marking as Riff's failed
+    /// (`PRACTICEKIT_UI_TEST_LOOP_MARKING`), and the session finished.
+    @MainActor
+    private func sessionWithRiffsRunsNotMarked(
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIApplication {
+        let launched = XCUIApplication()
+        launched.launchEnvironment["PRACTICEKIT_UI_TEST_LOOP_MARKING"] = "fails"
+        let app = loopingTheOpening(of: "Song 120", in: launched)
+        for _ in 0..<4 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(dots(4, in: app).appears(within: 5), "four clean", file: file, line: line)
+        app.buttons["Save Loop as Section…"].click()
+        saveTheLoop(as: "Riff", in: app)
+        XCTAssertTrue(
+            app.staticTexts["Clean in a row: Riff alone"].appears(within: 5), "saved as Riff",
+            file: file, line: line)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(dots(5, in: app).appears(within: 5), "five clean", file: file, line: line)
+        XCTAssertTrue(
+            notMarked(in: app).appears(within: 10), "the marking's failure said", file: file,
+            line: line)
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        return app
+    }
+
+    @MainActor
+    private func notMarked(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["Library problem"].staticTexts
+            .matching(.text(beginning: Self.notMarked)).firstMatch
+    }
+
+    /// The only check that the banner's Try Again marks a loop's runs as
+    /// its section's once the session that began the marking has ended
+    /// (`SessionModel.markRuns`, whose retry holds the journal, never the
+    /// session); a marking tried again marking every span is pinned by
+    /// `LoopSavedAsSectionTests.aMarkingTriedAgainAfterFailingPartWayMarksEverySpan`.
+    @MainActor
+    func testRunsNotMarkedAreMarkedByTryAgainAfterTheSession() throws {
+        // Arrange
+        let app = sessionWithRiffsRunsNotMarked()
+
+        // Act
+        app.descendants(matching: .any)["Library problem"].buttons["Try Again"].click()
+
+        // Assert: said no more, and Riff's line holds the loop's four
+        XCTAssertTrue(notMarked(in: app).disappears(within: 10), "the failure said no more")
+        app.outlines["Songs"].staticTexts["Progress"].click()
+        XCTAssertTrue(app.staticTexts[Self.riffsLine].appears(within: 10), "Riff's five")
+    }
+
+    /// The only check that Quit tries a marking that failed again and
+    /// waits for it to end before it asks (`QuitSaves`, through the
+    /// journal's `longWritesEnded`): marked, nothing is asked, and Riff's
+    /// line holds the loop's runs as the app opens again. Leaving
+    /// beginning it is pinned by
+    /// `QuitProblemsTests.leavingBeginsASaveBegunAgainAndLosesNothingOnceItWorks`.
+    @MainActor
+    func testQuitMarksRunsNotMarkedThenQuitsUnasked() throws {
+        // Arrange
+        let app = sessionWithRiffsRunsNotMarked()
+
+        // Act: Quit
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: quit, unasked
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15), "quit unasked")
+
+        // Act: open it again, on Progress
+        app.relaunch()
+        let progress = app.outlines["Songs"].staticTexts["Progress"]
+        XCTAssertTrue(progress.appears(within: 10), "the library open again")
+        progress.click()
+
+        // Assert: Riff's line holds the loop's four
+        XCTAssertTrue(app.staticTexts[Self.riffsLine].appears(within: 10), "Riff's five")
     }
 }

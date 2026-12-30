@@ -422,31 +422,55 @@ extension SessionModel {
             let song = song(ofStep: run.index)?.song
         else { return }
         run.carryRuns(from: earlier, to: now)
-        markRuns(over: loop, ofSong: song, asSection: id, named: name)
+        Self.markRuns(
+            LoopMarking(loop: loop, song: song, section: id, name: name, person: record.person),
+            in: journal, sayingFailures: problems)
     }
 
-    /// Marks every run of the person's over `loop` of `song` as the
-    /// section `id`'s, `name`, in the journal, a span of days a write, as
-    /// the step goes on; Try Again marks them again.
-    private func markRuns(
-        over loop: ClosedRange<Double>, ofSong song: SongID, asSection id: SectionID,
-        named name: String
+    /// A loop's runs to mark as the section it was saved as: every run
+    /// of `person`'s over `loop` of `song`, as the section `section`,
+    /// named `name`.
+    private struct LoopMarking {
+        let loop: ClosedRange<Double>
+        let song: SongID
+        let section: SectionID
+        let name: String
+        let person: Person
+    }
+
+    /// Marks `marking`'s runs in `journal`, a span of days a write, as
+    /// the step goes on; a failure is said through `problems`, whose Try
+    /// Again, or Quit, marks them again. Nothing of the session is held,
+    /// so the retry works once the session has ended, its summary closed.
+    private static func markRuns(
+        _ marking: LoopMarking, in journal: Journal, sayingFailures problems: PersonProblems
     ) {
-        let person = record.person
-        let markAgain: @MainActor () -> Void = { [weak self] in
-            self?.markRuns(over: loop, ofSong: song, asSection: id, named: name)
+        let markAgain: @MainActor () -> Void = {
+            markRuns(marking, in: journal, sayingFailures: problems)
         }
-        Task { [journal, problems] in
-            await problems.attempt(.notSaved("your runs as \(name)'s"), beginAgain: markAgain) {
+        let problem = LibraryProblems.Problem.notSaved("your runs as \(marking.name)'s")
+        Task {
+            await problems.attempt(problem, beginAgain: markAgain) {
                 do {
+                    try beforeMarking()
                     try await journal.markLoopRuns(
-                        over: loop, ofSong: song, for: person, asSection: id)
+                        over: marking.loop, ofSong: marking.song, for: marking.person,
+                        asSection: marking.section)
                 } catch is CancellationError {
                     // The person's removal began, which deletes their runs.
                 }
             }
         }
     }
+}
+
+/// What a marking of a loop's runs does before it writes: nothing, or
+/// fail, when a UI test asks.
+@MainActor
+private func beforeMarking() throws {
+    #if DEBUG
+        try UITestLoopMarking.failIfAsked()
+    #endif
 }
 
 /// The session's time, as the views show it.
