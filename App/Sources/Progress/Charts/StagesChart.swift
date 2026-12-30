@@ -45,6 +45,7 @@ struct StagesChart: View {
     private func bars(_ stages: [(String, Int)]) -> some View {
         Chart(stages, id: \.0) { name, count in
             BarMark(x: .value("Count", count), y: .value("Stage", name), height: .fixed(10))
+                .foregroundStyle(.chartSeries)
                 .annotation(position: .top, alignment: .leading, spacing: 2) {
                     Text(name).font(.caption)
                 }

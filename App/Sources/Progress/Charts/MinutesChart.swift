@@ -5,7 +5,9 @@ import SwiftUI
 /// Minutes practiced each day against the minutes planned, with the
 /// hovered day's numbers. The plan is a dash across the day's bar, named
 /// in the legend: gray dots without one hid behind tall bars, and no
-/// one could say what they were.
+/// one could say what they were. A bar is the app's green for practice,
+/// never the accent, which the person picks: yellow bars all but
+/// vanished on the card.
 struct MinutesChart: View {
     let days: [ProgressModel.DayMinutes]
     /// The range's days, along the bottom.
@@ -64,7 +66,7 @@ struct MinutesChart: View {
                 }
             }
             .chartForegroundStyleScale([
-                Self.practiced: Color.accentColor, Self.planned: Color.primary,
+                Self.practiced: Color.success, Self.planned: Color.primary,
             ])
             .chartLegend(position: .bottom, alignment: .leading) { legend }
             .chartYScale(domain: 0...minutesAxis.top)
@@ -89,7 +91,7 @@ struct MinutesChart: View {
 
     private var legend: some View {
         HStack(spacing: 16) {
-            LegendEntry(name: Self.practiced, symbol: "square.fill", color: .accentColor)
+            LegendEntry(name: Self.practiced, symbol: "square.fill", color: .success)
             LegendEntry(name: Self.planned, symbol: "minus", color: .primary)
         }
         .font(.callout)
