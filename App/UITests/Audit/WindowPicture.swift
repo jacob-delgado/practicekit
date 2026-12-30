@@ -58,24 +58,36 @@ struct WindowPicture {
         let ground: UInt32
         /// Each mark's color, the commonest first.
         let marks: [UInt32]
-        /// The columns each mark's own color spans, in pixels from the
+        /// The columns each mark is drawn solid in, in pixels from the
         /// frame's left, in the marks' order.
-        let spans: [ClosedRange<Int>]
+        let columns: [IndexSet]
+
+        /// The columns each mark's own color spans, in the marks' order.
+        var spans: [ClosedRange<Int>] {
+            columns.map { ($0.first ?? 0)...($0.last ?? 0) }
+        }
 
         /// Each mark's contrast with the ground, in the marks' order.
         var contrasts: [Double] { marks.map { WindowPicture.contrast($0, ground) } }
 
-        /// Which mark is an icon the frame leads with, if one is: drawn
-        /// wholly before every other mark, and no wider than `widest`
-        /// pixels.
-        func leadingIcon(widest: Int) -> Int? {
+        /// Which mark is an icon the frame leads with, if one is: the
+        /// mark drawn first, no wider than `widest` pixels, every other
+        /// mark drawn `apart` pixels or more past it, as a row's words
+        /// stand apart from its icon, but for what is drawn on it, as a
+        /// cover's note is.
+        func leadingIcon(widest: Int, apart: Int) -> Int? {
+            let spans = spans
             guard marks.count > 1,
                 let first = spans.indices.min(by: { spans[$0].lowerBound < spans[$1].lowerBound })
             else { return nil }
-            let isBefore = spans.indices.allSatisfy {
-                $0 == first || spans[first].upperBound < spans[$0].lowerBound
+            let icon = spans[first]
+            let isOnOrPast = { (column: Int) in
+                icon.contains(column) || column >= icon.upperBound + apart
             }
-            return isBefore && spans[first].count <= widest ? first : nil
+            let standsApart = columns.indices.allSatisfy { mark in
+                mark == first || columns[mark].allSatisfy(isOnOrPast)
+            }
+            return standsApart && icon.count <= widest ? first : nil
         }
 
         /// The columns every mark but `mark` spans, together, in pixels.
@@ -105,13 +117,27 @@ struct WindowPicture {
             let ground = Self.commonest(in: Self.counts(of: pixels.colors)),
             let marks = Self.marks(in: pixels, on: ground)
         else { return nil }
-        let spans = marks.map { mark in
-            let columns = pixels.colors.indices.filter {
-                Self.contrast(pixels.colors[$0], mark) < Self.groundLike
-            }.map { $0 % pixels.width }
-            return (columns.min() ?? 0)...(columns.max() ?? 0)
+        let columns = marks.map { Self.columns(drawnSolidIn: $0, in: pixels, on: ground) }
+        return Drawing(ground: ground, marks: marks, columns: columns)
+    }
+
+    /// The columns of `pixels` that `mark` is drawn solid in: its own
+    /// color but where it lies beside a pixel standing further from
+    /// `ground`, which makes it another mark's edge, as a white name's
+    /// edges on the sidebar pass through every gray between them, a
+    /// cover's gray too. Every column of its color, if it is drawn solid
+    /// in none.
+    private static func columns(
+        drawnSolidIn mark: UInt32, in pixels: Pixels, on ground: UInt32
+    ) -> IndexSet {
+        let colors = pixels.colors
+        let standing = { (index: Int) in contrast(colors[index], ground) }
+        let own = colors.indices.filter { contrast(colors[$0], mark) < groundLike }
+        let solid = own.filter { index in
+            let most = standing(index) * sameStanding
+            return pixels.neighbors(of: index).allSatisfy { standing($0) <= most }
         }
-        return Drawing(ground: ground, marks: marks, spans: spans)
+        return IndexSet((solid.isEmpty ? own : solid).map { $0 % pixels.width })
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:
@@ -140,15 +166,18 @@ struct WindowPicture {
 
     /// The contrasts of what `frame` draws as a text that holds its icon
     /// in its frame, as a sidebar row's does, with no frame of the icon's
-    /// own: the icon's, the first mark, if it is drawn wholly before the
-    /// others and no wider than the frame is tall and two points, as an
-    /// icon stands in a square column, and isn't the first word of
-    /// `label` (``LabelWidths/isFirstWord(leading:rest:)``); and every
-    /// other mark's. Nil when the frame isn't all in the picture, or
+    /// own: the icon's, the first mark, if the others are drawn two
+    /// points or more past it, but for what is drawn on it, as a song's
+    /// cover holds its note, and it is no wider than the frame is tall
+    /// and two points, as an icon stands in a square column, and isn't
+    /// the first word of `label`
+    /// (``LabelWidths/isFirstWord(leading:rest:)``); and every other
+    /// mark's. Nil when the frame isn't all in the picture, or
     /// draws more than three marks.
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
         guard let drawing = drawing(in: frame) else { return nil }
-        let icon = drawing.leadingIcon(widest: Int(((frame.height + 2) * scale).rounded(.up)))
+        let widest = Int(((frame.height + 2) * scale).rounded(.up))
+        let icon = drawing.leadingIcon(widest: widest, apart: Int(2 * scale))
             .flatMap { lead -> Int? in
                 guard let rest = drawing.span(besides: lead) else { return lead }
                 let isWord = label.isFirstWord(
