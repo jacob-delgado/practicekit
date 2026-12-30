@@ -78,10 +78,13 @@ struct Lessons: View {
                 isChosen ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(.clear),
                 in: .rect(cornerRadius: 8)
             )
+            // The chosen row is edged in the label color over the faint
+            // accent, as the circle's key is, so it holds whatever accent
+            // the person chose: the accent alone is 1.5:1 in yellow.
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
                     .strokeBorder(
-                        isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary),
+                        isChosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary),
                         lineWidth: isChosen ? 2 : 1)
             }
             .contentShape(.rect)
@@ -346,6 +349,11 @@ private func lessonsPreview(
 
 #Preview("Two done") {
     lessonsPreview(done: 2)
+}
+
+#Preview("Two done, a yellow accent") {
+    lessonsPreview(done: 2)
+        .tint(.yellow)
 }
 
 #Preview("The Keys done, the Modes next") {
