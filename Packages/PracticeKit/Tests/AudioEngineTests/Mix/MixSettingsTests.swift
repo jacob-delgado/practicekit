@@ -406,10 +406,12 @@ struct RunMixTests {
         let said = saved.bandLeftOutSaid(but: .other)
 
         // Assert
-        #expect(said == "the vocals down and the drums and bass soloed")
+        #expect(said == "the vocals all the way down and the drums and bass soloed")
     }
 
-    @Test func aPartTooLowToHearIsSaidWithItsLevelAndToComeUp() {
+    /// A fader under the floor is said at its level, as the mixer shows
+    /// it, never as too low to hear: at 20% a part is plainly heard.
+    @Test func aPartUnderTheFloorIsSaidAtItsLevelAndToComeUp() {
         // Arrange
         var saved = MixSettings()
         saved[.bass].volume = 0.02
@@ -419,11 +421,11 @@ struct RunMixTests {
         let changes = saved.changesHearingEvery(but: .other)
 
         // Assert
-        #expect(leftOut == "the bass turned down too low to hear (2%, under 25%)")
+        #expect(leftOut == "the bass at 2%")
         #expect(changes == "bass up")
     }
 
-    @Test func partsTooLowToHearAreSaidTogetherBesideOneDown() {
+    @Test func eachPartUnderTheFloorIsSaidAtItsLevel() {
         // Arrange
         var saved = MixSettings()
         saved[.drums].volume = 0
@@ -434,11 +436,31 @@ struct RunMixTests {
         let said = saved.bandLeftOutSaid(but: .other)
 
         // Assert
-        #expect(
-            said
-                == "the drums down and the bass and vocals turned down too low to hear "
-                + "(2% and 10%, under 25%)")
+        #expect(said == "the drums all the way down, the bass at 2% and the vocals at 10%")
     }
+
+    /// What a run needs of the band to count names the method's floor
+    /// where a fader is under it, and else asks for the band heard.
+    @Test(arguments: [
+        (Float(0.02), false, Self.floorNeeded),
+        (0, false, Self.floorNeeded),
+        (1, true, "Drums, bass and vocals all need to be heard for this run to count."),
+    ])
+    func whatTheBandNeedsIsSaid(drumsAt volume: Float, soloed: Bool, said expected: String) {
+        // Arrange
+        var saved = MixSettings()
+        saved[.drums].volume = volume
+        saved[.drums].isSoloed = soloed
+
+        // Act
+        let said = saved.bandNeededSaid(but: .other)
+
+        // Assert
+        #expect(said == expected)
+    }
+
+    private static let floorNeeded =
+        "Drums, bass and vocals each need 25% or more for this run to count."
 
     @Test func aMixWithTheBandHeardLeavesNothingOutToSay() {
         // Arrange: only the guitar muted
