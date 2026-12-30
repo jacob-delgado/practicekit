@@ -107,7 +107,7 @@ established Swift practice, change the rule. Departures worth naming:
 - **A test double never blocks a thread to wait for other work** (a
   semaphore, a group's wait, a sleep): it holds the work at an `await`,
   on an `AsyncStream`, a continuation, or PipelineTests' `Event`, which
-  waits a limit at most without holding a thread. Swift's cooperative
+  waits until it happens, or a limit at most, without holding a thread. Swift's cooperative
   pool is as wide as the Mac has cores, three on CI's runner, so each
   blocked double takes a third of it from every other test until its
   wait ends, and on a pool of one thread

@@ -428,8 +428,10 @@ final class Event: Sendable {
     }
 
     /// Waits until it happens, however long, as a double held until the
-    /// test lets it go does; throws `CancellationError` once the wait is
-    /// cancelled, as a sleep does.
+    /// test lets it go does; throws `CancellationError` if the wait is
+    /// cancelled, as a sleep does, even when it happened first: the
+    /// doubles are cancelled only as the work they hold is called off,
+    /// which then ends either way.
     func waitUntilItHappens() async throws {
         await wait()
         try Task.checkCancellation()
