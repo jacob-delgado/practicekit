@@ -17,11 +17,22 @@ extension Journal {
         of person: Person, before day: DayNumber, daysASlice: Int? = nil,
         between: () async throws -> Void = { await Task.yield() }
     ) async throws -> [QuizDayScore] {
+        try await quizScores(
+            of: person, before: day, daysASlice: daysASlice, between: between, fetched: { _ in })
+    }
+
+    /// ``quizScores(of:before:daysASlice:between:)``, telling `fetched`
+    /// how many rows each slice fetched, for a test to count: the rows
+    /// of its span alone, never the whole history filtered after.
+    package func quizScores(
+        of person: Person, before day: DayNumber, daysASlice: Int? = nil,
+        between: () async throws -> Void, fetched: @escaping (Int) -> Void
+    ) async throws -> [QuizDayScore] {
         try checkDerivedFactsCurrent(of: person)
         return try await readAtLength(of: person) { read in
             var slices = QuizScoreSlices(
                 of: person.persistentModelID, before: day, daysASlice: daysASlice,
-                in: readingContext())
+                in: readingContext(), fetched: fetched)
             var scores: [QuizDayScore] = []
             while let slice = try slices.next() {
                 scores += slice
@@ -41,21 +52,24 @@ private struct QuizScoreSlices {
     private let end: Int
     private let fixedSpan: Int?
     private let reading: ModelContext
+    /// Told how many rows each slice fetched.
+    private let fetched: (Int) -> Void
     /// The first day of the next slice, once the oldest day is found.
     private var cursor: Int?
     private var span = DaySpan(days: 366)
 
     /// The slices of the scores of the person `personID` before `day`,
     /// `daysASlice` days each, or as long as ``SliceSize/aim`` allows,
-    /// read in `reading`.
+    /// read in `reading`, each one's rows fetched told to `fetched`.
     init(
         of personID: PersistentIdentifier, before day: DayNumber, daysASlice: Int?,
-        in reading: ModelContext
+        in reading: ModelContext, fetched: @escaping (Int) -> Void
     ) {
         person = personID
         end = day.rawValue
         fixedSpan = daysASlice
         self.reading = reading
+        self.fetched = fetched
     }
 
     /// The next slice's scores, oldest first; nil past the last day.
@@ -83,7 +97,9 @@ private struct QuizScoreSlices {
             },
             sortBy: [SortDescriptor(\.dayValue)])
         descriptor.propertiesToFetch = [\.dayValue, \.namedAnswerCount, \.rightAnswerCount]
-        return try reading.fetch(descriptor).map {
+        let days = try reading.fetch(descriptor)
+        fetched(days.count)
+        return days.map {
             QuizDayScore(day: $0.day, named: $0.namedAnswerCount, right: $0.rightAnswerCount)
         }
     }

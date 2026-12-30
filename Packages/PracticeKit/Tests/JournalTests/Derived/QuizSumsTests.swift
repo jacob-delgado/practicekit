@@ -191,6 +191,27 @@ struct QuizSumsTests {
         #expect(slices == 3)
     }
 
+    /// Each slice fetches the rows of its own span of days alone, never
+    /// the whole history filtered after: counted as rows fetched, which
+    /// the outcome can't show, and the timings' wall clock shows only
+    /// with whatever else the Mac does.
+    @Test func eachSliceFetchesOnlyTheRowsOfItsSpan() async throws {
+        // Arrange: a quiz each day but the second and the fifth
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in [0, 2, 3, 5, 6, 7] { try Self.quiz(on: offset, for: sam, in: journal) }
+        var fetched: [Int] = []
+
+        // Act: three days a slice
+        _ = try await journal.quizScores(
+            of: sam, before: Self.day(8), daysASlice: 3, between: {},
+            fetched: { fetched.append($0) })
+
+        // Assert: the first and third days', the fourth and sixth's, then
+        // the seventh and eighth's
+        #expect(fetched == [2, 2, 2])
+    }
+
     /// One right answer kept on the quiz `offset` days after the first,
     /// ended.
     private static func quiz(on offset: Int, for person: Person, in journal: Journal) throws {

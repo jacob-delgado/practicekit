@@ -30,6 +30,20 @@ extension Journal {
         asSection sectionID: SectionID, daysASlice: Int? = nil,
         between: () async throws -> Void = { await Task.yield() }
     ) async throws {
+        try await markLoopRuns(
+            over: seconds, ofSong: song, for: person, asSection: sectionID,
+            daysASlice: daysASlice, between: between, fetched: { _ in })
+    }
+
+    /// ``markLoopRuns(over:ofSong:for:asSection:daysASlice:between:)``,
+    /// telling `fetched` how many runs over a loop each write fetched,
+    /// for a test to count: its span's alone, never the person's whole
+    /// history filtered after.
+    package func markLoopRuns(
+        over seconds: ClosedRange<Double>, ofSong song: SongID, for person: Person,
+        asSection sectionID: SectionID, daysASlice: Int? = nil,
+        between: () async throws -> Void = { await Task.yield() }, fetched: (Int) -> Void
+    ) async throws {
         guard try sectionRecord(sectionID) != nil else { return }
         guard try sectionRecord(sectionID, of: try record(of: song)) != nil else {
             throw Failure.sectionUnknown
@@ -44,7 +58,8 @@ extension Journal {
                     guard let section = try sectionRecord(sectionID, of: try record(of: song))
                     else { return false }
                     let loop = LoopRuns(over: seconds, ofSong: song, for: person, on: days)
-                    try rederive(person, on: try loop.mark(as: section, in: context))
+                    let ended = try loop.mark(as: section, in: context, fetched: fetched)
+                    try rederive(person, on: ended)
                     return true
                 }
                 guard isMarked else { return }
@@ -75,9 +90,12 @@ private struct LoopRuns {
         self.days = days
     }
 
-    /// Marks each as covering `section`, in `context`; returns the days
-    /// of their ended sessions, whose summaries change.
-    func mark(as section: SectionRecord, in context: ModelContext) throws -> Set<DayNumber> {
+    /// Marks each as covering `section`, in `context`, telling `fetched`
+    /// how many runs over a loop it fetched; returns the days of their
+    /// ended sessions, whose summaries change.
+    func mark(
+        as section: SectionRecord, in context: ModelContext, fetched: (Int) -> Void
+    ) throws -> Set<DayNumber> {
         let (id, first, end) = (person, days.lowerBound, days.upperBound)
         let loop = RepCoverage.Kind.loop.rawValue
         let reps = try context.fetch(
@@ -87,6 +105,7 @@ private struct LoopRuns {
                         && $0.step.session.dayValue >= first && $0.step.session.dayValue < end
                         && $0.coverageValue == loop
                 }))
+        fetched(reps.count)
         var ended: Set<DayNumber> = []
         for rep in reps where rep.step.playedSong?.songID == song {
             guard rep.loop?.isSame(as: seconds) == true else { continue }
