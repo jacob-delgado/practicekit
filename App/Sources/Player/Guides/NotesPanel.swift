@@ -268,7 +268,10 @@ private struct NoteRollCanvas: View {
 
     /// Each note in view a bar in the tint, full while it sounds, and
     /// edged in the label color: the person picks the accent, and a faint
-    /// yellow note all but vanished on the roll.
+    /// yellow note all but vanished on the roll. A bar too thin to show a
+    /// fill inside its edge, as a roll of three octaves or more draws
+    /// them, is filled in the label color instead, full while it sounds
+    /// and fainter the softer it is, never under 3:1 (``thinOpacity``).
     private func drawNotes(in context: inout GraphicsContext, layout: RollLayout) {
         let position = model.positionSeconds
         let window = layout.window
@@ -281,11 +284,29 @@ private struct NoteRollCanvas: View {
                 width: max(layout.x(note.end) - start, 2),
                 height: max(layout.rowHeight - 2, 2))
             let sounding = note.start <= position && position < note.end
-            let opacity = sounding ? 1 : 0.35 + 0.5 * Double(note.strength)
             let bar = Path(roundedRect: rect, cornerRadius: 2)
-            context.fill(bar, with: .style(.tint.opacity(opacity)))
-            context.edgeInLabelColor(bar)
+            if rect.height >= Self.edgedBarHeight {
+                let opacity = sounding ? 1 : 0.35 + 0.5 * Double(note.strength)
+                context.fill(bar, with: .style(.tint.opacity(opacity)))
+                context.edgeInLabelColor(bar)
+            } else {
+                let opacity = sounding ? 1 : Self.thinOpacity(strength: note.strength)
+                context.fill(bar, with: .color(.primary.opacity(opacity)))
+            }
         }
+    }
+
+    /// The least height a bar is edged at: the edge takes a point inside
+    /// each side, and under this leaves too little fill to tell a note
+    /// sounding, or how strong it is.
+    private static let edgedBarHeight: CGFloat = 6
+
+    /// How strongly a thin bar not sounding is drawn in the label color:
+    /// at its floor, 0.55, the softest note measures 3.4:1 on the roll in
+    /// the light and 4.2:1 in the dark, a sharp's band under it or not
+    /// (the three-octave preview's renders), over the 3:1 a mark needs.
+    private static func thinOpacity(strength: Float) -> Double {
+        0.55 + 0.3 * Double(strength)
     }
 
     /// The notes in view, for VoiceOver.
@@ -333,6 +354,23 @@ private struct RollLayout {
         .frame(width: 720)
         .padding()
         .tint(.yellow)
+}
+
+#Preview("Three octaves of notes, thin bars") {
+    let model = PlayerModel.preview()
+    let step = 30 / 92.0
+    let rising = Array(40...76)
+    model.noteRolls[.other] = NoteRoll(
+        notes: rising.enumerated().map { index, midi in
+            let start = Double(index % 16) * step
+            return NoteRoll.Note(
+                midi: midi, start: start, end: start + step * 0.9,
+                strength: index.isMultiple(of: 3) ? 1 : 0)
+        })
+    model.beatTimes = PlayerModel.previewBeats
+    return NotesPanel(model: model)
+        .frame(width: 720)
+        .padding()
 }
 
 #Preview("Finding notes") {
