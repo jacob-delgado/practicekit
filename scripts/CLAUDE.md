@@ -55,3 +55,8 @@ script changes or adds a case in its test. `just test-scripts` runs every
 - `package-size-budgets.txt`: every entry has its WHY on the lines directly
   above it. A change to a number appends a row to
   `package-size-budget-history.md`; earlier rows are never rewritten.
+- `journal-on-ios-simulator.txt`: what the journal's tests can't do on
+  the iOS 26.5 simulator, every entry with its reason in a comment
+  directly above it, or above the entries it follows. A listed test that
+  passes there fails the run, so an entry goes once the simulator passes
+  it.

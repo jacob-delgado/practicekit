@@ -1,0 +1,22 @@
+# What the journal's tests can't do on the iOS 26.5 simulator, read by
+# scripts/journal-on-ios-simulator.sh. Every entry has its reason on the
+# comment lines directly above it, or above the entries it follows.
+#
+#   leave-out <file>    a file of Tests/JournalTests that doesn't build for iOS
+#   fails <Suite/test>  a test that fails there for a reason of the
+#                       simulator's own, as Swift Testing names it in its
+#                       suite
+#
+# The script fails when a test listed here passes or doesn't run, so an
+# entry goes once the simulator passes it; and when a file left out is gone.
+
+# Makes, fills and removes a disk image with hdiutil, run by Process, which
+# iOS hasn't (`just test-disk-images` runs it on the Mac).
+leave-out Saving/FullDiskTests.swift
+
+# Exit tests (#expect(processExitsWith:)), which iOS can't run.
+leave-out Derived/Rebuild/DerivedFactsFingerprintTests.swift
+
+# The simulator's rollback keeps a changed value in hand (Ana's new name and
+# role), which macOS 27.0.1's undoes: CI's unit job, on 27.0.1, passes it.
+fails JournalSaveFailureTests/aChangeThatFailedToSaveIsUndone()
