@@ -383,6 +383,11 @@ extension CoachCountUITests {
     /// (`SessionModel.markRuns`, whose retry holds the journal, never the
     /// session); a marking tried again marking every span is pinned by
     /// `LoopSavedAsSectionTests.aMarkingTriedAgainAfterFailingPartWayMarksEverySpan`.
+    /// It passes with a retry through the session's model too: SwiftUI
+    /// keeps an ended session's model for as long as it likes (its menu
+    /// items, alerts and focused value still held it a minute after the
+    /// summary closed, and after its window closed, 2026-12-30), and no
+    /// flow here makes it let go.
     @MainActor
     func testRunsNotMarkedAreMarkedByTryAgainAfterTheSession() throws {
         // Arrange
