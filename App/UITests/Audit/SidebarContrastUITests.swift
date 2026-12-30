@@ -90,6 +90,45 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertTrue(isLeftOut, "an icon is held to a graphic's 3:1")
     }
 
+    /// A song's row as drawn with no artwork (`songRow`): its cover in
+    /// the placeholder's gray, #898E90 at 4.49:1, a white note on it, then
+    /// its name in white, its strokes' edges passing through the cover's
+    /// gray. The cover is the icon, the note drawn on it, so it is held to
+    /// a graphic's 3:1, and the row is left out, as Song A's was where the
+    /// audit failed it (2026-12-30).
+    func testACoverWithItsNoteOnItIsTheRowsIcon() throws {
+        // Arrange
+        let row = try songRow()
+
+        // Act
+        let drawn = row.iconAndWords(in: onAWholePoint, label: rowsWords)
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: rowsWords, in: row)
+
+        // Assert
+        XCTAssertEqual(drawn?.icon ?? 0, 4.49, accuracy: 0.05, "the cover against the sidebar")
+        XCTAssertTrue(isLeftOut, "a cover with its note on it, before a readable name, is left out")
+    }
+
+    /// A run at 3.5:1 with white strokes among it and straight after it,
+    /// half a point apart: no icon, as a row's words stand apart from its
+    /// icon, so the run is held to the text's 4.5:1, and kept.
+    func testAFaintRunWithReadableStrokesAmongItIsHeldToTheText() throws {
+        // Arrange
+        let faint: UInt32 = 0x467DBE
+        let row = try sidebarRow([
+            10: faint, 11: faint, 12: 0xFFFFFF, 13: faint, 15: 0xFFFFFF, 17: 0xFFFFFF,
+            19: 0xFFFFFF,
+        ])
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: rowsWords, in: row)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a faint run among readable strokes is held to 4.5:1")
+    }
+
     /// A start at 3.5:1 wider than an icon, seven points, before white
     /// words: no icon, as no icon is wider than the row is tall and two
     /// points, so held to the text's 4.5:1, and kept.
@@ -326,6 +365,27 @@ final class SidebarContrastUITests: UITestCase {
                 guard rows.contains(row) else { return sidebar[0] }
                 if (10..<14).contains(column) { return icon }
                 if column == 24 || column == 28 { return glyph }
+                return sidebar[0]
+            },
+            width: 40)
+    }
+
+    /// A song's row with no artwork in `onAWholePoint` (pixels 10 to 29
+    /// across, rows 4 to 11) on the sidebar's #24282A: its cover in the
+    /// placeholder's #898E90 in the first six columns, a white note on it
+    /// in column 12, rows 6 to 9, then five points of the sidebar, then
+    /// its name's strokes in white in columns 26 and 28, each with an
+    /// edge before it in the cover's gray, as white's edges on the
+    /// sidebar pass through every gray between.
+    private func songRow() throws -> WindowPicture {
+        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
+        return try WindowPicture.drawn(
+            (0..<800).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                guard rows.contains(row) else { return sidebar[0] }
+                if column == 12, (6...9).contains(row) { return 0xFFFFFF }
+                if (10..<16).contains(column) || column == 25 || column == 27 { return 0x898E90 }
+                if column == 26 || column == 28 { return 0xFFFFFF }
                 return sidebar[0]
             },
             width: 40)
