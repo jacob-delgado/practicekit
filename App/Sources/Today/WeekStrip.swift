@@ -103,7 +103,9 @@ extension PracticeWeek.Mark {
 }
 
 /// A day's initial, ringed when it is today: a shape, not only a color,
-/// as Calendar marks today.
+/// as Calendar marks today. The ring is the label color over a faint
+/// fill of the accent, as the Keys circle marks its key's chords: the
+/// accent alone, which the person picks, all but vanishes in yellow.
 private struct WeekdayLetter: View {
     let day: Date
     let isToday: Bool
@@ -112,8 +114,11 @@ private struct WeekdayLetter: View {
         Text(day.formatted(.dateTime.weekday(.narrow)))
             .fontWeight(isToday ? .bold : .regular)
             .frame(width: 22, height: 22)
+            .background {
+                if isToday { Circle().fill(.tint.opacity(0.15)) }
+            }
             .overlay {
-                if isToday { Circle().strokeBorder(.tint, lineWidth: 2) }
+                if isToday { Circle().strokeBorder(.primary, lineWidth: 1.5) }
             }
     }
 }
@@ -210,6 +215,15 @@ private struct WeekKey: View {
         .frame(width: 592, alignment: .leading)
         .padding()
         .preferredColorScheme(.dark)
+}
+
+#Preview("Practiced today, a yellow accent") {
+    let library = PreviewLibrary.practiced()
+    practiceToday(in: library)
+    return WeekStrip(model: TodayModel.preview(library))
+        .frame(width: 592, alignment: .leading)
+        .padding()
+        .tint(.yellow)
 }
 
 /// A five-minute session today, and today marked a lesson day, so the
