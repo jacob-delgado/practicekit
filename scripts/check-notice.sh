@@ -12,6 +12,9 @@
 #   and a package whose Package.swift names a remote package has a
 #   Package.resolved pinning it, by its address: no registry package
 #   (.package(id:)), which has none;
+# - every binary target those manifests download (.binaryTarget(url:)),
+#   its address a string literal, which a component's Source gives,
+#   itself or a folder above it;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
 # - every model the app downloads (a ModelAsset's source, its address
@@ -129,6 +132,52 @@ check_pins() {
   done <<<"${manifests}"
 }
 
+# check_binary_targets refuses a binary target a package's manifest
+# downloads (.binaryTarget(url:)) from an address no component's Source
+# gives, itself or a folder above it, and one whose address isn't a
+# string literal: prebuilt code, which a static target would link into
+# the app's own binary, where check-release-app.sh can't see it.
+check_binary_targets() {
+  local manifests manifest targets name url
+  manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
+  while IFS= read -r manifest; do
+    [[ -n "${manifest}" ]] || continue
+    targets="$(awk -v US="${notice_separator}" '
+      { text = text " " $0 }
+      END {
+        while (match(text, /binaryTarget[(]/)) {
+          text = substr(text, RSTART + RLENGTH)
+          arguments = text
+          if (match(arguments, /[)]/)) arguments = substr(arguments, 1, RSTART - 1)
+          if (arguments !~ /url:/) continue
+          name = url = ""
+          if (match(arguments, /name:[[:space:]]*"[^"]*"/)) {
+            name = substr(arguments, RSTART, RLENGTH)
+            sub(/^name:[[:space:]]*"/, "", name)
+            sub(/"$/, "", name)
+          }
+          if (match(arguments, /url:[[:space:]]*"[^"]*"/)) {
+            url = substr(arguments, RSTART, RLENGTH)
+            sub(/^url:[[:space:]]*"/, "", url)
+            sub(/"$/, "", url)
+          }
+          print name US url
+        }
+      }' "${root}/${manifest}")"
+    while IFS="${notice_separator}" read -r name url; do
+      [[ -n "${name}${url}" ]] || continue
+      checked=$((checked + 1))
+      if [[ -z "${url}" ]]; then
+        refuse "${manifest} downloads the binary target ${name} from an address that isn't a string literal, which the gate can't read: write it as one"
+      elif ! awk -F"${notice_separator}" -v url="${url}" \
+        '$6 != "" && (url == $6 || index(url, $6 "/") == 1) { found = 1 } END { exit !found }' \
+        <<<"${components}"; then
+        refuse "${manifest} downloads the binary target ${name} from ${url}, which no NOTICE component's Source gives: list it (CLAUDE.md, Dependencies and secrets)"
+      fi
+    done <<<"${targets}"
+  done <<<"${manifests}"
+}
+
 # check_vendored refuses a folder of vendored code no component names.
 check_vendored() {
   local folders folder
@@ -176,6 +225,7 @@ check_models() {
 check_components
 shipped_before="${checked}"
 check_pins
+check_binary_targets
 check_vendored
 check_models
 if ((checked == shipped_before)); then
