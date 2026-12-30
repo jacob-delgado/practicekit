@@ -76,6 +76,15 @@ notice_components() {
   ' "$1"
 }
 
+# notice_license_paths prints each license text the NOTICE's lines on
+# standard input name in the app, Licenses/<folder>/<file>, one a line in
+# the order named: nothing when they name none, and a failure when they
+# can't be read.
+#   notice_license_paths <notice
+notice_license_paths() {
+  grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' || (($? == 1))
+}
+
 # repository_files lists the files under a repository that git would
 # commit: tracked, or new and not ignored.
 #   repository_files <root> [pathspec...]

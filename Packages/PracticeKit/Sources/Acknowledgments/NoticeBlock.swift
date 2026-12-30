@@ -5,9 +5,10 @@ import Foundation
 /// "- " and a word starts it, "- <name> <version> (<note>)"; the indented
 /// lines after it are about it, past a blank line too; and any other line
 /// at the margin ends it. A line for programs is found by its words,
-/// whatever its indent, and the license texts' paths as
-/// `scripts/check-release-app.sh` finds them. `AcknowledgmentsTests`
-/// holds the two readings of the repository's NOTICE alike.
+/// whatever its indent, and the license texts' paths as the gates'
+/// `notice_license_paths` (`scripts/lib/notice.sh`) finds them.
+/// `AcknowledgmentsTests` holds the two readings of the repository's
+/// NOTICE alike.
 struct NoticeBlock {
     /// Its first line, after the bullet.
     let heading: String
@@ -60,7 +61,7 @@ struct NoticeBlock {
             source: URL(string: field(Self.source)), about: about, licenseTexts: licenseTexts)
     }
 
-    /// A license text's path, as check-release-app.sh's `grep -o -E`
+    /// A license text's path, as the gates' `notice_license_paths`
     /// finds it: a folder and a file, with any extensions.
     private static var licensePath: Regex<Substring> {
         /Licenses\/[A-Za-z0-9._-]+\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/
