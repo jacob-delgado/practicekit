@@ -26,8 +26,11 @@ struct MIDIPressesTests {
         #expect(presses == [Self.sustain])
     }
 
-    @Test func aLatchingFootswitchIsAPressEachTimeItGoesDown() {
-        // Arrange: down on one press, up on the next, twice
+    /// A momentary footswitch's two messages a press. A latching one
+    /// sends one of them a press, so works on every other: Settings says
+    /// to set it to momentary.
+    @Test func aFootswitchDownThenUpIsOnePress() {
+        // Arrange: down and up again, twice
         let messages: [[UInt8]] = [
             [0xB0, 64, 127], [0xB0, 64, 0], [0xB0, 64, 127], [0xB0, 64, 0],
         ]
