@@ -22,9 +22,10 @@ struct SongTempoFoundTests {
         try journal.finish(song)
 
         // Act
-        try journal.keepFoundTempo(119.6, ofSong: song)
+        let kept = try journal.keepFoundTempo(119.6, ofSong: song)
 
         // Assert
+        #expect(kept)
         #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(foundBPM: 119.6))
     }
 
@@ -40,9 +41,10 @@ struct SongTempoFoundTests {
         try journal.confirmTempo(46, ofSong: song)
 
         // Act: opened again, its beats at 92
-        try journal.keepFoundTempo(92, ofSong: song)
+        let kept = try journal.keepFoundTempo(92, ofSong: song)
 
         // Assert
+        #expect(!kept, "nothing kept, so nothing for the player to show or say")
         #expect(try journal.songs(withIDs: [song])[song]?.tempo == SongTempo(confirmedBPM: 46))
     }
 
@@ -60,9 +62,10 @@ struct SongTempoFoundTests {
         try journal.confirmTempo(46, ofSong: song)
 
         // Act
-        try journal.keepFoundTempo(120, ofSong: song)
+        let kept = try journal.keepFoundTempo(120, ofSong: song)
 
         // Assert
+        #expect(!kept)
         #expect(
             try journal.songs(withIDs: [song])[song]?.tempo
                 == SongTempo(foundBPM: 91.6, confirmedBPM: 46))
