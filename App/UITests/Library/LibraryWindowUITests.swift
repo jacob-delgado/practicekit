@@ -27,7 +27,9 @@ final class LibraryWindowUITests: UITestCase {
     /// the audit so; Import, where a song added is, shows as it is read;
     /// after ten seconds, the window offers another library, opening the
     /// folder chooser Settings' Choose… opens, its button named for what
-    /// it does; once read, its screen comes in its place.
+    /// it does; a visit to Import and back keeps the ten seconds counted,
+    /// never starting them again; once read, its screen comes in its
+    /// place.
     @MainActor
     func testALibrarySlowToReadSaysItIsBeingRead() throws {
         // Act: launched with the library's read held, as a slow drive holds it
@@ -58,6 +60,15 @@ final class LibraryWindowUITests: UITestCase {
         cancel.click()
         XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the chooser closed")
         XCTAssertTrue(reading.exists, "the read still said")
+
+        // Act: Import and back
+        app.outlines["Songs"].staticTexts["Import"].click()
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5), "Import shown")
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: another library still offered, the ten seconds not
+        // started again
+        XCTAssertTrue(another.appears(within: 3), "another library offered at once")
 
         // Act: the drive answers
         app.menuBars.menuBarItems["File"].click()

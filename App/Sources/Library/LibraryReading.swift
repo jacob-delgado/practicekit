@@ -10,28 +10,46 @@ import SwiftUI
 /// wait for the read, so the window shows it when chosen.
 struct LibraryReading: View {
     /// How far the read has gone on, as the person sees it.
-    enum Phase: Comparable {
+    enum Phase: Comparable, CaseIterable {
         /// Under a second: nothing shows.
         case started
         /// Being read.
         case reading
         /// Ten seconds or more.
         case takingLong
+
+        /// The phase of a read gone on `elapsed`.
+        init(after elapsed: Duration) {
+            self = Self.allCases.last { $0.from <= elapsed } ?? .started
+        }
+
+        /// How long a read has gone on as it reaches this phase.
+        var from: Duration {
+            switch self {
+            case .started: .zero
+            case .reading: .seconds(1)
+            case .takingLong: .seconds(10)
+            }
+        }
     }
 
     /// The songs added that wait their turn to import.
     let songsWaiting: Int
     /// The library being read.
     let library: LibraryLocation
+    /// When the read began.
+    let since: ContinuousClock.Instant
     @State private var phase: Phase
     @State private var isChoosingAnother = false
 
-    /// The read of `library`, `songsWaiting` songs waiting their turn to
-    /// import, gone on as far as `phase`: just started, but in a preview.
-    init(songsWaiting: Int, library: LibraryLocation, phase: Phase = .started) {
+    /// The read of `library` that began at `since`, `songsWaiting` songs
+    /// waiting their turn to import: shown again, as after a visit to
+    /// Import, it goes on where it was, never from the start.
+    init(songsWaiting: Int, library: LibraryLocation, since: ContinuousClock.Instant) {
         self.songsWaiting = songsWaiting
         self.library = library
-        _phase = State(initialValue: phase)
+        self.since = since
+        _phase = State(initialValue: Phase(after: .now - since))
     }
 
     var body: some View {
@@ -63,13 +81,14 @@ struct LibraryReading: View {
         .task { await goOn() }
     }
 
-    /// Moves on to reading after a second, then to taking long after ten,
-    /// saying each to VoiceOver, as nothing else would: ended early once
-    /// the library is read, or where a preview started further on.
+    /// Moves on to reading a second after the read began, then to taking
+    /// long ten seconds after, saying each to VoiceOver, as nothing else
+    /// would: ended early once the library is read; a phase reached while
+    /// the view wasn't shown is shown, not said again.
     private func goOn() async {
-        for (next, after) in [(Phase.reading, 1), (.takingLong, 9)] where phase < next {
+        for next in [Phase.reading, .takingLong] where phase < next {
             do {
-                try await Task.sleep(for: .seconds(after))
+                try await Task.sleep(until: since + next.from, clock: .continuous)
             } catch {
                 // The library was read first: there's nothing more to say.
                 return
@@ -111,17 +130,17 @@ struct LibraryReading: View {
         folder: URL(filePath: "/Volumes/Backup Drive/PracticeKit", directoryHint: .isDirectory))
 
     #Preview("Reading the library") {
-        LibraryReading(songsWaiting: 0, library: onADrive, phase: .reading)
+        LibraryReading(songsWaiting: 0, library: onADrive, since: .now - .seconds(2))
             .frame(width: 560, height: 400)
     }
 
     #Preview("Reading the library, songs waiting to import") {
-        LibraryReading(songsWaiting: 3, library: onADrive, phase: .reading)
+        LibraryReading(songsWaiting: 3, library: onADrive, since: .now - .seconds(2))
             .frame(width: 560, height: 400)
     }
 
     #Preview("Taking long, on a drive") {
-        LibraryReading(songsWaiting: 1, library: onADrive, phase: .takingLong)
+        LibraryReading(songsWaiting: 1, library: onADrive, since: .now - .seconds(12))
             .frame(width: 560, height: 400)
     }
 
@@ -130,7 +149,7 @@ struct LibraryReading: View {
             songsWaiting: 0,
             library: LibraryLocation(
                 folder: URL(filePath: "/Users/me/Music/PracticeKit", directoryHint: .isDirectory)),
-            phase: .takingLong
+            since: .now - .seconds(12)
         )
         .frame(width: 560, height: 400)
         .preferredColorScheme(.dark)

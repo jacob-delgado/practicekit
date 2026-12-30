@@ -49,6 +49,9 @@ final class LibraryModel {
     /// The songs in the Trash that Put Back can bring back, read with the
     /// songs.
     private(set) var trashed: [TrashedSong] = []
+    /// When the window began reading its library, as it opened: what the
+    /// first read shows counts from it, however often it is shown again.
+    let readingSince = ContinuousClock.now
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {
