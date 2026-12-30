@@ -340,6 +340,44 @@ struct RepCoachTests {
         )
     }
 
+    private static let riffInTheChorus = PlayedStretch.section(
+        id: .riff, name: "Riff", loop: 2.5...3.5)
+    /// The song's sections: the chorus, and the riff marked inside it.
+    private static let chorusAndItsRiff = SongSections([
+        SongSection(id: .chorus, name: "Chorus", start: 2, end: 4),
+        SongSection(id: .riff, name: "Riff", start: 2.5, end: 3.5),
+    ])
+
+    @Test func fiveCleanOnAPartInsideAnotherSayToPlayTheOneAroundItNext() {
+        // Arrange
+        var coach = RepCoach(for: .song(Self.wholeHarborRoad))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: Self.riffInTheChorus) }
+
+        // Assert: out a step at a time, the chorus before the song
+        #expect(
+            coach.heldPassageLine(atBPM: 72, among: Self.chorusAndItsRiff)
+                == "5 clean in a row on Riff alone at 72 BPM. Now play it with the bar before it, then Chorus, then the whole song at 72."
+        )
+    }
+
+    @Test func inThePartsOwnStepThePartAroundIsNamedOnce() {
+        // Arrange: the chorus's step, and five clean on the riff in it
+        var coach = RepCoach(for: .song(Self.chorusPart))
+        coach.record(.miss)
+
+        // Act
+        for _ in 1...5 { coach.record(.clean, over: Self.riffInTheChorus) }
+
+        // Assert
+        #expect(
+            coach.heldPassageLine(atBPM: 72, among: Self.chorusAndItsRiff)
+                == "5 clean in a row on Riff alone at 72 BPM. Now play it with the bar before it, then Chorus at 72."
+        )
+    }
+
     @Test(arguments: [chorus, .wholeSong])
     func aPartStepPassesOnItsPartOrTheWholeSong(_ played: PlayedStretch) {
         // Arrange

@@ -6,11 +6,14 @@ import SwiftUI
 /// song (docs/design.md, *Progress*), with a button to chart the whole
 /// song when it has a line. A clean chorus is not a clean song, and a
 /// section's line near the dashed full speed can read as nearly there.
-/// Once the section holds full speed, the next step: play it in context.
+/// Once the section holds full speed, the next step: play it in context,
+/// out through the section it lies in, where it lies in one.
 struct SectionLineNote: View {
     /// The section's name, as the chooser lists it.
     let section: String
     let song: String
+    /// The name of the section of the person's own it lies in, if any.
+    var around: String?
     /// Whether the whole song has a line of its own to show.
     let songHasALine: Bool
     /// Whether the section held the song's full speed on its latest day.
@@ -21,10 +24,7 @@ struct SectionLineNote: View {
         VStack(alignment: .leading, spacing: 4) {
             if holdsFullSpeed {
                 TintedIconLabel.success("\(section) holds full speed on its own.")
-                Text(
-                    "Next, play it in context: from the bar before it into the bar after, then in the whole song."
-                )
-                .fixedSize(horizontal: false, vertical: true)
+                Text(inContext).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 12) {
                 Text(sentence).fixedSize(horizontal: false, vertical: true)
@@ -34,6 +34,14 @@ struct SectionLineNote: View {
                 }
             }
         }
+    }
+
+    /// The way back out to the whole song: "…into the bar after, then in
+    /// Chorus, then in the whole song."
+    private var inContext: String {
+        let through = around.map { "then in \($0), " } ?? ""
+        return
+            "Next, play it in context: from the bar before it into the bar after, \(through)then in the whole song."
     }
 
     private var sentence: String {
@@ -54,6 +62,15 @@ struct SectionLineNote: View {
 #Preview("A section at full speed") {
     SectionLineNote(
         section: "Chorus", song: "Morning Light", songHasALine: true, holdsFullSpeed: true
+    ) {}
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("A part marked inside another at full speed") {
+    SectionLineNote(
+        section: "Hard bar", song: "Morning Light", around: "Chorus", songHasALine: true,
+        holdsFullSpeed: true
     ) {}
     .frame(width: 812)
     .padding()
