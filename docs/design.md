@@ -2851,10 +2851,13 @@ suggestion the user takes is recorded.
   day without them, before then. A first read that takes over a second,
   as a slow or sleeping drive's does, says so in the screen's place
   ("Reading your library…", under a spinner), with how many songs added
-  meanwhile wait to import ("2 songs wait to import until it's read."),
-  where the window was blank. A read again keeps the songs listed
-  meanwhile. A first read that fails lists none, and the banner says why
-  with *Try Again*.
+  wait their turn to import, a song importing not counted ("2 songs wait
+  to import. Choose Import in the sidebar to see them."), where the
+  window was blank. Import isn't behind it: the import queue doesn't
+  wait for the read, so the Import screen shows when chosen, as a song
+  added at launch chooses it, its Stop in reach. A read again keeps the
+  songs listed meanwhile. A first read that fails lists none, and the
+  banner says why with *Try Again*.
 - **No song chosen** says *Choose a Song*, with *Continue Harbor Road*,
   the song the person spent time with last that can play (in a session
   or played outside one, from the journal), as its default button, and

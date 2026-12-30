@@ -3,10 +3,11 @@ import SwiftUI
 /// What a window shows while its library is first read, before any screen
 /// can: nothing for a second, as a read that quick would only flash, then
 /// that the library is being read, so a slow or sleeping drive never
-/// leaves the window blank, and that songs added meanwhile wait for it.
+/// leaves the window blank. Import isn't behind it: its queue doesn't
+/// wait for the read, so the window shows it when chosen.
 struct LibraryReading: View {
-    /// The songs added that wait to import until the library is read.
-    let songsToImport: Int
+    /// The songs added that wait their turn to import.
+    let songsWaiting: Int
     @State private var isShown = false
 
     var body: some View {
@@ -16,7 +17,7 @@ struct LibraryReading: View {
                     ProgressView()
                         .accessibilityHidden(true)
                     Text("Reading your library…").font(.title3)
-                    if songsToImport > 0 {
+                    if songsWaiting > 0 {
                         Text(waiting)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -40,27 +41,27 @@ struct LibraryReading: View {
         }
     }
 
-    /// "2 songs wait to import until it's read."
+    /// "2 songs wait to import. Choose Import in the sidebar to see them."
     private var waiting: String {
-        songsToImport == 1
-            ? "1 song waits to import until it's read."
-            : "\(songsToImport) songs wait to import until it's read."
+        songsWaiting == 1
+            ? "1 song waits to import. Choose Import in the sidebar to see it."
+            : "\(songsWaiting) songs wait to import. Choose Import in the sidebar to see them."
     }
 }
 
 #if DEBUG
     #Preview("Reading the library") {
-        LibraryReading(songsToImport: 0)
+        LibraryReading(songsWaiting: 0)
             .frame(width: 560, height: 400)
     }
 
     #Preview("Reading the library, songs waiting to import") {
-        LibraryReading(songsToImport: 3)
+        LibraryReading(songsWaiting: 3)
             .frame(width: 560, height: 400)
     }
 
     #Preview("Reading the library, dark") {
-        LibraryReading(songsToImport: 1)
+        LibraryReading(songsWaiting: 1)
             .frame(width: 560, height: 400)
             .preferredColorScheme(.dark)
     }

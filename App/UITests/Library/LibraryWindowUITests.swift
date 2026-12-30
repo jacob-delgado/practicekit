@@ -24,7 +24,8 @@ final class LibraryWindowUITests: UITestCase {
 
     /// A library slow to read, as on a sleeping drive, says it is being
     /// read, where the window was blank until its songs came, and passes
-    /// the audit so; once read, its screen comes in its place.
+    /// the audit so; Import, where a song added is, shows as it is read;
+    /// once read, its screen comes in its place.
     @MainActor
     func testALibrarySlowToReadSaysItIsBeingRead() throws {
         // Act: launched with the library's read held, as a slow drive holds it
@@ -34,6 +35,19 @@ final class LibraryWindowUITests: UITestCase {
         let reading = app.staticTexts["Reading your library…"]
         XCTAssertTrue(reading.appears(within: 10), "the read said in the window")
         try app.auditAccessibility()
+
+        // Act: Import chosen
+        app.outlines["Songs"].staticTexts["Import"].click()
+
+        // Assert: its screen shown as the library is read
+        XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 5), "Import shown")
+        XCTAssertFalse(reading.exists, "Import not behind the read")
+
+        // Act: back to Today
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the read said again
+        XCTAssertTrue(reading.appears(within: 5), "the read said again")
 
         // Act: the drive answers
         app.menuBars.menuBarItems["File"].click()

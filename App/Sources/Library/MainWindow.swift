@@ -343,16 +343,11 @@ struct MainWindow: View {
 
 /// The sidebar (``LibrarySidebar``), on the window's library and models.
 extension MainWindow {
-    /// The songs added that are still to import.
-    private var songsToImport: Int {
-        imports.queue.items.filter { !$0.status.isSettled }.count
-    }
-
     private var sidebar: some View {
         LibrarySidebar(
             selection: sidebarSelection, groups: songStatus.groups(of: library.songs),
             trashed: library.trashed,
-            songsToImport: songsToImport,
+            songsToImport: imports.queue.items.filter { !$0.status.isSettled }.count,
             people: people, addPerson: { isAddingPerson = true },
             putBack: { removal.putBack($0) }, space: spaceInSidebar, songMenu: songMenu)
     }
@@ -491,7 +486,9 @@ extension MainWindow {
     /// No screen until the songs are first read: one shown before would
     /// take songs not read yet for none, offering to import some or
     /// planning the day without them. Meanwhile, after a second, that the
-    /// library is being read, as a slow drive's first read takes a while.
+    /// library is being read, as a slow drive's first read takes a while;
+    /// but Import, whose queue doesn't wait for the read, so a song added
+    /// meanwhile, and its Stop, are never out of reach.
     @ViewBuilder
     var detail: some View {
         if launchTuner.isShown, let tuner {
@@ -506,8 +503,10 @@ extension MainWindow {
             TrashedSongScreen(song: trashed) { removal.putBack(trashed) }
         } else if case .listed = library.listing {
             screen(for: library.selection)
+        } else if library.selection == .importSongs {
+            screen(for: .importSongs)
         } else {
-            LibraryReading(songsToImport: songsToImport)
+            LibraryReading(songsWaiting: imports.queue.items.count { $0.status == .waiting })
         }
     }
 
