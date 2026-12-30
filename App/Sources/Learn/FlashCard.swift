@@ -177,11 +177,11 @@ struct FlashCard: View {
     }
 
     /// When caught up, how many cards come back tomorrow: "6 cards come
-    /// back tomorrow."; nil for someone who has answered none, or with
-    /// none coming.
+    /// back tomorrow."; nil with none coming, as for someone who has
+    /// answered none.
     private var comingBack: String? {
         let count = model.dueTomorrow
-        guard model.newCardsDeck == .fifthUp, count > 0 else { return nil }
+        guard count > 0 else { return nil }
         return count == 1 ? "1 card comes back tomorrow." : "\(count) cards come back tomorrow."
     }
 
