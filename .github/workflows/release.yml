@@ -368,3 +368,22 @@ jobs:
           git add appcast.xml
           git commit -qm "Appcast: ${TAG}"
           git push origin HEAD:refs/heads/gh-pages
+
+      # Release immutability (CONTRIBUTING.md, *Releasing*) locks a
+      # published release's assets and tag. Checked last, once the update
+      # is offered, so a release without the lock is still whole, and the
+      # run says it isn't locked. GitHub's token can read the release's
+      # lock, but not the repository's setting, which needs an admin.
+      - name: Check the release is locked
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          immutable="$(gh api "repos/${REPOSITORY}/releases/tags/${TAG}" --jq '.immutable')"
+          if [[ "${immutable}" != "true" ]]; then
+            echo "::error::${TAG} is published, but its assets and tag can still change: turn on release immutability (CONTRIBUTING.md, Releasing)."
+            exit 1
+          fi
+          echo "${TAG} is immutable: its assets and tag are locked."
