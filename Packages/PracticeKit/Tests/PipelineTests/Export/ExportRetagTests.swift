@@ -159,6 +159,50 @@ struct ExportRetagTests {
         }
     }
 
+    /// A mix given its song's new artwork is newer than it, so the next
+    /// export leaves it alone, never giving it the artwork again and
+    /// again: a retag writes its mix anew.
+    @Test func mixesGivenTheNewArtworkAreLeftAloneByTheNextExport() async throws {
+        // Arrange: every mix given the new artwork once
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, _) = try await Self.newArtwork(after: .aac, in: workspace)
+        let exporter = SongExporter(options: Self.options(.aac), trashItem: workspace.trash.trash)
+        let first = try await exporter.export(song)
+        try #require(!first.givenArtwork.isEmpty)
+
+        // Act
+        let next = try await exporter.export(song)
+
+        // Assert
+        #expect(next.givenArtwork.isEmpty)
+        #expect(next.files.isEmpty)
+    }
+
+    /// A mix dated the same moment as its song's new artwork, as a disk
+    /// that keeps times to two seconds dates one made just before it, is
+    /// taken to be made before it, and given it: at worst a mix that has
+    /// it already is given it once more, never one left without it.
+    @Test func aMixDatedAsTheNewArtworkIsGivenIt() async throws {
+        // Arrange: every mix and the cover dated the same second
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (earlier, mixes) = try await Self.newArtwork(after: .aac, in: workspace)
+        let cover = try #require(earlier.coverArt?.url)
+        let second = Date.now.timeIntervalSinceReferenceDate.rounded(.down)
+        let tick = Date(timeIntervalSinceReferenceDate: second)
+        try Self.date(mixes + [cover], tick)
+        let song = try #require(try workspace.listed().first)
+
+        // Act
+        let made = try await SongExporter(
+            options: Self.options(.aac), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(Set(made.givenArtwork.map(\.lastPathComponent)) == Set(Self.names(of: mixes)))
+    }
+
     /// A mix made after its song's artwork changed carries it already,
     /// and is left as it is.
     @Test func mixesMadeAfterTheArtworkChangedAreLeftAlone() async throws {

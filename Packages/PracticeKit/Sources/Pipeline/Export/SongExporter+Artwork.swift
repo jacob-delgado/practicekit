@@ -109,7 +109,10 @@ extension SongExporter.Options {
         let mixes = song.folder.appending(path: "mixes")
         let variants = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
         return try made(for: song).compactMap { name in
-            guard Self.written(mixes.appending(path: name)).map({ $0 < written }) == true,
+            // One dated as the artwork may be older, on a disk that keeps
+            // times to two seconds: given it once more at worst, as its
+            // retag dates it anew.
+            guard Self.written(mixes.appending(path: name)).map({ $0 <= written }) == true,
                 let variant = variants.first(where: {
                     $0.names(name, fileExtension: format.fileExtension)
                 })
