@@ -205,6 +205,19 @@ extension CoverArt {
         }
     }
 
+    /// Saves artwork `data` as the cover of the song in `songFolder`
+    /// (``save(_:in:)``) unless it has one now: one chosen since it had
+    /// none is never replaced. Returns whether it saved it.
+    public static func saveUnlessOne(_ data: Data, in songFolder: URL) throws -> Bool {
+        let hasOne = names.contains {
+            FileManager.default.fileExists(
+                atPath: songFolder.appending(path: $0).path(percentEncoded: false))
+        }
+        guard !hasOne else { return false }
+        try save(data, in: songFolder)
+        return true
+    }
+
     /// Whether a song should be looked up at `date`, its last lookup that
     /// found no artwork at `notFoundAt`: one more than ``retryAfter`` ago,
     /// or none (nil).

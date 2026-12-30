@@ -93,6 +93,17 @@ public struct ChosenArtwork: Sendable {
         }
     }
 
+    /// Keeps `cover`, found online for the song `song`, as its cover
+    /// unless it has one now, in the song's turn (``SongSaves``), as a
+    /// cover chosen is written: one a person chose while it was looked
+    /// up is never replaced. Returns whether it kept it.
+    public func keepFound(_ cover: Data, of song: SongID) async throws -> Bool {
+        let folder = SongFolder.folder(of: song, in: library)
+        return try await SongSaves.shared.oneAtATime(.tracks(of: song)) {
+            try CoverArt.saveUnlessOne(cover, in: folder)
+        }
+    }
+
     /// Covers written one after another, each once the one asked before
     /// it is written, in the order asked: a quick Undo and Redo of a
     /// cover would otherwise race to the disk, and leave the one undone.

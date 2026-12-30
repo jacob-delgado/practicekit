@@ -1024,7 +1024,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   Allowed, cover art is filled in for songs with none in the background, one
   ask every few seconds; a song Apple has nothing for waits a month, and art
   comes only from Apple's image servers, made anew as a picture chosen is
-  (*Choose Artwork…*), never kept as the server sent it. Allowed, lyrics
+  (*Choose Artwork…*), never kept as the server sent it. It is written
+  in the song's turn, as a cover chosen is, and only where the song still
+  has none: artwork chosen while the lookup asked stays. Allowed, lyrics
   are looked up on their own when a song's lyrics show none: once a
   visit, never before its lyrics were read, nor once a person removed
   them, and not for a song whose file names no artist, which only *Look

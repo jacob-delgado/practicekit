@@ -103,6 +103,41 @@ struct CoverArtFinderTests {
         #expect(noted.songs.isEmpty)
     }
 
+    /// A cover a person chose for a song while the lookup asked about it
+    /// stays: the cover found arrives after it, and is let go.
+    @Test func aCoverChosenWhileTheLookupAskedIsKept() async throws {
+        // Arrange: Apple's picture comes once the song has one chosen
+        let library = try TemporaryFolder()
+        defer { library.remove() }
+        let song = try library.writeSong(title: "Found", artist: "The Band")
+        let chosen = try TestPicture.make(as: .png, width: 300, height: 300)
+        let chosenFile = library.url.appending(path: "\(library.songPath(song))/cover.png")
+        let found = try TestPicture.make(as: .jpeg, width: 600, height: 600)
+        let lookup = CoverArtLookup(userAgent: "PracticeKit test") { request in
+            let isSearch = request.url?.host() == "itunes.apple.com"
+            let art = "https://is1-ssl.mzstatic.com/a/100x100bb.jpg"
+            let results =
+                #"[{"trackName":"Found","artistName":"The Band","artworkUrl100":"\#(art)"}]"#
+            if !isSearch { try chosen.write(to: chosenFile) }
+            let response = HTTPURLResponse(
+                url: request.url ?? URL(filePath: "/"), statusCode: 200, httpVersion: nil,
+                headerFields: nil)
+            return (
+                isSearch ? Data(#"{"results":\#(results)}"#.utf8) : found, response ?? URLResponse()
+            )
+        }
+
+        // Act
+        let given = await CoverArtFinder(lookup: lookup, pause: .zero).findMissing(
+            in: try library.songs(), notFoundAt: [:], at: Self.noon)
+
+        // Assert: the chosen cover, alone
+        #expect(given == 0)
+        #expect(try Data(contentsOf: chosenFile) == chosen)
+        let jpeg = library.url.appending(path: "\(library.songPath(song))/cover.jpg")
+        #expect(!FileManager.default.fileExists(atPath: jpeg.path(percentEncoded: false)))
+    }
+
     /// A cover found online is made again before it is kept, as a picture
     /// a person chooses is: nothing it carries beside the picture is kept.
     @Test(arguments: TestPicture.Hidden.allCases)
