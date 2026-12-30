@@ -1,0 +1,238 @@
+import PracticeVocabulary
+import Testing
+
+/// A section lying inside another, or across where two meet: each drawn
+/// whole on a row of its own beneath the one around it, none hidden, and
+/// the innermost the one playing.
+struct NestedSectionsTests {
+    /// A bar at 92 BPM in 4, in seconds.
+    private static let bar = 2.6
+    /// The sections found in a song: "Verse?" 0:15–0:45, "Chorus?"
+    /// 0:45–1:15 and "Verse?" 1:15–1:45, each a suggestion.
+    private static let firstVerse = SongSection(
+        name: "Verse", start: 15, end: 45, isConfirmed: false)
+    private static let chorus = SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false)
+    private static let secondVerse = SongSection(
+        name: "Verse", start: 75, end: 105, isConfirmed: false)
+    private static let found = SongSections([firstVerse, chorus, secondVerse])
+
+    /// Each row's sections by name, top row first.
+    private static func names(_ rows: [[SongSection]]) -> [[String]] {
+        rows.map { $0.map(\.name) }
+    }
+
+    @Test func aPartSavedInsideASuggestionTakesTheRowBeneathIt() {
+        // Arrange
+        var sections = Self.found
+
+        // Act
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+
+        // Assert
+        #expect(Self.names(sections.rows()) == [["Verse", "Chorus", "Verse"], ["Hard bar"]])
+        #expect(sections.all.first { $0.id == Self.chorus.id }?.range == 45...75)
+    }
+
+    @Test func aPartShorterThanABarInsideASuggestionStillNests() {
+        // Arrange
+        var sections = Self.found
+
+        // Act: a bend of a second and a half
+        sections.save(SongSection(name: "Bend", start: 60, end: 61.5), leeway: Self.bar)
+
+        // Assert
+        #expect(Self.names(sections.rows()) == [["Verse", "Chorus", "Verse"], ["Bend"]])
+        #expect(sections.all.first { $0.id == Self.chorus.id }?.range == 45...75)
+    }
+
+    @Test func aSpotAcrossWhereTwoMeetNestsAndMovesNoEdge() {
+        // Arrange
+        var sections = Self.found
+
+        // Act: under a bar each side of where the chorus starts
+        sections.save(SongSection(name: "Into Chorus", start: 43, end: 47), leeway: Self.bar)
+
+        // Assert
+        #expect(Self.names(sections.rows()) == [["Verse", "Chorus", "Verse"], ["Into Chorus"]])
+        #expect(sections.all.first { $0.id == Self.firstVerse.id }?.end == 45)
+        #expect(sections.all.first { $0.id == Self.chorus.id }?.start == 45)
+    }
+
+    @Test func aSectionSavedBesideASuggestionMovesItsEdgeToItsOwn() {
+        // Arrange
+        var sections = Self.found
+
+        // Act: the chorus, a second wider each side, on its downbeats
+        sections.save(SongSection(name: "Chorus", start: 44, end: 76), leeway: Self.bar)
+
+        // Assert: one row, each verse meeting it
+        #expect(sections.rows().count == 1)
+        #expect(sections.all.map(\.range) == [15...44, 44...76, 76...105])
+    }
+
+    @Test func savingTheSamePartAsASuggestionConfirmsItKeepingItsIdentity() throws {
+        // Arrange
+        var sections = Self.found
+
+        // Act
+        sections.save(SongSection(name: "Big Chorus", start: 44, end: 76), leeway: Self.bar)
+
+        // Assert: the suggestion, confirmed, named and edged as saved,
+        // and no second section over its stretch
+        let saved = try #require(sections.all.first { $0.id == Self.chorus.id })
+        #expect(saved.name == "Big Chorus")
+        #expect(saved.range == 44...76)
+        #expect(saved.isConfirmed)
+        #expect(sections.all.count == 3)
+    }
+
+    @Test func confirmingTheSectionAroundAPartMovesNoRow() {
+        // Arrange: Hard bar inside the chorus
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        let before = sections.rows().map { $0.map(\.id) }
+        var confirmed = Self.chorus
+        confirmed.isConfirmed = true
+
+        // Act: Looks Right on the chorus
+        sections.update(confirmed)
+
+        // Assert
+        #expect(sections.rows().map { $0.map(\.id) } == before)
+    }
+
+    @Test func aSectionAcrossAnotherByMoreThanABarTakesTheRowBeneath() {
+        // Arrange
+        var sections = Self.found
+
+        // Act: the chorus marked five seconds early and ten short
+        sections.save(SongSection(name: "Chorus", start: 40, end: 65), leeway: Self.bar)
+
+        // Assert: both kept whole, the guess on the form's row
+        #expect(
+            Self.names(sections.rows()) == [["Verse", "Chorus", "Verse"], ["Chorus"]])
+        let suggested = sections.all.filter { !$0.isConfirmed }
+        #expect(suggested.map(\.range) == [15...45, 45...75, 75...105])
+    }
+
+    @Test func nestingThreeDeepTakesThreeRows() {
+        // Arrange
+        var sections = SongSections()
+
+        // Act: a solo, its last bars, and one bend in them
+        sections.save(SongSection(name: "Solo", start: 60, end: 90), leeway: Self.bar)
+        sections.save(SongSection(name: "Solo end", start: 80, end: 90), leeway: Self.bar)
+        sections.save(SongSection(name: "Bend", start: 85, end: 86.5), leeway: Self.bar)
+
+        // Assert
+        #expect(Self.names(sections.rows()) == [["Solo"], ["Solo end"], ["Bend"]])
+    }
+
+    @Test func partsDrawnWiderThanTheyLastDrawNoneOverAnother() {
+        // Arrange: two spots in the chorus, a second apart, each drawn
+        // at least three seconds wide on a narrow strip
+        var sections = Self.found
+        sections.save(SongSection(name: "Push", start: 50, end: 51), leeway: Self.bar)
+        sections.save(SongSection(name: "Bend", start: 52, end: 53), leeway: Self.bar)
+
+        // Act
+        let rows = sections.rows(eachAtLeast: 3)
+
+        // Assert
+        #expect(Self.names(rows) == [["Verse", "Chorus", "Verse"], ["Push"], ["Bend"]])
+    }
+
+    @Test func theSectionPlayingIsTheInnermostSavedOne() {
+        // Arrange: Hard bar inside the chorus; a saved solo holding a
+        // suggestion
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        sections.add(SongSection(name: "Solo", start: 110, end: 140))
+        sections.add(SongSection(name: "Riff", start: 120, end: 128, isConfirmed: false))
+
+        // Act
+        let playing = [54.0, 50, 124].map { sections.section(at: $0)?.name }
+
+        // Assert
+        #expect(playing == ["Hard bar", "Chorus", "Solo"])
+    }
+
+    @Test func ofTwoSavedSectionsStartingTogetherTheShorterPlays() {
+        // Arrange: the chorus confirmed, then its first bars saved
+        let sections = SongSections([
+            SongSection(name: "Hard bar", start: 45, end: 49),
+            SongSection(name: "Chorus", start: 45, end: 75),
+        ])
+
+        // Act
+        let playing = sections.section(at: 46)
+
+        // Assert: the chorus on the upper row
+        #expect(playing?.name == "Hard bar")
+        #expect(Self.names(sections.rows()) == [["Chorus"], ["Hard bar"]])
+    }
+
+    @Test func aSectionStartingWhereAnotherEndsIsTheOnePlayingThere() {
+        // Arrange: a saved verse ending where a suggested chorus starts
+        let sections = SongSections([
+            SongSection(name: "Verse", start: 15, end: 45),
+            SongSection(name: "Chorus", start: 45, end: 75, isConfirmed: false),
+        ])
+
+        // Act: as a click on the chorus plays from its start
+        let playing = sections.section(at: 45)
+
+        // Assert
+        #expect(playing?.name == "Chorus")
+    }
+
+    @Test func nextAndPreviousStepThroughEveryStartAcrossRows() {
+        // Arrange: Hard bar inside the chorus, and its first bars
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        sections.save(SongSection(name: "Way in", start: 45, end: 49), leeway: Self.bar)
+
+        // Act
+        let back = sections.section(startingBefore: 53)
+        let backAgain = sections.section(startingBefore: 51)
+        let next = sections.section(startingAfter: 40)
+        let nextAgain = sections.section(startingAfter: 45)
+
+        // Assert: in song order across the rows, the longer first where
+        // two start together
+        #expect(back?.name == "Hard bar")
+        #expect(backAgain?.name == "Chorus")
+        #expect(next?.name == "Chorus")
+        #expect(nextAgain?.name == "Hard bar")
+        #expect(
+            sections.all.map(\.name) == ["Verse", "Chorus", "Way in", "Hard bar", "Verse"])
+    }
+
+    @Test func aNestedSectionNamesTheOneAroundIt() throws {
+        // Arrange
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+        sections.save(SongSection(name: "Into Chorus", start: 43, end: 47), leeway: Self.bar)
+        let hardBar = try #require(sections.all.first { $0.name == "Hard bar" })
+        let into = try #require(sections.all.first { $0.name == "Into Chorus" })
+
+        // Act
+        let around = [hardBar, into, Self.chorus].map { sections.around($0)?.name }
+
+        // Assert: the one across names the one its middle is in, the
+        // later where two meet there; the form names none
+        #expect(around == ["Chorus", "Chorus", nil])
+    }
+
+    @Test func theSectionsUnderAMomentPutTheOnePlayingFirst() {
+        // Arrange: Hard bar inside the chorus
+        var sections = Self.found
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+
+        // Act
+        let under = sections.holding(54).map(\.name)
+
+        // Assert
+        #expect(under == ["Hard bar", "Chorus"])
+    }
+}
