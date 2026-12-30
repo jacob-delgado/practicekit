@@ -135,7 +135,41 @@ struct PartInContextTests {
             coach.record(.clean, over: .section(id: .chorus2, name: "Solo end", loop: 78...92))
         }
 
-        // Assert: played clean in context, the bend passes
+        // Assert: played clean in context, the bend passes, over the
+        // solo's end
         #expect(coach.hasPassed)
+        #expect(coach.passedOver == .section(id: .chorus2, name: "Solo end", loop: 78...92))
+    }
+
+    @Test func aPassStaysOnTheStretchItWasPassedOver() {
+        // Arrange: the bend's step, passed over the bend's own loop
+        let bendPart = SongFocus.part(
+            harborRoad, .init(id: .riff, name: "Bend", seconds: 85...86.5))
+        var coach = RepCoach(for: .song(bendPart))
+        coach.record(.miss)
+        for _ in 1...5 { coach.record(.clean, over: Self.bend) }
+
+        // Act: five more clean, over the whole song
+        for _ in 1...5 { coach.record(.clean, over: .wholeSong) }
+
+        // Assert: passed over the bend, as it was
+        #expect(coach.passedOver == Self.bend)
+    }
+
+    @Test func aPassOnALoopSavedAsASectionIsOnTheSection() {
+        // Arrange: the bend's step, passed over a plain loop playing it
+        let bendPart = SongFocus.part(
+            harborRoad, .init(id: .riff, name: "Bend", seconds: 85...86.5))
+        var coach = RepCoach(for: .song(bendPart))
+        coach.record(.miss)
+        let loop = PlayedStretchTests.loop(84...88)
+        for _ in 1...5 { coach.record(.clean, over: loop) }
+
+        // Act: the loop saved as a section
+        let saved = PlayedStretch.section(id: .outro, name: "Bend lick", loop: 84...88)
+        _ = coach.carryRuns(from: loop, to: saved)
+
+        // Assert: passed over the section, whose line charts those runs
+        #expect(coach.passedOver == saved)
     }
 }

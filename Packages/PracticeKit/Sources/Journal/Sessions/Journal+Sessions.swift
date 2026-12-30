@@ -201,6 +201,23 @@ extension Journal {
         Self.heldTempoLines(of: sessions, inARow: inARow, calendar: calendar)
     }
 
+    /// The tempos `step` alone held for `inARow` clean runs in a row, as
+    /// ``heldTempoLines(of:inARow:calendar:)-([PracticeSession],_,_)``
+    /// reads its session's: what its own runs held, which its pass steps
+    /// from, never another step's.
+    public func heldTempoLines(
+        of step: SessionStep, inARow: Int, calendar: Calendar = .current
+    ) -> HeldTempoLines {
+        var lines = HeldTempoLines.Builder()
+        let session = step.session
+        if let tempo = session.song?.tempo {
+            Self.hold(
+                SessionFacts(of: step), at: tempo,
+                sectionNames: { session.song?.sectionNames ?? [:] }, in: &lines, inARow: inARow)
+        }
+        return lines.lines(in: calendar)
+    }
+
     /// The tempo each of `person`'s finished sessions on the days that
     /// begin within `interval` where `calendar` names them began from, by
     /// session: its song's, held for the method's clean runs in a row

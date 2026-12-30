@@ -149,13 +149,30 @@ extension SessionFacts {
     init(_ session: PracticeSession, song: SongID?) {
         let steps = session.orderedSteps.compactMap { step -> StepFacts? in
             guard song != nil, step.playsTheSessionsSong else { return nil }
-            return StepFacts(
-                step: step.step, part: step.itemSection?.sectionID,
-                reps: step.orderedReps.map(RepFacts.init))
+            return StepFacts(step)
         }
         self.init(
             id: session.id, startedAt: session.startedAt, day: session.day, song: song,
             steps: steps)
+    }
+
+    /// `step`'s stored values alone, in its session, on its day: none for
+    /// a step that doesn't play its session's song, or one on no song.
+    init(of step: SessionStep) {
+        let session = step.session
+        let song = session.songID
+        self.init(
+            id: session.id, startedAt: session.startedAt, day: session.day, song: song,
+            steps: song != nil && step.playsTheSessionsSong ? [StepFacts(step)] : [])
+    }
+}
+
+extension StepFacts {
+    /// `step`'s stored values.
+    init(_ step: SessionStep) {
+        self.init(
+            step: step.step, part: step.itemSection?.sectionID,
+            reps: step.orderedReps.map(RepFacts.init))
     }
 }
 

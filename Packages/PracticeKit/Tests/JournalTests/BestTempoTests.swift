@@ -337,4 +337,30 @@ struct BestTempoTests {
                 == [DayTempo(day: Self.monday, bpm: 84)])
         #expect(held.days(of: TempoLine(song: songA, sectionID: verseID)).isEmpty)
     }
+
+    @Test func aStepHoldsOnlyWhatItsOwnRunsHeld() throws {
+        // Arrange: five clean of the whole song at 80 in a session's first
+        // step, then five of the chorus at 84 in its second
+        let journal = try songsJournal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10), (.song, 10)],
+            at: Self.monday, calendar: Self.calendar)
+        let (first, second) = (session.orderedSteps[0], session.orderedSteps[1])
+        for index in 0..<10 {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(atBPM: index < 5 ? 80 : 84),
+                covering: index < 5 ? .wholeSong : .section(id: chorusID, name: "Chorus"),
+                in: index < 5 ? first : second, at: Self.monday + Double(index))
+        }
+
+        // Act
+        let held = journal.heldTempoLines(of: second, inARow: 5, calendar: Self.calendar)
+
+        // Assert: the chorus it held, and not the first step's whole song
+        #expect(
+            held.days(of: TempoLine(song: songA, sectionID: chorusID))
+                == [DayTempo(day: Self.monday, bpm: 84)])
+        #expect(held.days(of: TempoLine(song: songA, sectionID: nil)).isEmpty)
+    }
 }
