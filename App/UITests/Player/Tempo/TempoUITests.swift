@@ -34,7 +34,9 @@ final class TempoUITests: UITestCase {
 
     /// A song whose tempo import didn't find takes the tempo of the beats
     /// found in its drums as its own, estimated, so its tempo row, the
-    /// speed's tempo and the bar's display say one tempo.
+    /// speed's tempo and the bar's display say one tempo. While they are
+    /// sought, the row says so, never "Not found", and offers no Set
+    /// Tempo… to open a sheet they would change.
     @MainActor
     func testASongWithNoTempoFoundTakesItsBeatsTempo() throws {
         // Arrange: a song whose tempo wasn't found, its drums at 120
@@ -43,10 +45,22 @@ final class TempoUITests: UITestCase {
         // Act
         app.outlines["Songs"].staticTexts["Song Parts"].click()
 
+        // Assert: what the row reads, in turn, until the beats' tempo, and
+        // whether Set Tempo… is offered beside it: read again and again,
+        // as the search ends whenever the beats are found
+        let row = app.staticTexts.matching(NSPredicate(format: "label == 'Song Tempo'")).firstMatch
+        XCTAssertTrue(row.appears(within: 10))
+        var read: [String] = []
+        let found = "120 BPM, estimated"
+        let deadline = Date.now + 30
+        while Date.now < deadline, read.last != found {
+            let line = row.value as? String ?? ""
+            let reading = app.buttons["Set Tempo…"].exists ? line + ", Set Tempo…" : line
+            if read.last != reading { read.append(reading) }
+        }
+        XCTAssertEqual(read, ["Finding the tempo…", found])
+
         // Assert: the beats' tempo, estimated, everywhere it shows
-        XCTAssertTrue(
-            app.songTempo(reading: "120 BPM, estimated").appears(within: 30),
-            "the tempo row reads the beats' tempo")
         XCTAssertTrue(app.buttons["Check Tempo…"].exists)
         XCTAssertTrue(app.staticTexts["about 120 BPM"].exists, "the speed's tempo")
         let display = app.groups["PlayerBar"].descendants(matching: .any).matching(
