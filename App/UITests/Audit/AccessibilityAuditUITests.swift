@@ -13,8 +13,9 @@ final class AccessibilityAuditUITests: UITestCase {
     /// as the filter read their scale as 1 (found 2026-12-23). And it
     /// fails one in the bottom bar, outside the bar's display, the one
     /// part of the bar left out of contrast; one whose top is off a whole
-    /// point; and one in the mixer, on the inspector's material, both of
-    /// which the filter judges by the window's picture.
+    /// point; one in the mixer, on the inspector's material; and one in
+    /// the sidebar, on its material, the last three of which the filter
+    /// judges by the window's picture.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
@@ -23,13 +24,16 @@ final class AccessibilityAuditUITests: UITestCase {
         let inTheBar = "Text too faint to read, in the bar"
         let offAWholePoint = "Text too faint to read, off a whole point"
         let inTheInspector = "Text too faint to read, in the inspector"
-        app.outlines["Songs"].staticTexts["Song A"].click()
+        let inTheSidebar = "Text too faint to read, in the sidebar"
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
         app.buttons["Show Mixer"].click()
         XCTAssertTrue(
             app.staticTexts[inTheInspector].appears(within: 5),
             "the faint text in the mixer")
         XCTAssertTrue(app.staticTexts[words].appears(within: 10), "the faint text shown")
+        scrollSidebar(of: app, toShow: sidebar.staticTexts[inTheSidebar])
         XCTAssertTrue(
             app.groups["PlayerBar"].staticTexts[inTheBar].exists, "the faint text in the bar")
         let offAPoint = app.staticTexts[offAWholePoint]
@@ -64,6 +68,22 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertTrue(
             failed(inTheInspector),
             "the audit fails the faint text on the inspector's material; it kept \(issues)")
+        XCTAssertTrue(
+            failed(inTheSidebar),
+            "the audit fails the faint text on the sidebar's material; it kept \(issues)")
+    }
+
+    /// Scrolls the sidebar to its end until `line`, last in it, is in
+    /// sight above Settings…: the song open stays in sight there too, so
+    /// the list has no reason to scroll back to it.
+    @MainActor
+    private func scrollSidebar(of app: XCUIApplication, toShow line: XCUIElement) {
+        let foot = app.buttons["Settings…"]
+        let isInSight = { line.exists && line.frame.maxY <= foot.frame.minY }
+        for _ in 0..<4 where !isInSight() {
+            app.outlines["Songs"].scroll(byDeltaX: 0, deltaY: -2_000)
+        }
+        XCTAssertTrue(isInSight(), "\(line) in sight, above \(foot)")
     }
 
     /// A Retina laptop, the main display, with a 1x monitor to its right

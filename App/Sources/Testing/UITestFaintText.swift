@@ -2,14 +2,15 @@
     import SwiftUI
 
     /// Lines of text too faint to read, under the columns, in the bottom
-    /// bar under its parts and first in the mixer, when a UI test asks
-    /// (`PRACTICEKIT_UI_TEST_FAINT_TEXT=YES`): the audit's canary.
-    /// `AccessibilityAuditUITests` checks that the audit fails each, as
-    /// contrast went unchecked everywhere for weeks while every audit
-    /// passed (the scale of a Retina screen read as 1), as only the bar's
-    /// display is left out of contrast, never the rest of the bar, and as
-    /// a text off a whole point, or on the inspector's material, judged
-    /// by the window's picture instead, is still kept when it is faint.
+    /// bar under its parts, first in the mixer and last in the sidebar,
+    /// when a UI test asks (`PRACTICEKIT_UI_TEST_FAINT_TEXT=YES`): the
+    /// audit's canary. `AccessibilityAuditUITests` checks that the audit
+    /// fails each, as contrast went unchecked everywhere for weeks while
+    /// every audit passed (the scale of a Retina screen read as 1), as
+    /// only the bar's display is left out of contrast, never the rest of
+    /// the bar, and as a text off a whole point, or on the inspector's
+    /// or the sidebar's material, judged by the window's picture instead,
+    /// is still kept when it is faint.
     struct UITestFaintText: View {
         static let variable = "PRACTICEKIT_UI_TEST_FAINT_TEXT"
         /// What the line under the columns says, which the test finds it by.
@@ -20,6 +21,8 @@
         static let wordsOffAWholePoint = "Text too faint to read, off a whole point"
         /// What the line in the mixer, on the inspector's material, says.
         static let wordsInTheInspector = "Text too faint to read, in the inspector"
+        /// What the line in the sidebar, on its material, says.
+        static let wordsInTheSidebar = "Text too faint to read, in the sidebar"
 
         /// Whether the test asks for the lines.
         static var isAsked: Bool { ProcessInfo.processInfo.environment[variable] == "YES" }
