@@ -175,6 +175,7 @@ struct ReferenceToneTests {
 
         // Assert: no step past what a swell and a 50 ms die-away make;
         // a dying voice started over stepped 0.012
+        #expect(Self.loudness(heard[4_800...]) > 0.25, "the last swell heard, held at 0.3")
         #expect(Self.largestStep(heard) < 0.002, "no click as each starts")
     }
 
@@ -198,7 +199,16 @@ struct ReferenceToneTests {
             heard += try Self.render(18_240, of: engine, format: format)
         }
 
-        // Assert
+        // Assert: each note heard over the last as it dies away, then
+        // alone, so the two were summed where they overlap
+        for (index, start) in [18_240, 36_480].enumerated() {
+            let next = notes[index + 1]
+            let underIt = zip(heard[start..<(start + 2_400)], next).map { abs($0 - $1) }
+            #expect(underIt.max() ?? 0 > 0.01, "the last note under the next")
+            #expect(
+                Array(heard[(start + 2_400)..<(start + 4_800)]) == Array(next[2_400..<4_800]),
+                "the next alone once the last has died away")
+        }
         #expect(heard.allSatisfy { abs($0) <= 1 }, "never past full scale")
     }
 
