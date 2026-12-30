@@ -92,7 +92,10 @@ struct ChordDiagramView: View {
         }
     }
 
-    /// A dot for each finger, and a bar for a finger laid across strings.
+    /// A dot for each finger, and a bar for a finger laid across strings,
+    /// each edged in the label color, as the neck edges its barres: the
+    /// accent is the person's, and a yellow dot all but vanished on the
+    /// window, leaving its finger's number with no mark round it.
     private func drawPresses(in context: GraphicsContext, _ box: Box) {
         let barres = voicing.barres
         for barre in barres {
@@ -100,8 +103,7 @@ struct ChordDiagramView: View {
             let left = box.x(barre.strings.lowerBound) - box.radius
             let width = box.x(barre.strings.upperBound) + box.radius - left
             let bar = CGRect(x: left, y: y - box.radius, width: width, height: box.radius * 2)
-            context.fill(
-                Path(roundedRect: bar, cornerRadius: box.radius), with: .color(.accentColor))
+            drawPress(Path(roundedRect: bar, cornerRadius: box.radius), in: context)
             drawFinger(
                 barre.finger, at: CGPoint(x: box.x(barre.strings.lowerBound), y: y), in: context,
                 box)
@@ -111,16 +113,22 @@ struct ChordDiagramView: View {
                 !barres.contains(where: { $0.fret == fret && $0.strings.contains(string) })
             else { continue }
             let center = CGPoint(x: box.x(string), y: box.y(fret))
-            context.fill(
+            drawPress(
                 Path(
                     ellipseIn: CGRect(
                         x: center.x - box.radius, y: center.y - box.radius,
                         width: box.radius * 2, height: box.radius * 2)),
-                with: .color(.accentColor))
+                in: context)
             if let finger = voicing.fingers[string] {
                 drawFinger(finger, at: center, in: context, box)
             }
         }
+    }
+
+    /// A dot or barre: the accent, edged in the label color.
+    private func drawPress(_ shape: Path, in context: GraphicsContext) {
+        context.fill(shape, with: .color(.accentColor))
+        context.stroke(shape, with: .color(.primary), lineWidth: 1)
     }
 
     private func drawFinger(
