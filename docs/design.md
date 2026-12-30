@@ -4820,9 +4820,11 @@ major's notes with E♯ (played as F) as home: minor with its 2nd and
   over a drone on G, then from E over a drone on E), and leaves
   the numerals ("Em is G major's vi") to the next; lesson 7 builds a
   chord from 1, 3 and 5, a triad, and with the 7 a seventh chord, which
-  Sevenths over the chord row shows (Gmaj7 on I, D7 on V; "A chord
-  written 7 alone, D7 or A7, has the ♭7th, a fret below the scale's
-  7th; maj7 has the scale's own."), says the 3 is 4 frets from the 1 in a major
+  Sevenths over the chord row shows (Gmaj7 on I, D7 on V; a chord
+  written 7 alone has a ♭7th, a fret below the 7th of its root's own
+  major scale, "D major's 7th is C♯, so D7 holds C, G major's own note,
+  which is why D7 fits G as its V", and one written maj7 that scale's
+  7th itself, "Gmaj7 holds F♯"), says the 3 is 4 frets from the 1 in a major
   chord and 3 in a minor one, names the vi as the relative minor's
   home chord, numbers a minor key's chords against the major on its
   home (E minor's G, C and D are ♭III, ♭VI and ♭VII, a fret below E
