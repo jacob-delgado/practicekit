@@ -35,7 +35,10 @@
 # also match that package's own, so a version whose license changed can't
 # ship with the old one; at least one must have been compared; and every
 # package the build checked out must have had its license compared: the
-# NOTICE names one in Licenses/<checkout>/. Each ships in the app today;
+# NOTICE names one in Licenses/<checkout>/; and every binary target it
+# downloaded (artifacts/<package>/<target>) must be named by a NOTICE
+# component, as <target>.xcframework or <target>.framework. Each ships in
+# the app today;
 # a package the build uses but the app doesn't ship would need its own
 # exception here, with its reason. check-notice.sh holds the NOTICE to the
 # repository's pins, vendored code and models.
@@ -49,6 +52,10 @@ if (($# < 1 || $# > 2)) || [[ ! -d "$1" ]]; then
   usage
   exit 2
 fi
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/notice.sh
+source "${here}/lib/notice.sh"
+
 readonly app="${1%/}" packages="${2:-}"
 if [[ -n "${packages}" && ! -d "${packages}/checkouts" ]]; then
   echo "check-release-app: ${packages} holds no package checkouts" >&2
@@ -72,6 +79,11 @@ readonly lame_notice='(&copy;|©) ?[0-9]{4}(&ndash;|–|-)[0-9]{4}[^<]* the LAME
 
 problems=0
 compared=0
+components=""
+if [[ -s "${resources}/Licenses/NOTICE" ]]; then
+  components="$(notice_components "${resources}/Licenses/NOTICE")"
+fi
+readonly components
 
 # refuse prints why the app fails, and counts it.
 #   refuse <reason>
@@ -228,6 +240,36 @@ check_frameworks() {
   done < <(find "${app}/Contents/Frameworks" -mindepth 1 -maxdepth 1 -name '*.framework' -print0)
 }
 
+# named passes when a NOTICE component's lines name the word given whole,
+# not as part of a longer name (Foo.framework isn't BigFoo.framework's).
+#   named <word>
+named() {
+  awk -F"${notice_separator}" -v word="$1" '
+    BEGIN {
+      gsub(/[.]/, "[.]", word)
+      pattern = "(^|[^A-Za-z0-9_.-])" word "([^A-Za-z0-9_-]|$)"
+    }
+    $7 ~ pattern { found = 1 }
+    END { exit !found }' <<<"${components}"
+}
+
+# check_artifacts refuses a binary target the build downloaded
+# (artifacts/<package>/<target>, but SwiftPM's own extract/) that no NOTICE
+# component names, as <target>.xcframework or <target>.framework: a static
+# one would ship inside the app's own binary, where check_frameworks
+# can't see it.
+check_artifacts() {
+  local artifact target
+  [[ -n "${packages}" && -n "${components}" && -d "${packages}/artifacts" ]] || return 0
+  while IFS= read -r -d '' artifact; do
+    target="${artifact##*/}"
+    # shellcheck disable=SC2310 # named only returns a status
+    if ! named "${target}.xcframework" && ! named "${target}.framework"; then
+      refuse "the build downloaded the binary target ${target} (${artifact#"${packages}"/}), but no NOTICE component names ${target}.xcframework or ${target}.framework: list its component, with its license"
+    fi
+  done < <(find "${packages}/artifacts" -mindepth 2 -maxdepth 2 -type d -not -path "${packages}/artifacts/extract/*" -print0)
+}
+
 # check_checkouts refuses a package the build checked out whose license
 # the NOTICE doesn't name, in a Licenses/ folder named as SwiftPM names
 # its checkout: its license would be compared with nothing, and missing
@@ -322,6 +364,7 @@ check_binaries
 check_markdown
 check_licenses
 check_checkouts
+check_artifacts
 check_frameworks
 check_credits
 

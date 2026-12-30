@@ -185,6 +185,12 @@ echo "MIT License" >"${workdir}/renamed/checkouts/kit-extras/LICENSE"
 echo "MIT License" >"${workdir}/unlicensed/checkouts/Kit/LICENSE.md"
 echo "MIT License" >"${workdir}/elsewhere/checkouts/Elsewhere/LICENSE"
 
+mkdir -p "${workdir}/downloaded/checkouts/Kit" "${workdir}/downloaded/artifacts/kit/Closed/Closed.xcframework" \
+  "${workdir}/downloaded-named/checkouts/Kit" "${workdir}/downloaded-named/artifacts/kit/LAME/LAME.xcframework" \
+  "${workdir}/downloaded-named/artifacts/extract/kit/Closed"
+echo "MIT License" >"${workdir}/downloaded/checkouts/Kit/LICENSE"
+echo "MIT License" >"${workdir}/downloaded-named/checkouts/Kit/LICENSE"
+
 expect_exit 2 "no app given" "${script}"
 expect_output fail "a Markdown file in the app" \
   "Contents/Resources/CLAUDE.md is Markdown, which the app mustn't bundle" \
@@ -281,6 +287,11 @@ expect_output fail "a package checkout without the license NOTICE names" \
 expect_output fail "a package checkout whose license the NOTICE doesn't name, beside one it does" \
   "the build checked out kit-extras, but the NOTICE names no license of it in Licenses/kit-extras/" \
   "${script}" "${shipped}" "${workdir}/renamed"
+expect_output fail "a binary target the build downloaded that the NOTICE doesn't name" \
+  "the build downloaded the binary target Closed (artifacts/kit/Closed), but no NOTICE component names Closed.xcframework or Closed.framework" \
+  "${script}" "${shipped}" "${workdir}/downloaded"
+expect_exit pass "a binary target the NOTICE names, and SwiftPM's own extract folder" \
+  "${script}" "${shipped}" "${workdir}/downloaded-named"
 expect_output fail "source packages that hold none of the licenses" \
   "so none was compared with its package's" "${script}" "${shipped}" "${workdir}/elsewhere"
 

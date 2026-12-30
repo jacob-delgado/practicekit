@@ -139,6 +139,20 @@ edit "${no_location}/Packages/Kit/Package.resolved" '/"location"/d'
 registry_package="$(repo registry-package)"
 printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' '.package(' \
   '    id: "acme.gadget", exact: "1.0.0"),' >"${registry_package}/Packages/Kit/Package.swift"
+# binary_target writes a manifest for Kit that downloads a binary target
+# from the address given, as written there.
+#   binary_target <root> <url-argument>
+binary_target() {
+  printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
+    '.binaryTarget(' '    name: "Closed",' "    url: $2," '    checksum: "abc")' \
+    >"$1/Packages/Kit/Package.swift"
+}
+unlisted_binary="$(repo unlisted-binary)"
+binary_target "${unlisted_binary}" '"https://example.com/Closed.xcframework.zip"'
+listed_binary="$(repo listed-binary)"
+binary_target "${listed_binary}" '"https://github.com/acme/widget/releases/download/2.0.0/Closed.zip"'
+named_binary="$(repo named-binary)"
+binary_target "${named_binary}" 'closedURL'
 typed_model="$(repo typed-model)"
 printf '%s\n' "extension ModelAsset {" "    static let other: ModelAsset = .init(" \
   '        name: "other.aimodel",' "        source: \"https://huggingface.co/acme/other-model/resolve/\"" \
@@ -189,6 +203,13 @@ expect_output fail "a pin without its location" "widget is pinned with no locati
 expect_output fail "a registry package in a manifest" \
   "Packages/Kit/Package.swift depends on a package from a registry (.package(id:))" \
   gate "${registry_package}"
+expect_output fail "a binary target downloaded from where no NOTICE Source is" \
+  "Packages/Kit/Package.swift downloads the binary target Closed from https://example.com/Closed.xcframework.zip, which no NOTICE component's Source gives" \
+  gate "${unlisted_binary}"
+expect_exit pass "a binary target downloaded from under a NOTICE Source" gate "${listed_binary}"
+expect_output fail "a binary target whose address isn't a string literal" \
+  "Packages/Kit/Package.swift downloads the binary target Closed from an address that isn't a string literal" \
+  gate "${named_binary}"
 expect_output fail "a model declared with its type, '.init(', from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/other-model at ${revision}" gate "${typed_model}"
 expect_output fail "a model whose source isn't string literals" \
