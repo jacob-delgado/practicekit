@@ -17,6 +17,14 @@ extension SongTempo {
         }
     }
 
+    /// Whether a song with this tempo takes `bpm`, the tempo of the beats
+    /// found in its drums, as the tempo found in it: only with no tempo at
+    /// all, neither found nor given, and only a tempo a song's beat can
+    /// have (``TempoCorrection/songTempos``), as import keeps.
+    public func takes(beatsTempo bpm: Double) -> Bool {
+        self.bpm == nil && TempoCorrection.songTempos.contains(bpm)
+    }
+
     /// The tempo confirmed as it is.
     public func confirming() -> SongTempo {
         SongTempo(foundBPM: foundBPM, confirmedBPM: bpm)
