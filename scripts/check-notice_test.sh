@@ -123,6 +123,20 @@ printf '%s\n' '{' '  "object" : { "pins" : [ { "package" : "evil",' \
   '    "repositoryURL" : "https://github.com/evil/evil.git",' \
   '    "state" : { "revision" : "abc", "version" : "6.6.6" } } ] },' '  "version" : 1' '}' \
   >"${old_resolved}/Packages/Kit/Package.resolved"
+registry_pin="$(repo registry-pin)"
+printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
+  '.package(id: "acme.gadget", exact: "1.0.0"),' >"${registry_pin}/Packages/Kit/Package.swift"
+printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
+  '      "location" : "https://github.com/acme/widget.git",' \
+  '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    },' \
+  '    { "identity" : "acme.gadget", "kind" : "registry", "location" : "",' \
+  '      "state" : { "version" : "1.0.0" } }' '  ],' '  "version" : 3' '}' \
+  >"${registry_pin}/Packages/Kit/Package.resolved"
+no_location="$(repo no-location)"
+edit "${no_location}/Packages/Kit/Package.resolved" '/"location"/d'
+registry_package="$(repo registry-package)"
+printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' '.package(' \
+  '    id: "acme.gadget", exact: "1.0.0"),' >"${registry_package}/Packages/Kit/Package.swift"
 typed_model="$(repo typed-model)"
 printf '%s\n' "extension ModelAsset {" "    static let other: ModelAsset = .init(" \
   '        name: "other.aimodel",' "        source: \"https://huggingface.co/acme/other-model/resolve/\"" \
@@ -163,6 +177,13 @@ expect_output fail "a model at a revision the NOTICE doesn't name" \
   gate "${new_revision}"
 expect_output fail "a model from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/bigger-model at ${revision}" gate "${new_model}"
+expect_output fail "a registry package's pin, which has no location" \
+  "acme.gadget is pinned with no location" gate "${registry_pin}"
+expect_output fail "a pin without its location" "widget is pinned with no location" \
+  gate "${no_location}"
+expect_output fail "a registry package in a manifest" \
+  "Packages/Kit/Package.swift depends on a package from a registry (.package(id:))" \
+  gate "${registry_package}"
 expect_output fail "a model declared with its type, '.init(', from a repository the NOTICE doesn't name" \
   "the app downloads https://huggingface.co/acme/other-model at ${revision}" gate "${typed_model}"
 expect_output fail "a model whose source isn't string literals" \
@@ -181,7 +202,7 @@ expect_output fail "a component without its supplier" "Fast Math has no 'Supplie
 expect_output fail "a component without its source" "Big Model has no 'Source:' line" \
   gate "${no_source}"
 expect_output fail "a Package.resolved whose pins can't be read" \
-  "Packages/Kit/Package.resolved has no pins jq can read" gate "${old_resolved}"
+  "Packages/Kit/Package.resolved has pins jq can't read" gate "${old_resolved}"
 expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
   gate "${nothing_listed}"
 expect_output fail "a repository with nothing to hold the NOTICE to" \

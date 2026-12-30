@@ -10,7 +10,8 @@
 # - every package a Package.resolved of the app's packages (Packages/*)
 #   pins, its Source line the pin's address and its version the pin's;
 #   and a package whose Package.swift names a remote package has a
-#   Package.resolved pinning it;
+#   Package.resolved pinning it, by its address: no registry package
+#   (.package(id:)), which has none;
 # - every folder of vendored code in a ThirdParty/ of those packages, but
 #   licenses/ (license texts), named by its path in the component's lines;
 # - every model the app downloads (a ModelAsset's source, its address
@@ -118,6 +119,9 @@ check_pins() {
   manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
   while IFS= read -r manifest; do
     [[ -n "${manifest}" ]] || continue
+    if tr '\n' ' ' <"${root}/${manifest}" | grep -q -E '[.]package[(][[:space:]]*id:'; then
+      refuse "${manifest} depends on a package from a registry (.package(id:)), which has no address for a NOTICE Source to name: depend on it by its URL"
+    fi
     if grep -q -E '[.]package[(][[:space:]]*url:' "${root}/${manifest}" \
       && [[ ! -f "${root}/${manifest%Package.swift}Package.resolved" ]]; then
       refuse "${manifest} depends on a remote package, but no Package.resolved beside it pins one"
