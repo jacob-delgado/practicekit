@@ -17,12 +17,13 @@ import Quiz
 @dynamicMemberLookup
 final class ProgressModel {
     /// The days the totals and charts cover, counted back from today, so
-    /// each range is named in days, never as a week, which would start on
-    /// the Mac's first day of the week.
+    /// each range is named as the last of its days, never as a week,
+    /// which would start on the Mac's first day of the week, nor as the
+    /// Journal's block of 12 weeks, which starts on the first session.
     enum Range: String, CaseIterable, Identifiable {
         case week = "Last 7 Days"
-        case month = "30 Days"
-        case block = "12-Week Block"
+        case month = "Last 30 Days"
+        case block = "Last 12 Weeks"
         case all = "All"
 
         var id: Self { self }
