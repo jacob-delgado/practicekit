@@ -126,17 +126,23 @@ struct ReportDaysTests {
     /// dates, today said as today: a span counted from today starts on a
     /// different weekday each day, and Since the Last Lesson on a day the
     /// person may not recall.
+    /// The count in parentheses, apart from a year's comma; with no
+    /// lesson marked, how to mark one.
     @Test(arguments: [
-        (ReportDays.last7Days, "Dec 5 to today, 7 days"),
-        (.last30Days, "Nov 12 to today, 30 days"),
-        (.sinceLesson(Self.day(3)), "Dec 8, your last lesson, to today, 4 days"),
-        (.sinceLesson(Self.now), "Today, your last lesson, 1 day"),
-        (.sinceLesson(nil), "No lesson marked yet, so Dec 5 to today, 7 days"),
-        (.chosen(first: Self.day(4), last: Self.day(2)), "Dec 7 to Dec 9, 3 days"),
-        (.chosen(first: Self.day(1), last: Self.now + 7 * 86_400), "Dec 10 to today, 2 days"),
-        (.chosen(first: Self.day(4), last: Self.day(4)), "Dec 7, 1 day"),
-        (.chosen(first: Self.now, last: Self.now), "Today, 1 day"),
-        (.chosen(first: Self.day(348), last: Self.day(343)), "Dec 28, 2025 to Jan 2, 6 days"),
+        (ReportDays.last7Days, "Dec 5 to today (7 days)"),
+        (.last30Days, "Nov 12 to today (30 days)"),
+        (.sinceLesson(Self.day(3)), "Dec 8, your last lesson, to today (4 days)"),
+        (.sinceLesson(Self.now), "Today, your last lesson (1 day)"),
+        (
+            .sinceLesson(nil),
+            "No lesson marked yet, so Dec 5 to today (7 days). To mark one, choose its day in "
+                + "the Journal, then Mark as Lesson Day."
+        ),
+        (.chosen(first: Self.day(4), last: Self.day(2)), "Dec 7 to Dec 9 (3 days)"),
+        (.chosen(first: Self.day(1), last: Self.now + 7 * 86_400), "Dec 10 to today (2 days)"),
+        (.chosen(first: Self.day(4), last: Self.day(4)), "Dec 7 (1 day)"),
+        (.chosen(first: Self.now, last: Self.now), "Today (1 day)"),
+        (.chosen(first: Self.day(348), last: Self.day(343)), "Dec 28, 2025 to Jan 2 (6 days)"),
     ])
     func eachChoiceSaysItsDays(days: ReportDays, said: String) {
         // Act

@@ -22,8 +22,8 @@ final class ReportsUITests: UITestCase {
         XCTAssertTrue(app.sheets.radioButtons["Last 7 Days"].exists)
         XCTAssertEqual(app.sheets.radioButtons["Last 7 Days"].value as? Int, 1)
         let span = NSPredicate(
-            format: "label ENDSWITH %@ OR value ENDSWITH %@", " to today, 7 days",
-            " to today, 7 days")
+            format: "label ENDSWITH %@ OR value ENDSWITH %@", " to today (7 days)",
+            " to today (7 days)")
         XCTAssertTrue(app.sheets.staticTexts.matching(span).firstMatch.exists, "the days' dates")
         let note = "No practice or recordings in these days yet, so there's nothing to share."
         XCTAssertTrue(
@@ -180,8 +180,8 @@ final class ReportsUITests: UITestCase {
         // Assert: the 30 days' dates, the first day's note in sight, and
         // the buttons on the screen
         let span = NSPredicate(
-            format: "label ENDSWITH %@ OR value ENDSWITH %@", " to today, 30 days",
-            " to today, 30 days")
+            format: "label ENDSWITH %@ OR value ENDSWITH %@", " to today (30 days)",
+            " to today (30 days)")
         XCTAssertTrue(app.sheets.staticTexts.matching(span).firstMatch.appears(within: 5))
         let firstNote = app.sheets.checkBoxes.matching(
             NSPredicate(format: "label CONTAINS 'Day 1:'")
