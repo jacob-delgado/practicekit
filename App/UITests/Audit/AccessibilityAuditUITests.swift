@@ -12,15 +12,23 @@ final class AccessibilityAuditUITests: UITestCase {
     /// contrast went unchecked on Retina screens while every audit passed,
     /// as the filter read their scale as 1 (found 2026-12-23). And it
     /// fails one in the bottom bar, outside the bar's display, the one
-    /// part of the bar left out of contrast; and one whose top is off a
-    /// whole point, which the filter judges by the window's picture.
+    /// part of the bar left out of contrast; one whose top is off a whole
+    /// point; and one in the mixer, on the inspector's material, both of
+    /// which the filter judges by the window's picture.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
-        let app = FixtureLibrary(songs: [], showsFaintText: true).launch()
+        let app = FixtureLibrary(songs: ["Song A"], showsFaintText: true).launch()
         let words = "Text too faint to read"
         let inTheBar = "Text too faint to read, in the bar"
         let offAWholePoint = "Text too faint to read, off a whole point"
+        let inTheInspector = "Text too faint to read, in the inspector"
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
+        app.buttons["Show Mixer"].click()
+        XCTAssertTrue(
+            app.staticTexts[inTheInspector].appears(within: 5),
+            "the faint text in the mixer")
         XCTAssertTrue(app.staticTexts[words].appears(within: 10), "the faint text shown")
         XCTAssertTrue(
             app.groups["PlayerBar"].staticTexts[inTheBar].exists, "the faint text in the bar")
@@ -53,6 +61,9 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertTrue(
             failed(offAWholePoint),
             "the audit fails the faint text off a whole point; it kept \(issues)")
+        XCTAssertTrue(
+            failed(inTheInspector),
+            "the audit fails the faint text on the inspector's material; it kept \(issues)")
     }
 
     /// A Retina laptop, the main display, with a 1x monitor to its right

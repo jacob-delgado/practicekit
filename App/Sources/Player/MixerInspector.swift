@@ -10,6 +10,11 @@ struct MixerInspector: View {
 
     var body: some View {
         Form {
+            #if DEBUG
+                if UITestFaintText.isAsked {
+                    Section { UITestFaintText(words: UITestFaintText.wordsInTheInspector) }
+                }
+            #endif
             // First: playing the part yourself is what a guitarist opens
             // the mixer for, and finding Guitar & Other's Mute took a
             // knowledge of stems.

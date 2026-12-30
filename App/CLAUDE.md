@@ -760,10 +760,11 @@ The root's binding references apply; these are the decisions already made:
   left unmeasured, at 1x. And
   `AccessibilityAuditUITests.testAFaintTextFailsTheAudit` shows a text
   too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`), under the
-  columns, in the bottom bar outside its display, and under the columns
-  again with its top off a whole point, where the window's picture
-  judges it, and fails unless the audit reports all three, skipping
-  itself on a 1x screen. A text
+  columns, in the bottom bar outside its display, under the columns
+  again with its top off a whole point, and first in the mixer, on the
+  inspector's material, the last two judged by the window's picture,
+  and fails unless the audit reports all four, skipping itself on a 1x
+  screen. A text
   the audit can't reach (hidden from VoiceOver, or not drawn whole) is
   measured in a light-mode Retina render of its preview, the text's
   color against what's behind it, 4.5:1 for body text.
