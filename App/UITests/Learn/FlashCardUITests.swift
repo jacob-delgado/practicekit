@@ -322,6 +322,49 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "Clean said I Knew It")
     }
 
+    /// A held key, a page turner's pedal or Return, repeats far faster
+    /// than anyone answers a card: only its first press counts, as the
+    /// session counts only a press. The keyboard's repeats come from the
+    /// UI test menu, as a test can't hold a key.
+    @MainActor
+    func testAHeldPedalOrReturnAnswersOneCardOnly() throws {
+        // Arrange: K set as the Clean pedal, the Fretboard deck asking
+        let app = openLearn()
+        app.typeKey(",", modifierFlags: .command)
+        app.toolbars.buttons["Pedals"].click()
+        let assign = app.buttons["Assign a pedal to Clean"]
+        XCTAssertTrue(assign.appears(within: 5), "Settings' Pedals")
+        assign.click()
+        XCTAssertTrue(app.staticTexts["Press the pedal…"].appears(within: 5), "assigning")
+        app.typeKey("k", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["Press the pedal…"].disappears(within: 5), "K assigned")
+        app.typeKey("w", modifierFlags: .command)
+        app.chooseDeck("Fretboard")
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "the deck asking")
+        let repeatKey = { (key: String) in
+            app.menuBars.menuBarItems["File"].click()
+            app.menuItems["Key Repeat: \(key)"].click()
+        }
+
+        // Act: the pedal pressed
+        app.typeKey("k", modifierFlags: [])
+
+        // Assert: the answer shows
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "the pedal showed the answer")
+
+        // Act: the pedal held
+        repeatKey("K")
+
+        // Assert: the card waits for an answer
+        XCTAssertTrue(app.buttons["Show Answer"].staysAway(for: 1), "a held pedal answered")
+
+        // Act: Return held
+        repeatKey("Return")
+
+        // Assert: the card still waits
+        XCTAssertTrue(app.buttons["Show Answer"].staysAway(for: 1), "a held Return answered")
+    }
+
     @MainActor
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange

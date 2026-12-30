@@ -135,7 +135,8 @@ final class PedalsModel {
     }
 
     /// A key: learned while assigning; a mapped one does its action unless
-    /// the person is typing in a field. Returns whether it was used.
+    /// the person is typing in a field, once however long it is held.
+    /// Returns whether it was used.
     private func handle(_ event: NSEvent) -> Bool {
         if let action = learning {
             if event.keyCode == 53 {  // Escape cancels
@@ -157,6 +158,10 @@ final class PedalsModel {
             }
             return false
         }
+        // A held pedal is one press, as a session counts only a press: its
+        // key's repeats, ten a second, would answer card after card, or
+        // play and pause over and over. Taken, so they reach no menu.
+        guard !event.isARepeat else { return true }
         send(action)
         return true
     }

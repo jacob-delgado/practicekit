@@ -169,7 +169,8 @@ final class LibraryWindowUITests: UITestCase {
             "Import Songs…", "", "Export Practice Mixes…", "Share Practice Report…",
             "Send Reply…", "", "Who's Practicing", "Review This Week's Report",
             "Review This Week's Report From a Copy", "Take In a Reply to This Week's Report",
-            "Let the Practice History Update", "Pedal: Clean", "Pedal: Miss",
+            "Let the Practice History Update", "Pedal: Clean", "Pedal: Miss", "Key Repeat: K",
+            "Key Repeat: Return",
             "Move Song B to the Trash in Finder",
             "Choose a Picture as the Artwork", "Choose a Song File Without Artwork as the Artwork",
         ]

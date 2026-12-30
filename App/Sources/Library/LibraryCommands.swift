@@ -134,6 +134,18 @@ struct LibraryCommands: Commands {
     }
 
     #if DEBUG
+        /// A repeat of the key `keyCode`, to the window in front, as the
+        /// keyboard sends one while the key is held.
+        private static func postRepeat(ofKey keyCode: UInt16, typing characters: String) {
+            let window = NSApp.keyWindow
+            let held = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window?.windowNumber ?? 0, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: true, keyCode: keyCode)
+            if let held { NSApp.postEvent(held, atStart: false) }
+        }
+
         /// The file `write` makes, chosen as the artwork of the song the
         /// window shows, as Choose Artwork…'s panel would give it.
         private func chooseArtwork(_ write: () throws -> URL) {
@@ -174,6 +186,10 @@ struct LibraryCommands: Commands {
                     NotificationCenter.default.post(
                         name: .controlAction, object: ControlAction.miss.rawValue)
                 }
+                // What a key or a page turner's pedal held down sends after
+                // its first press, which a test can't hold: a repeat.
+                Button("Key Repeat: K") { Self.postRepeat(ofKey: 40, typing: "k") }
+                Button("Key Repeat: Return") { Self.postRepeat(ofKey: 36, typing: "\r") }
                 // What Finder does behind the app's back, which no window
                 // hears until it reads the library again.
                 Button("Move Song B to the Trash in Finder") {
