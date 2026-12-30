@@ -173,15 +173,18 @@ struct DroppedSongFileTests {
         // Act: drop it
         let taken = await DroppedSongFile.reading([provider]).taken()
 
-        // Assert: copied, named as it was
+        // Assert: copied, named as it was, into the app's own folder, not
+        // the lent file handed on, which the system may remove at any time
         let dropped = try #require(taken.files.first)
         #expect(dropped.url.lastPathComponent == "Song One.wav")
         #expect(FileManager.default.contents(atPath: dropped.url.path) == Self.sound)
+        let copies = DroppedSongFile.copies.standardizedFileURL.path + "/"
+        #expect(dropped.url.standardizedFileURL.path.hasPrefix(copies))
 
         // Act: the app quits
         try DroppedSongFile.removeCopies()
 
-        // Assert: the copy was the app's own
+        // Assert: the copy gone with the app's
         #expect(!FileManager.default.fileExists(atPath: dropped.url.path))
     }
 
