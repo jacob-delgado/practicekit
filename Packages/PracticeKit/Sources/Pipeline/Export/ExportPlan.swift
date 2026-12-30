@@ -433,7 +433,8 @@ extension ExportPlan {
                     + "Artwork…; the next export gives \(one ? "it" : "them") the artwork."
             case .fileUnreadable:
                 return "\(song)'s new artwork couldn't be read from your library's disk, "
-                    + cantGoOn
+                    + "\(cantGoOn) Check that your library's disk is connected, then export "
+                    + "again."
             }
         }
     }
