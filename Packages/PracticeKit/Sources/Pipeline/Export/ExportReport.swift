@@ -132,8 +132,9 @@ public struct ExportReport: Equatable, Sendable {
                 ? "Made \(mixes), and renamed \(filesRenamed) \(renamed)." : "Made \(mixes)."
         }
         if filesRenamed > 0 { return "Renamed \(ExportPlan.mixes(filesRenamed)) \(renamed)." }
-        // Not where a song's mixes lack something it has, as a note says.
-        return problems.isEmpty && notes.isEmpty
-            ? "Every mix was already there." : "No mixes were made."
+        // Not where a song's mixes lack something it has, as a note says:
+        // none was needed all the same, which a failure can't say.
+        guard problems.isEmpty else { return "No mixes were made." }
+        return notes.isEmpty ? "Every mix was already there." : "No new mixes were needed."
     }
 }

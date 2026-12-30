@@ -4067,7 +4067,8 @@ suggestion the user takes is recorded.
   choose Harbor Road in the sidebar, then Song › Choose Artwork…; the
   next export puts it on these mixes."), counting the mixes kept from
   before the artwork changed in, and an end that made none then says
-  "No mixes were made.", never that every mix was there,
+  "No new mixes were needed.", never that every mix was there, nor that
+  none was made, which reads as a failure,
   naming the song, as the window may show another once the sheet
   closes; a cover whose file the disk wouldn't give, which
   may be a picture, is said apart, without the advice to choose artwork

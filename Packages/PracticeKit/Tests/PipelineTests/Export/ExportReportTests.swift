@@ -26,9 +26,10 @@ struct ExportReportTests {
     }
 
     /// An export that made nothing, but left a song's mixes without its
-    /// artwork, never says every mix was there as it should be: it says
-    /// what it made, and the note says why.
-    @Test func nothingMadeButSomethingToKnowSaysNoMixesWereMade() {
+    /// artwork, never says every mix was there as it should be, nor that
+    /// none was made, which reads as a failure: no new one was needed,
+    /// and the note says what is missing.
+    @Test func nothingMadeButSomethingToKnowSaysNoNewMixesWereNeeded() {
         // Arrange
         var report = ExportReport()
 
@@ -36,7 +37,7 @@ struct ExportReportTests {
         report.add(coverLeftOutOf: "Harbor Road", because: .notAPicture)
 
         // Assert
-        #expect(report.summary == "No mixes were made.")
+        #expect(report.summary == "No new mixes were needed.")
     }
 
     @Test(arguments: [
