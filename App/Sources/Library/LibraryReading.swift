@@ -59,9 +59,7 @@ struct LibraryReading: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .fileImporter(isPresented: $isChoosingAnother, allowedContentTypes: [.folder]) {
-            if case .success(let folder) = $0 { Task { await StorageModel.choose(folder) } }
-        }
+        .choosingAnotherLibrary(isPresented: $isChoosingAnother)
         .task { await goOn() }
     }
 

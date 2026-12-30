@@ -205,6 +205,15 @@ final class StorageModel {
         AppSettings.store.set(folder.path(percentEncoded: false), forKey: AppSettings.libraryFolder)
     }
 
+    /// Says in the banner that the folder panel gave no folder, as it
+    /// may for one it can't reach, with what to do.
+    static func sayFolderNotGiven() {
+        OpenLibrary.current().problems.tell(
+            "The folder you chose for your library couldn't be opened. Choose it again, or "
+                + "choose another.",
+            showing: [])
+    }
+
     /// Takes `song`, moved to the Trash, off the list.
     func forget(_ song: SongID) {
         guard case .read(var rows) = reading else { return }
