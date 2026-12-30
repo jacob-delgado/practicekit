@@ -576,16 +576,16 @@ recorded, never listed, played, changed or sent for anyone else.
   the song renders on a thread of the test's own, through the engine the
   test gave its player, while the main actor changes it
   (`RenderThreadTests`), as the reference tone does while the main actor
-  plays and stops its sounds (`ToneRenderThreadTests`). Nightly CI runs this module's tests under Thread
-  Sanitizer (`just test-tsan`, `.claude/rules/ci-cd.md`), which reports a
-  read on one thread of what another writes unordered, and knows
-  Synchronization's atomics and `Mutex`. It sees only code built with it:
-  a test reads what crossed by subscript, in its own code, never through a
-  standard library copy or iterator (`append(contentsOf:)`, `for sample in
-  buffer`), whose code was built without it (2026-12-29: the ring's store
-  made `.relaxed` showed nothing until the test read by subscript). A test
-  that crosses threads goes in `TestPlans/ThreadSanitizer.xctestplan`, by
-  its target.
+  plays and stops its sounds (`ToneRenderThreadTests`). Nightly CI runs
+  this module's tests under Thread Sanitizer (`just test-tsan`,
+  `.claude/rules/ci-cd.md`), which reports a read on one thread of what
+  another writes unordered, and knows Synchronization's atomics and
+  `Mutex`. It sees only code built with it: a test reads what crossed by
+  subscript, in its own code, never through a standard library copy or
+  iterator (`append(contentsOf:)`, `for sample in buffer`), whose code was
+  built without it (2026-12-29: the ring's store made `.relaxed` showed
+  nothing until the test read by subscript). A test that crosses threads
+  goes in `TestPlans/ThreadSanitizer.xctestplan`, by its target.
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   the other players' blocks run on the test's thread, so no test sees a
