@@ -24,6 +24,9 @@
 # carries that binary's SHA-256. PracticeKit CONTAINS each component but
 # a model, which it DEPENDS_ON, downloaded at run time. The repository
 # read for pins and models is this one, or SBOM_ROOT's, the test's seam.
+# The SBOM goes through check-sbom.sh, which fails one that doesn't hold
+# what this promises (an empty version, a malformed license, two
+# components with one SPDXID).
 set -euo pipefail
 
 usage() {
@@ -187,4 +190,4 @@ printf '%s\n' "${parts[@]}" | jq -s \
     ] + map(.package)),
     relationships: ([{spdxElementId: "SPDXRef-DOCUMENT", relationshipType: "DESCRIBES",
       relatedSpdxElement: "SPDXRef-PracticeKit"}] + map(.relationship))
-  }'
+  }' | "${here}/check-sbom.sh" ${dmg:+"${dmg}"}

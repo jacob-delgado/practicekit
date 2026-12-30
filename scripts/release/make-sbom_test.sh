@@ -135,6 +135,26 @@ expect_output fail "a Package.resolved whose pins can't be read" \
   "make-sbom: Packages/Kit/Package.resolved has pins jq can't read" \
   env SBOM_ROOT="${old_resolved}" "${script}" "${app}" acme/kit
 
+# listing makes a copy of the app whose NOTICE goes on with the lines
+# given, and prints its path.
+#   listing <name> <line>...
+listing() {
+  local copy="${workdir}/$1"
+  shift
+  cp -R "${app}" "${copy}"
+  printf '%s\n' "" "$@" >>"${copy}/Contents/Resources/Licenses/NOTICE"
+  echo "${copy}"
+}
+no_version="$(listing no-version "- Loose Code (somewhere)" "  SPDX-License-Identifier: MIT" \
+  "  Supplier: Someone" "  Source: https://example.com/loose")"
+expect_output fail "a component with no version" "check-sbom: Loose Code has no versionInfo" \
+  env SBOM_ROOT="${root}" "${script}" "${no_version}" acme/kit
+same_id="$(listing same-id "- Fast-Math 2.0" "  SPDX-License-Identifier: MIT" \
+  "  Supplier: Someone" "  Source: https://example.com/fast-math")"
+expect_output fail "two components named alike" \
+  "check-sbom: SPDXRef-Package-Fast-Math is the SPDXID of 2 elements" \
+  env SBOM_ROOT="${root}" "${script}" "${same_id}" acme/kit
+
 no_notice="${workdir}/no-notice"
 cp -R "${app}" "${no_notice}"
 rm "${no_notice}/Contents/Resources/Licenses/NOTICE"
