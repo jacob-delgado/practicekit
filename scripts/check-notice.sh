@@ -21,13 +21,15 @@
 #   string literals joined by +), its Source line the model's repository
 #   and its lines naming the revision its address pins, which it must;
 #   and at least one model, as the app downloads its separation model.
-# It also fails unless every component gives its license as an SPDX
-# expression ("SPDX-License-Identifier: ..."), who supplies it ("Supplier:
-# ...") and where its source is ("Source: <URL>"), and unless each license
-# is an allowed one: MIT, BSD-2-Clause, BSD-3-Clause, Zlib or Apache-2.0,
-# or the LGPL for a component that ships as a library of its own, which
-# its lines name (<name>.framework). A license outside the list is
-# approved first (CLAUDE.md, Dependencies and secrets), then added here.
+# It also fails unless every component the app ships gives its version,
+# and every component its license as an SPDX expression, identifiers
+# joined by AND or OR ("SPDX-License-Identifier: ..."), who supplies it
+# ("Supplier: ...") and where its source is ("Source: <URL>"), and unless
+# each license is an allowed one: MIT, BSD-2-Clause, BSD-3-Clause, Zlib or
+# Apache-2.0, or the LGPL for a component that ships as a library of its
+# own, which its lines name (<name>.framework). A license outside the
+# list is approved first (CLAUDE.md, Dependencies and secrets), then
+# added here.
 # The built app is held to the NOTICE by check-release-app.sh.
 set -euo pipefail
 
@@ -66,23 +68,43 @@ refuse() {
   problems=$((problems + 1))
 }
 
-# check_license refuses a license expression with an identifier outside
-# the allowed list, or the LGPL for a component with no framework of its
-# own.
+# check_license refuses a license that isn't an SPDX expression
+# (identifiers joined by AND or OR, its parentheses balanced), one with an
+# identifier outside the allowed list, and the LGPL for a component with
+# no framework of its own. The SBOM gives the expression as written.
 #   check_license <name> <expression> <text>
 check_license() {
-  local name="$1" expression="$2" text="$3" identifier
-  for identifier in ${expression//[()]/ }; do
-    case "${identifier}" in
-      AND | OR) continue ;;
-      *) ;;
+  local name="$1" expression="$2" text="$3" spaced token want=identifier depth=0 well_formed=true
+  local -a tokens identifiers=()
+  spaced="${expression//[(]/ ( }"
+  spaced="${spaced//[)]/ ) }"
+  read -r -a tokens <<<"${spaced}"
+  for token in "${tokens[@]}"; do
+    case "${want}:${token}" in
+      identifier:"(") depth=$((depth + 1)) ;;
+      identifier:AND | identifier:OR | identifier:WITH | identifier:")") well_formed=false ;;
+      identifier:*)
+        [[ "${token}" =~ ^[A-Za-z0-9.+-]+$ ]] || well_formed=false
+        identifiers+=("${token}")
+        want=operator
+        ;;
+      operator:")") depth=$((depth - 1)) ;;
+      operator:AND | operator:OR | operator:WITH) want=identifier ;;
+      *) well_formed=false ;;
     esac
-    if [[ "${identifier}" =~ ${lgpl} ]]; then
+    ((depth >= 0)) || well_formed=false
+  done
+  if [[ "${well_formed}" != true || "${want}" != operator ]] || ((depth != 0)); then
+    refuse "${name}'s license, '${expression}', isn't an SPDX expression: identifiers joined by AND or OR, its parentheses balanced"
+    return 0
+  fi
+  for token in "${identifiers[@]}"; do
+    if [[ "${token}" =~ ${lgpl} ]]; then
       if ! grep -q -E '[A-Za-z0-9_-]+[.]framework' <<<"${text}"; then
         refuse "${name} is under the LGPL but names no framework of its own (<name>.framework): the LGPL is allowed only for a library the app loads, which a person can replace"
       fi
-    elif ! [[ "${identifier}" =~ ${allowed} ]]; then
-      refuse "${name} is under ${identifier}, which isn't an allowed license (MIT, BSD-2-Clause, BSD-3-Clause, Zlib, Apache-2.0; the LGPL for a library of its own): approve it first, then add it to check-notice.sh"
+    elif ! [[ "${token}" =~ ${allowed} ]]; then
+      refuse "${name} is under ${token}, which isn't an allowed license (MIT, BSD-2-Clause, BSD-3-Clause, Zlib, Apache-2.0; the LGPL for a library of its own): approve it first, then add it to check-notice.sh"
     fi
   done
 }
@@ -199,6 +221,7 @@ check_vendored() {
 check_models() {
   local places file url repository revision
   places="$(model_sources "${root}")"
+  models=""
   if [[ -z "${places}" ]]; then
     refuse "found no model the app downloads (a ModelAsset in the packages' sources), though it downloads its separation model: if it no longer does, take this floor out of check-notice.sh"
     return 0
@@ -211,6 +234,7 @@ check_models() {
     fi
     repository="$(model_repository "${url}")"
     revision="$(model_revision "${url}")"
+    models+="${repository}"$'\n'
     if [[ -z "${revision}" ]]; then
       refuse "the app downloads ${repository} at no pinned revision: pin it, a commit of 40 hexadecimal digits in its address (${url})"
       continue
@@ -222,12 +246,27 @@ check_models() {
   done <<<"${places}"
 }
 
+# check_versions refuses a component the app ships with no version: the
+# SBOM names each at its version. A model's is the revision it is
+# downloaded at.
+check_versions() {
+  local name version source
+  while IFS="${notice_separator}" read -r name version _ _ _ source _; do
+    [[ -n "${name}" && -z "${version}" ]] || continue
+    if ! grep -q -x -F -- "${source}" <<<"${models}"; then
+      refuse "${name} gives no version ('- <name> <version>'), which the SBOM names it at"
+    fi
+  done <<<"${components}"
+}
+
+models=""
 check_components
 shipped_before="${checked}"
 check_pins
 check_binary_targets
 check_vendored
 check_models
+check_versions
 if ((checked == shipped_before)); then
   refuse "found no package, vendored code or model the app ships, so nothing was checked"
 fi
