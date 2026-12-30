@@ -25,7 +25,7 @@ public final class ReferenceTone {
     /// Every sound handed over, by its order's number, kept until the
     /// render thread has let it go (``ToneShared/heldFrom``), so the last
     /// reference to its samples is never dropped there.
-    private var handed: [(number: Int, samples: [Float])] = []
+    private var handed: [(number: Int, samples: ToneSamples)] = []
     /// Until when the latest sound plays, if it does, out of the device
     /// too: its output's latency counts, which over AirPlay can be seconds.
     /// Nil once it was stopped, or with none heard, the tone silent or the
@@ -132,8 +132,9 @@ public final class ReferenceTone {
         orders += 1
         let heldFrom = shared.heldFrom.load(ordering: .acquiring)
         handed.removeAll { $0.number < heldFrom }
-        if let samples { handed.append((orders, samples)) }
-        let order = ToneOrder(number: orders, samples: samples)
+        let sound = samples.map(ToneSamples.init)
+        if let sound { handed.append((orders, sound)) }
+        let order = ToneOrder(number: orders, samples: sound)
         shared.order.withLock { $0 = order }
     }
 
@@ -174,7 +175,7 @@ public final class ReferenceTone {
 /// `number` only grows, so the render thread acts on each order once.
 private struct ToneOrder: Sendable {
     var number = 0
-    var samples: [Float]?
+    var samples: ToneSamples?
 }
 
 /// What the main actor and the render thread share: the latest order,
@@ -197,20 +198,28 @@ private final class ToneShared: @unchecked Sendable {
 
     nonisolated func renderBlock() -> AVAudioSourceNodeRenderBlock {
         { [self] _, _, frameCount, bufferList in
-            let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
-            guard let first = buffers.first?.mData?.assumingMemoryBound(to: Float.self) else {
-                return kAudioUnitErr_InvalidParameter
-            }
-            let frames = Int(frameCount)
-            takeLatestOrder()
-            voices.render(into: UnsafeMutableBufferPointer(start: first, count: frames))
-            for index in buffers.indices.dropFirst() {
-                buffers[index].mData?.assumingMemoryBound(to: Float.self)
-                    .update(from: first, count: frames)
-            }
-            heldFrom.store(min(applied, voices.oldest ?? applied), ordering: .releasing)
-            return noErr
+            RenderThreadMark.whileRendering { render(frameCount, into: bufferList) }
         }
+    }
+
+    /// Renders `frameCount` frames of the voices into `bufferList`'s
+    /// every channel, acting first on the latest order, if new.
+    private func render(
+        _ frameCount: AVAudioFrameCount, into bufferList: UnsafeMutablePointer<AudioBufferList>
+    ) -> OSStatus {
+        let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
+        guard let first = buffers.first?.mData?.assumingMemoryBound(to: Float.self) else {
+            return kAudioUnitErr_InvalidParameter
+        }
+        let frames = Int(frameCount)
+        takeLatestOrder()
+        voices.render(into: UnsafeMutableBufferPointer(start: first, count: frames))
+        for index in buffers.indices.dropFirst() {
+            buffers[index].mData?.assumingMemoryBound(to: Float.self)
+                .update(from: first, count: frames)
+        }
+        heldFrom.store(min(applied, voices.oldest ?? applied), ordering: .releasing)
+        return noErr
     }
 
     /// Acts on the latest order, once: a function of its own, so the copy
