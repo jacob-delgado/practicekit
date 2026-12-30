@@ -164,6 +164,47 @@ struct QuizSumsTests {
         #expect(slices == 3)
     }
 
+    /// What each slice reads: its span of days, as they are when it reads
+    /// them, so a day ended meanwhile in a span still to come is read, and
+    /// one in a span read already isn't, counted where the timings' wall
+    /// clock moves with whatever else the Mac does.
+    @Test func eachSliceReadsItsOwnSpanAsItIsThen() async throws {
+        // Arrange: a quiz each day but the second and the fifth
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in [0, 2, 3, 5, 6, 7] { try Self.quiz(on: offset, for: sam, in: journal) }
+        var slices = 0
+
+        // Act: three days a slice; after the first, the second and the
+        // fifth days' quizzes are taken
+        let earlier = try await journal.quizScores(
+            of: sam, before: Self.day(8), daysASlice: 3,
+            between: {
+                slices += 1
+                guard slices == 1 else { return }
+                for offset in [1, 4] { try Self.quiz(on: offset, for: sam, in: journal) }
+            })
+
+        // Assert: the fifth day's, in the second slice, but not the
+        // second's, in the first, read before it was taken
+        #expect(earlier.map(\.day) == [0, 2, 3, 4, 5, 6, 7].map(Self.day))
+        #expect(slices == 3)
+    }
+
+    /// One right answer kept on the quiz `offset` days after the first,
+    /// ended.
+    private static func quiz(on offset: Int, for person: Person, in journal: Journal) throws {
+        let quiz = try #require(
+            try journal.startQuiz(
+                for: person, at: noon + Double(offset) * dayLength, calendar: calendar))
+        try journal.record(
+            QuizDay.Answer(
+                order: 0, questionID: "q", topic: QuizTopic.allCases[0].rawValue, rank: 1,
+                outcome: .right, choice: "C", seconds: 5),
+            in: quiz)
+        try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600)
+    }
+
     @Test(arguments: 0..<UInt64(12))
     func theStandingsBeforeADayAreTheQuizRatingOfTheAnswersBefore(seed: UInt64) throws {
         // Arrange
