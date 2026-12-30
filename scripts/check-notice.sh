@@ -101,7 +101,8 @@ check_components() {
 # at the version pinned, and a package with a remote dependency that
 # nothing pins.
 check_pins() {
-  local resolved address version revision listed manifest
+  local pins manifests resolved address version revision listed manifest
+  pins="$(resolved_pins "${root}")"
   while IFS="${notice_separator}" read -r resolved address version revision; do
     [[ -n "${resolved}" ]] || continue
     checked=$((checked + 1))
@@ -111,18 +112,21 @@ check_pins() {
     elif [[ "${listed}" != *" ${version}" ]]; then
       refuse "NOTICE lists ${listed}, but ${resolved} pins ${version}"
     fi
-  done < <(resolved_pins "${root}")
+  done <<<"${pins}"
+  manifests="$(repository_files "${root}" 'Packages/*/Package.swift')"
   while IFS= read -r manifest; do
+    [[ -n "${manifest}" ]] || continue
     if grep -q -E '[.]package[(][[:space:]]*url:' "${root}/${manifest}" \
       && [[ ! -f "${root}/${manifest%Package.swift}Package.resolved" ]]; then
       refuse "${manifest} depends on a remote package, but no Package.resolved beside it pins one"
     fi
-  done < <(repository_files "${root}" 'Packages/*/Package.swift')
+  done <<<"${manifests}"
 }
 
 # check_vendored refuses a folder of vendored code no component names.
 check_vendored() {
-  local folder
+  local folders folder
+  folders="$(vendored_folders "${root}")"
   while IFS= read -r folder; do
     [[ -n "${folder}" ]] || continue
     checked=$((checked + 1))
@@ -130,13 +134,14 @@ check_vendored() {
       <<<"${components}"; then
       refuse "${folder} is vendored code no NOTICE component names: list it with that path"
     fi
-  done < <(vendored_folders "${root}")
+  done <<<"${folders}"
 }
 
 # check_models refuses a model the app downloads that no component's
 # Source and revision name.
 check_models() {
-  local url repository revision
+  local urls url repository revision
+  urls="$(model_sources "${root}")"
   while IFS= read -r url; do
     [[ -n "${url}" ]] || continue
     checked=$((checked + 1))
@@ -146,7 +151,7 @@ check_models() {
       '$6 == repository && index($7, revision) { found = 1 } END { exit !found }' <<<"${components}"; then
       refuse "the app downloads ${repository} at ${revision:-no pinned revision}, which no NOTICE component's Source and revision name (${url})"
     fi
-  done < <(model_sources "${root}")
+  done <<<"${urls}"
 }
 
 check_components

@@ -128,6 +128,13 @@ expect_exit pass "makes an SBOM of the app alone" make
 expect_exit pass "without the disk image, PracticeKit has no checksum" holds \
   "$(package PracticeKit) | has(\"checksums\") | not"
 
+old_resolved="${workdir}/old-resolved"
+cp -R "${root}" "${old_resolved}"
+printf '%s\n' '{ "object" : { "pins" : [] }, "version" : 1 }' >"${old_resolved}/Packages/Kit/Package.resolved"
+expect_output fail "a Package.resolved whose pins can't be read" \
+  "make-sbom: Packages/Kit/Package.resolved has no pins jq can read" \
+  env SBOM_ROOT="${old_resolved}" "${script}" "${app}" acme/kit
+
 no_notice="${workdir}/no-notice"
 cp -R "${app}" "${no_notice}"
 rm "${no_notice}/Contents/Resources/Licenses/NOTICE"
