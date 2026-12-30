@@ -32,6 +32,9 @@ public struct ExportPlan: Equatable, Sendable {
     /// The mixes kept that were made for a tempo their song no longer
     /// has, which it renames and retags rather than make again.
     public private(set) var filesRenamed = 0
+    /// The mixes kept that were made before their song's artwork
+    /// changed, which it gives the artwork rather than make again.
+    public private(set) var filesGivenArtwork = 0
     /// The songs whose mixes folder couldn't be read to count them.
     /// Their export says what to do.
     public private(set) var songsUncounted = 0
@@ -50,10 +53,6 @@ public struct ExportPlan: Equatable, Sendable {
     /// The songs counted keeping mixes made by an export before this
     /// version, which may be at their recording's pitch.
     private var keptAtRecordingPitch: [String] = []
-
-    /// The songs counted keeping mixes made before their artwork
-    /// changed, which carry the artwork they were made with.
-    private var keptBeforeArtwork: [String] = []
 
     /// Each song's mixes to make, by its identity; 0 for a song whose files
     /// couldn't be read to count them.
@@ -156,9 +155,10 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Notes `song`, keeping mixes made before its artwork changed.
-    mutating func add(keptBeforeArtwork song: String) {
-        keptBeforeArtwork.append(song)
+    /// Counts `count` mixes kept that it gives their song's artwork,
+    /// changed since they were made.
+    mutating func add(givenArtwork count: Int) {
+        filesGivenArtwork += count
     }
 
     /// Counts `count` mixes kept that it renames for their song's tempo
@@ -174,9 +174,11 @@ public struct ExportPlan: Equatable, Sendable {
     }
 
     /// Whether exporting would do nothing: every mix is made already, none
-    /// to rename, or there is no song. A song whose files couldn't be
-    /// counted may still make some.
-    public var makesNothing: Bool { filesToMake == 0 && filesRenamed == 0 && songsUncounted == 0 }
+    /// to rename or give new artwork, or there is no song. A song whose
+    /// files couldn't be counted may still make some.
+    public var makesNothing: Bool {
+        filesToMake == 0 && filesRenamed == 0 && filesGivenArtwork == 0 && songsUncounted == 0
+    }
 
     /// Where the mixes are once every one is made, for the sheet to offer
     /// them in Export's place: one song's mixes folder, to show in Finder;
@@ -190,19 +192,19 @@ public struct ExportPlan: Equatable, Sendable {
         return .inFolder(SongFolder.mixes(in: song.folder))
     }
 
-    /// Whether every mix is made already, kept, none to rename, and none
-    /// left uncounted: the mixes are there to show.
+    /// Whether every mix is made already, kept, none to rename or give
+    /// new artwork, and none left uncounted: the mixes are there to show.
     public var everyMixIsMade: Bool {
-        filesToMake == 0 && filesRenamed == 0 && filesKept > 0 && songsUncounted == 0
+        filesToMake == 0 && filesRenamed == 0 && filesGivenArtwork == 0 && filesKept > 0
+            && songsUncounted == 0
     }
 
     /// What the mixes made differ by from the recording, each its own
     /// short line naming its songs, said apart from ``sentence`` so none
     /// is missed: copies for a guitar in standard tuning without a capo,
     /// mixes put in tune with A = 440 Hz, the A they stay at when this
-    /// Mac's tuner, at `hertz`, is set to another, mixes kept from an
-    /// earlier export that may be at the recording's pitch, and mixes
-    /// kept from before their song's artwork changed.
+    /// Mac's tuner, at `hertz`, is set to another, and mixes kept from an
+    /// earlier export that may be at the recording's pitch.
     public func notices(tunerAt hertz: Int) -> [String] {
         var notices: [String] = []
         if !retunings.isEmpty { notices.append(inStandardTuning) }
@@ -213,7 +215,6 @@ public struct ExportPlan: Equatable, Sendable {
                     + "players stay at 440.")
         }
         if !keptAtRecordingPitch.isEmpty { notices.append(atRecordingPitch) }
-        if !keptBeforeArtwork.isEmpty { notices.append(beforeArtwork) }
         return notices
     }
 
@@ -226,12 +227,14 @@ public struct ExportPlan: Equatable, Sendable {
             sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
             if let renaming { sentences.append(renaming) }
+            if let givingArtwork { sentences.append(givingArtwork) }
             sentences.append(place)
         } else if filesKept > 0 {
             sentences.append(
                 "Every mix of \(what) is already made, \(placeMade). To make them again, turn on "
                     + "“Replace mixes already made”.")
             if let renaming { sentences.append(renaming) }
+            if let givingArtwork { sentences.append(givingArtwork) }
         }
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
@@ -266,6 +269,16 @@ public struct ExportPlan: Equatable, Sendable {
         let one = filesRenamed == 1
         return "Renames \(Self.mixes(filesRenamed)) whose \(one ? "name gives" : "names give") "
             + "the song's old tempo. \(one ? "Its" : "Their") sound doesn't change."
+    }
+
+    /// The mixes it gives their song's new artwork, said apart from those
+    /// it makes, and that their sound stays; nil with none.
+    private var givingArtwork: String? {
+        guard filesGivenArtwork > 0 else { return nil }
+        let one = filesGivenArtwork == 1
+        return "Puts the new artwork on \(Self.mixes(filesGivenArtwork)) made before "
+            + "\(one ? "its" : "their") song's artwork changed. \(one ? "Its" : "Their") sound "
+            + "doesn't change."
     }
 
     /// Why there is nothing to export: no songs, or none that can play.
@@ -353,19 +366,6 @@ public struct ExportPlan: Equatable, Sendable {
         }
         return "The mixes already made of \(Self.named(keptAtRecordingPitch)) may be at their "
             + "recordings' pitch. \(remake)"
-    }
-
-    /// What songs keeping mixes made before their artwork changed add:
-    /// that those carry the artwork they were made with, and how to put
-    /// the new one on them.
-    private var beforeArtwork: String {
-        let replace = "Turn on “Replace mixes already made” to put it on them."
-        guard keptBeforeArtwork.count > 1 else {
-            return "\(keptBeforeArtwork[0])'s artwork changed after its mixes were made. "
-                + replace
-        }
-        return "The artwork of \(Self.named(keptBeforeArtwork)) changed after their mixes were "
-            + "made. \(replace)"
     }
 
     /// Up to three songs by name, then how many more: "Harbor Road, Night
