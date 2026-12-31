@@ -285,20 +285,20 @@ final class SidebarContrastUITests: UITestCase {
     }
 
     /// A song's row with no artwork in `onAWholePoint` (pixels 10 to 29
-    /// across, rows 4 to 11) on the sidebar's #24282A: its cover in the
-    /// placeholder's #898E90 in the first six columns, a white note on it
-    /// in column 12, rows 6 to 9, then five points of the sidebar, then
-    /// its name's strokes in white in columns 26 and 28, each with an
-    /// edge before it in the cover's gray, as white's edges on the
-    /// sidebar pass through every gray between.
-    private func songRow() throws -> WindowPicture {
+    /// across, rows 4 to 11) on the sidebar's #24282A: its cover in
+    /// `cover`, the placeholder's #898E90 unless given, in the first six
+    /// columns, a white note on it in column 12, rows 6 to 9, then five
+    /// points of the sidebar, then its name's strokes in white in columns
+    /// 26 and 28, each with an edge before it in the cover's gray, as
+    /// white's edges on the sidebar pass through every gray between.
+    private func songRow(cover: UInt32 = 0x898E90) throws -> WindowPicture {
         let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
         return try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
                 guard rows.contains(row) else { return sidebar[0] }
                 if column == 12, (6...9).contains(row) { return 0xFFFFFF }
-                if (10..<16).contains(column) || column == 25 || column == 27 { return 0x898E90 }
+                if (10..<16).contains(column) || column == 25 || column == 27 { return cover }
                 if column == 26 || column == 28 { return 0xFFFFFF }
                 return sidebar[0]
             },
@@ -416,5 +416,21 @@ final class SidebarContrastUITests: UITestCase {
 
         // Assert
         XCTAssertFalse(isLeftOut, "a text that draws nothing on the sidebar is kept")
+    }
+
+    /// A song's row whose cover, #A0A4A6, reads well on the sidebar, but
+    /// whose white note on it reads at 2.5:1 against it: what is drawn on
+    /// the icon is held to a graphic's 3:1 against the icon, and the row
+    /// is kept.
+    func testANoteFaintOnItsCoverIsKept() throws {
+        // Arrange
+        let row = try songRow(cover: 0xA0A4A6)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: rowsWords, in: row)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a note at 2.5:1 on its cover is kept")
     }
 }

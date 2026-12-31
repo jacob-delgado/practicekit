@@ -52,7 +52,8 @@ extension XCUIApplication.AuditFilter {
     /// or more, the words, a count or a faint start among them, a short
     /// first word of `label` too, but for the icon it leads with, which a
     /// row's text holds in its frame with no frame of its own, held to the
-    /// 3:1 WCAG asks of a graphic (``visible``)
+    /// 3:1 WCAG asks of a graphic (``visible``), as is what is drawn on
+    /// the icon, against it, as a cover's note
     /// (``WindowPicture/iconAndWords(in:label:)``). The audit failed the
     /// sidebar's own rows there as they read well, white at 14.9:1 beside
     /// their icons at 4.6:1 in Dark Mode, "Play", "Setlists" and "Theory
@@ -64,7 +65,8 @@ extension XCUIApplication.AuditFilter {
     ) -> Bool {
         guard let drawn = picture.iconAndWords(in: frame, label: label), !drawn.words.isEmpty
         else { return false }
-        return (drawn.icon ?? visible) >= visible && drawn.words.allSatisfy { $0 >= readable }
+        return (drawn.icon ?? visible) >= visible && drawn.onIcon.allSatisfy { $0 >= visible }
+            && drawn.words.allSatisfy { $0 >= readable }
     }
 
     /// Whether a graphic framed `frame` in the sidebar, an image or a

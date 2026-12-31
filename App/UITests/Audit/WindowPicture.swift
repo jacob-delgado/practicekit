@@ -61,6 +61,14 @@ struct WindowPicture {
         let ground: UInt32
         /// Each mark's color, the commonest first.
         let marks: [UInt32]
+
+        /// Each mark's contrast with the ground, in the marks' order.
+        var contrasts: [Double] { marks.map { WindowPicture.contrast($0, ground) } }
+    }
+
+    /// Where a frame's marks are drawn solid, column by column: what tells
+    /// a row's icon from its words.
+    struct MarkColumns {
         /// The columns each mark is drawn solid in, in pixels from the
         /// frame's left, in the marks' order.
         let columns: [IndexSet]
@@ -70,9 +78,6 @@ struct WindowPicture {
             columns.map { ($0.first ?? 0)...($0.last ?? 0) }
         }
 
-        /// Each mark's contrast with the ground, in the marks' order.
-        var contrasts: [Double] { marks.map { WindowPicture.contrast($0, ground) } }
-
         /// Which mark is an icon the frame leads with, if one is: the
         /// mark drawn first, no wider than `widest` pixels, every other
         /// mark drawn `apart` pixels or more past it, as a row's words
@@ -80,7 +85,7 @@ struct WindowPicture {
         /// cover's note is.
         func leadingIcon(widest: Int, apart: Int) -> Int? {
             let spans = spans
-            guard marks.count > 1,
+            guard columns.count > 1,
                 let first = spans.indices.min(by: { spans[$0].lowerBound < spans[$1].lowerBound })
             else { return nil }
             let icon = spans[first]
@@ -101,13 +106,25 @@ struct WindowPicture {
             else { return nil }
             return start...end
         }
+
+        /// The marks but `icon` drawn solid in a column of its span: drawn
+        /// on it, as a cover's note is.
+        func drawn(on icon: Int) -> [Int] {
+            let span = spans[icon]
+            return columns.indices.filter { mark in
+                mark != icon && columns[mark].contains { span.contains($0) }
+            }
+        }
     }
 
     /// The contrasts of what a text's frame draws, its icon apart.
     struct IconAndWords {
         /// The icon's, if the frame leads with one.
         let icon: Double?
-        /// Every other mark's.
+        /// Each mark's drawn on the icon, against the icon, as a cover's
+        /// note is drawn on it.
+        let onIcon: [Double]
+        /// Every mark's but the icon's, against the ground.
         let words: [Double]
     }
 
@@ -118,12 +135,16 @@ struct WindowPicture {
     /// three, as a cover draws, or a mark too small to count of a color
     /// no mix of the others explains.
     func drawing(in frame: CGRect) -> Drawing? {
+        measured(frame)?.drawing
+    }
+
+    /// What `frame` draws (``drawing(in:)``), and its pixels.
+    private func measured(_ frame: CGRect) -> (drawing: Drawing, pixels: Pixels)? {
         guard let pixels = pixels(in: frame),
             let ground = Self.ground(of: pixels.colors),
             let marks = Self.marks(in: pixels, on: ground)
         else { return nil }
-        let columns = marks.map { Self.columns(drawnSolidIn: $0, in: pixels, on: ground) }
-        return Drawing(ground: ground, marks: marks, columns: columns)
+        return (Drawing(ground: ground, marks: marks), pixels)
     }
 
     /// The columns of `pixels` that `mark` is drawn solid in: its own
@@ -173,23 +194,32 @@ struct WindowPicture {
     /// cover holds its note, and it is no wider than the frame is tall
     /// and two points, as an icon stands in a square column, and isn't
     /// the first word of `label`
-    /// (``LabelWidths/isFirstWord(leading:rest:)``); and every other
-    /// mark's. Nil when the frame isn't all in the picture, or
-    /// draws more than three marks.
+    /// (``LabelWidths/isFirstWord(leading:rest:)``); each mark's drawn on
+    /// the icon, against the icon; and every other mark's. Nil when the
+    /// frame isn't all in the picture, or the picture can't tell its marks
+    /// apart (``drawing(in:)``).
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
-        guard let drawing = drawing(in: frame) else { return nil }
+        guard let measured = measured(frame) else { return nil }
+        let (drawing, pixels) = measured
+        let marks = MarkColumns(
+            columns: drawing.marks.map {
+                Self.columns(drawnSolidIn: $0, in: pixels, on: drawing.ground)
+            })
         let widest = Int(((frame.height + 2) * scale).rounded(.up))
-        let icon = drawing.leadingIcon(widest: widest, apart: Int(2 * scale))
+        let icon = marks.leadingIcon(widest: widest, apart: Int(2 * scale))
             .flatMap { lead -> Int? in
-                guard let rest = drawing.span(besides: lead) else { return lead }
+                guard let rest = marks.span(besides: lead) else { return lead }
                 let isWord = label.isFirstWord(
-                    leading: CGFloat(drawing.spans[lead].count) / scale,
+                    leading: CGFloat(marks.spans[lead].count) / scale,
                     rest: CGFloat(rest.count) / scale)
                 return isWord ? nil : lead
             }
         let contrasts = drawing.contrasts
         return IconAndWords(
             icon: icon.map { contrasts[$0] },
+            onIcon: icon.map { icon in
+                marks.drawn(on: icon).map { Self.contrast(drawing.marks[$0], drawing.marks[icon]) }
+            } ?? [],
             words: contrasts.indices.filter { $0 != icon }.map { contrasts[$0] })
     }
 
