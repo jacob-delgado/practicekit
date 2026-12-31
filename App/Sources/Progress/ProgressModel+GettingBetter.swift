@@ -8,7 +8,7 @@ import PracticeVocabulary
 /// against the 30 before them, measure by measure, best clean tempo first.
 extension ProgressModel {
     /// The last 7 days against the 30 before them, whatever the range shown.
-    func measuresOfGettingBetter(for person: Person, now: Date) throws -> [Measure] {
+    func measuresOfGettingBetter(for person: Person, now: Date) async throws -> [Measure] {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return [] }
         let ofSessions = try journal.withSessions(for: person, in: spans) { recent, before in
             [
@@ -19,7 +19,7 @@ extension ProgressModel {
         }
         return ofSessions + [
             try chordChanges(of: person, in: spans),
-            try cardsRightFirstTime(of: person, in: spans),
+            try await cardsRightFirstTime(of: person, in: spans),
         ]
     }
 
@@ -104,10 +104,10 @@ extension ProgressModel {
 
     private func cardsRightFirstTime(
         of person: Person, in spans: GettingBetterSpans
-    ) throws -> Measure {
+    ) async throws -> Measure {
         let comparison = Comparison(
-            recent: try rightFirstTime(of: person, in: spans.recent),
-            before: try rightFirstTime(of: person, in: spans.before))
+            recent: try await rightFirstTime(of: person, in: spans.recent),
+            before: try await rightFirstTime(of: person, in: spans.before))
         return Measure(
             name: "Cards right first time", comparison: comparison,
             figures: comparison.sharesFigure.map { "\($0) right" },
@@ -146,8 +146,8 @@ extension ProgressModel {
 
     /// Each day's share of `person`'s flash cards right the first time in
     /// `interval`.
-    func rightFirstTime(of person: Person, in interval: DateInterval) throws -> [Double] {
-        let answers = try journal.cardAnswers(for: person, in: interval).map {
+    func rightFirstTime(of person: Person, in interval: DateInterval) async throws -> [Double] {
+        let answers = try await journal.cardAnswers(for: person, in: interval).map {
             GettingBetter.Answer(cardID: $0.cardID, at: $0.answeredAt, wasRight: $0.wasRight)
         }
         return GettingBetter.rightFirstTime(answers, calendar: calendar)

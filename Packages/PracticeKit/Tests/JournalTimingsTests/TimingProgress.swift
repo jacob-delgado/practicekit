@@ -5,9 +5,12 @@ import Practice
 import PracticeVocabulary
 
 /// Progress over a range (App/Sources/Progress/ProgressModel.swift,
-/// `readFigures(for:over:now:)`): the sessions' long read a slice at a
-/// time, each slice a turn of the main actor, the tempo chart's the
-/// same, then the rest in one turn.
+/// `readFigures(for:over:now:)`), in its turns of the main actor: the
+/// sessions' long read a slice a turn, the practice days' and the tempo
+/// chart's the same; the song places, scales and card boxes; the card
+/// answers and the quiz's days a span of days a turn; the changes; then
+/// the measures of getting better, each span's card answers a slice a
+/// turn.
 extension TimingScreens {
     func progress(lastDays: Int?) async throws -> Turns {
         let start =
@@ -18,52 +21,57 @@ extension TimingScreens {
         let clock = ContinuousClock()
         var turns = Turns()
         var turnBegan = clock.now
+        // A slice read yields after each slice it hands, so a turn ends
+        // with each.
+        func endTurn() {
+            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            turnBegan = clock.now
+        }
+        func between() async {
+            endTurn()
+            await Task.yield()
+            turnBegan = clock.now
+        }
         var rangeFigures = RangeFigures(span: span, calendar: calendar)
         try await journal.readSliceBySlice(
             of: person, in: span, calendar: calendar,
             each: { [journal] sessions in
                 rangeFigures.add(sessions, from: journal)
-                turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-                turnBegan = clock.now
-            },
-            sessionsRead: { _ in })
-        _ = try await journal.everyPracticeDay(of: person) {
-            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-            await Task.yield()
-            turnBegan = clock.now
-        }
+                endTurn()
+            }, sessionsRead: { _ in })
+        _ = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
+        _ = try await journal.everyPracticeDay(of: person, between: between)
+        _ = try journal.lessonDays(for: person, in: span, calendar: calendar)
+        _ = try journal.songPlaces(for: person)
         _ = try await journal.tempoChartRead(
             of: person, from: start, canPlay: [:], asOf: now,
             coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar,
-            between: {
-                turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-                await Task.yield()
-                turnBegan = clock.now
-            })
-        try figures(in: span)
-        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            between: between)
+        try await figures(in: span, between: between)
+        endTurn()
         return turns
     }
 
-    /// Everything after the long read, in the order the app reads it.
-    private func figures(in span: DateInterval) throws {
-        _ = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
-        _ = try journal.lessonDays(for: person, in: span, calendar: calendar)
-        _ = try journal.songPlaces(for: person)
+    /// Everything after the long reads, in the order the app reads it.
+    private func figures(in span: DateInterval, between: () async -> Void) async throws {
         try scaleFacts()
         let boxes = try journal.cardBoxes(for: person)
         _ = try journal.cardAnswerCount(for: person, ofCards: Set(boxes.keys))
-        _ = try journal.cardAnswers(for: person, in: span)
-        _ = try journal.quizRatings(of: person, from: DayNumber(span.start, in: calendar))
+        await between()
+        _ = try await journal.cardAnswers(for: person, in: span, between: between)
+        _ = try await journal.quizRatings(
+            of: person, from: DayNumber(span.start, in: calendar), between: between)
+        await between()
         _ = try journal.changeHistory(for: person, in: span)
         _ = try journal.hasDrilledAChange(for: person, before: now)
-        try measuresOfGettingBetter()
+        await between()
+        try await measuresOfGettingBetter(between: between)
         _ = try journal.helpTaken(for: person, in: span)
     }
 
     /// The last 7 days against the 30 before them
     /// (`ProgressModel+GettingBetter.swift`).
-    private func measuresOfGettingBetter() throws {
+    private func measuresOfGettingBetter(between: () async -> Void) async throws {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return }
         try journal.withSessions(for: person, in: spans) { recent, before in
             for session in recent + before {
@@ -74,7 +82,7 @@ extension TimingScreens {
         }
         for span in [spans.recent, spans.before] {
             _ = try journal.changeHistory(for: person, in: span)
-            _ = try journal.cardAnswers(for: person, in: span)
+            _ = try await journal.cardAnswers(for: person, in: span, between: between)
         }
     }
 }

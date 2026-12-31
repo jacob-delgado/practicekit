@@ -52,29 +52,15 @@ public struct QuizRatings: Equatable, Sendable {
 
 /// A person's quiz days from their first under way on, each folded from
 /// its answers, and the end of the last.
-private typealias RefoldedQuizDays = (
+typealias RefoldedQuizDays = (
     days: [(day: DayNumber, facts: QuizDayFacts)], end: QuizDayFacts
 )
 
 extension Journal {
-    /// `person`'s quiz ratings from `first` on, as ``quizSums(of:from:)``
-    /// reads them, and how many days hold an answer the quiz names,
-    /// counted, never read: Progress shows how many, not each one's
-    /// score. Throws ``Failure/derivedFactsUpdating`` while what it reads
-    /// is rebuilt.
-    public func quizRatings(of person: Person, from first: DayNumber) throws -> QuizRatings {
-        try checkDerivedFactsCurrent(of: person)
-        let reading = readingContext()
-        let personID = person.persistentModelID
-        return try Self.ratings(
-            of: personID, from: first,
-            refolded: try Self.quizDaysFromFirstUnderWay(of: personID, in: reading), in: reading)
-    }
-
     /// `person`'s quizzes from `first` on summed up: their ratings, as
-    /// ``quizRatings(of:from:)`` reads them, and each of those days'
-    /// scores, as each ended day keeps it, a row a day, never its
-    /// answers. A day under way keeps nothing, so it and the days after
+    /// ``quizRatings(of:from:daysASlice:between:)`` reads them, and each
+    /// of those days' scores, as each ended day keeps it, a row a day,
+    /// never its answers. A day under way keeps nothing, so it and the days after
     /// it are folded from their answers, in the order taken, as the quiz
     /// rates them: only today's, but for a day left under way before a
     /// flight west. Read in a throwaway context and returned as values;
@@ -86,7 +72,10 @@ extension Journal {
         let reading = readingContext()
         let personID = person.persistentModelID
         let refolded = try Self.quizDaysFromFirstUnderWay(of: personID, in: reading)
-        let ratings = try Self.ratings(of: personID, from: first, refolded: refolded, in: reading)
+        let ratings = try Self.ratings(
+            of: personID, from: first,
+            kept: try Self.keptStandings(of: personID, on: first.rawValue..<Int.max, in: reading),
+            refolded: refolded, in: reading)
         var scores = try Self.endedQuizScores(of: personID, from: first, in: reading)
         for (day, facts) in refolded.days where facts.namedAnswerCount > 0 {
             scores[day] = QuizDayScore(
@@ -116,15 +105,16 @@ extension Journal {
         return try Self.facts(endingDayBefore: day, of: personID, in: reading).standings
     }
 
-    /// The person `personID`'s quiz ratings from `first` on, `refolded`
-    /// their days from the first under way on: the standings each ended
-    /// day from `first` keeps, or its fold, and the days counted.
-    private static func ratings(
+    /// The person `personID`'s quiz ratings from `first` on, `kept` the
+    /// standings their ended days from `first` keep and `refolded` their
+    /// days from the first under way on: the standings each ended day
+    /// from `first` keeps, or its fold, and the days counted.
+    static func ratings(
         of personID: PersistentIdentifier, from first: DayNumber,
-        refolded: RefoldedQuizDays,
+        kept: [DayNumber: [QuizTopic: QuizStanding]], refolded: RefoldedQuizDays,
         in context: ModelContext
     ) throws -> QuizRatings {
-        var standings = try keptStandings(of: personID, from: first, in: context)
+        var standings = kept
         let named = refolded.days.filter { $0.facts.namedAnswerCount > 0 }
         for (day, facts) in named where day >= first { standings[day] = facts.standings }
         let endedBefore = try endedQuizDayCount(
@@ -173,18 +163,21 @@ extension Journal {
                 }))
     }
 
-    /// The standings the person `personID`'s ended quiz days from `first`
-    /// on keep, of those holding an answer the quiz names, by day.
-    private static func keptStandings(
-        of personID: PersistentIdentifier, from first: DayNumber, in context: ModelContext
+    /// The standings the person `personID`'s ended quiz days on `days`,
+    /// ``DayNumber`` raw values, keep, of those holding an answer the
+    /// quiz names, by day, each read day counted to `fetched`.
+    static func keptStandings(
+        of personID: PersistentIdentifier, on days: Range<Int>, in context: ModelContext,
+        fetched: (Int) -> Void = { _ in }
     ) throws -> [DayNumber: [QuizTopic: QuizStanding]] {
-        let start = first.rawValue
+        let (first, end) = (days.lowerBound, days.upperBound)
         let quizDays = try context.fetch(
             FetchDescriptor<QuizDay>(
                 predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.dayValue >= start
-                        && $0.endedAt != nil && $0.namedAnswerCount > 0
+                    $0.person.persistentModelID == personID && $0.dayValue >= first
+                        && $0.dayValue < end && $0.endedAt != nil && $0.namedAnswerCount > 0
                 }))
+        fetched(quizDays.count)
         let rows = try standingRows(of: quizDays, in: context)
         return Dictionary(
             quizDays.map { ($0.day, $0.facts(rows[$0.persistentModelID] ?? []).standings) },
@@ -196,7 +189,7 @@ extension Journal {
     /// before, the first on the end of the ended day before it as kept;
     /// and the end of the last: the newest ended day's as kept, when none
     /// is under way.
-    private static func quizDaysFromFirstUnderWay(
+    static func quizDaysFromFirstUnderWay(
         of personID: PersistentIdentifier, in context: ModelContext
     ) throws -> RefoldedQuizDays {
         var firstUnderWay = FetchDescriptor<QuizDay>(

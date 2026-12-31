@@ -248,9 +248,9 @@ struct QuizSumsTests {
     }
 
     /// Progress's read: the same standings, and the days counted, never
-    /// read, a day under way among them.
+    /// read, a day under way among them, read two days a slice.
     @Test(arguments: 0..<UInt64(12))
-    func theRatingsAreTheSumsStandingsAndCountTheirDays(seed: UInt64) throws {
+    func theRatingsAreTheSumsStandingsAndCountTheirDays(seed: UInt64) async throws {
         // Arrange
         let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -259,12 +259,33 @@ struct QuizSumsTests {
         let first = Self.day(3)
 
         // Act
-        let ratings = try journal.quizRatings(of: sam, from: first)
+        let ratings = try await journal.quizRatings(of: sam, from: first, daysASlice: 2)
 
         // Assert
         #expect(ratings.dayCount == Self.scored(records).count)
         #expect(ratings.standings == Self.rated(records, from: first))
         #expect(ratings.now == QuizRating.standings(from: records))
+    }
+
+    /// Progress's All reads a decade of ended days' standings a span of
+    /// days a slice, from the first on: each slice fetches its own span's
+    /// days alone, counted as rows fetched, which the outcome can't show.
+    @Test func eachRatingsSliceFetchesOnlyTheDaysOfItsSpan() async throws {
+        // Arrange: a quiz each day but the second and the fifth
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in [0, 2, 3, 5, 6, 7] { try Self.quiz(on: offset, for: sam, in: journal) }
+        var fetched: [Int] = []
+
+        // Act: every day's, three days a slice
+        let ratings = try await journal.quizRatings(
+            of: sam, from: Self.day(0), daysASlice: 3, between: {},
+            fetched: { fetched.append($0) })
+
+        // Assert: the first and third days', the fourth and sixth's, then
+        // the seventh and eighth's
+        #expect(fetched == [2, 2, 2])
+        #expect(ratings.standings.keys.sorted() == [0, 2, 3, 5, 6, 7].map(Self.day))
     }
 
     @Test func noQuizYetSumsToNothing() throws {

@@ -255,18 +255,15 @@ final class ProgressModel {
             of: person, canPlay: places.canPlayDates, in: span, now: now)
         figures.scaleStages = Self.scaleStages(
             try journal.scaleFacts(for: person, rules: PracticeRules()))
-        figures.cards = try Self.cardTally(of: person, in: journal)
-        let firstTimes = try rightFirstTime(of: person, in: span)
-        figures.cardsRightFirstTime =
-            firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
-        try readQuiz(into: &figures, for: person, from: journal, start: start)
+        try await readCardsAndQuiz(into: &figures, for: person, in: span)
         figures.changeDays = Self.changeDays(
             try journal.changeHistory(for: person, in: span), calendar: calendar)
         let hasDrilledAChange = try journal.hasDrilledAChange(for: person, before: now)
+        await Task.yield()
         figures.paces = StepPace.counts(
             sessions.paced.map { ($0.plannedSeconds, $0.actualSeconds) })
         figures.bestTimes = bestTimes(of: sessions.itemReps)
-        figures.measures = try measuresOfGettingBetter(for: person, now: now)
+        figures.measures = try await measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
             after: practiced.map { $0.start(in: calendar) }, now: now,
             measures: figures.measures, calendar: calendar)
@@ -319,16 +316,25 @@ final class ProgressModel {
         }
     }
 
-    /// The Daily Quiz's ratings each day from `start`, its standings now,
-    /// and its days ever, into `figures`.
-    private func readQuiz(
-        into figures: inout ProgressFigures, for person: Person, from journal: Journal,
-        start: Date
-    ) throws {
-        let quiz = try journal.quizRatings(of: person, from: DayNumber(start, in: calendar))
+    /// The flash cards' boxes, how often they came up and how many were
+    /// right the first time in `span`; the Daily Quiz's ratings each day
+    /// in `span`, its standings now, and its days ever, into `figures`.
+    /// Each read is a turn of its own, or a slice a turn: over All, years
+    /// of answers held the main actor past the bar.
+    private func readCardsAndQuiz(
+        into figures: inout ProgressFigures, for person: Person, in span: DateInterval
+    ) async throws {
+        figures.cards = try Self.cardTally(of: person, in: journal)
+        await Task.yield()
+        let firstTimes = try await rightFirstTime(of: person, in: span)
+        figures.cardsRightFirstTime =
+            firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
+        let quiz = try await journal.quizRatings(
+            of: person, from: DayNumber(span.start, in: calendar))
         figures.quizRatings = QuizRecords.ratingPoints(quiz.standings, calendar: calendar)
         figures.quizStandings = quiz.now
         figures.quizDays = quiz.dayCount
+        await Task.yield()
     }
 
     /// Each slot of the week's grid with `reps`, each read against its
