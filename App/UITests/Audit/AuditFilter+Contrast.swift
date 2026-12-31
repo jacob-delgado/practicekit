@@ -4,8 +4,9 @@ import XCTest
 /// picture (``WindowPicture``): a text the audit misjudges; what the
 /// app draws on a material of the system's, in the sidebar among them;
 /// and the label the system draws on the sidebar's selection.
-/// `ContrastInPictureUITests`, `SidebarContrastUITests` and
-/// `SelectionLabelUITests` hold them to pictures drawn pixel by pixel.
+/// `ContrastInPictureUITests`, `GroundInPictureUITests`,
+/// `SidebarContrastUITests` and `SelectionLabelUITests` hold them to
+/// pictures drawn pixel by pixel.
 ///
 /// Each fails closed: an issue is left out only where the picture shows
 /// what is drawn reads well. Where it shows nothing drawn, can't tell
