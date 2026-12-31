@@ -116,7 +116,9 @@ final class MixerUITests: UITestCase {
 
     /// The window at its smallest, a session's mixer opened: the window
     /// makes room for the mixer beside the steps and the player, so the
-    /// Rig choice and the player's title lie whole between them.
+    /// Rig choice and the player's title lie whole between them. A picture
+    /// of the window before and after, kept, shows the room in the run's
+    /// look.
     @MainActor
     func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
         // Arrange: Song Parts' step, in the window at its smallest
@@ -124,14 +126,26 @@ final class MixerUITests: UITestCase {
         app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        keepPicture(of: app, named: "session-smallest-window")
 
         // Act
         app.typeKey("i", modifierFlags: [.option, .command])
 
         // Assert
         XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        keepPicture(of: app, named: "session-mixer-smallest-window")
         assertTheRigChoiceIsWhole(in: app)
         assertThePlayersTitleIsWhole("Song Parts", in: app)
+    }
+
+    /// A picture of `app`'s window, kept with the run's results whether
+    /// the test passes or not.
+    @MainActor
+    private func keepPicture(of app: XCUIApplication, named name: String) {
+        let picture = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 
     /// The section's Rig choice, its segments, lies whole between the
