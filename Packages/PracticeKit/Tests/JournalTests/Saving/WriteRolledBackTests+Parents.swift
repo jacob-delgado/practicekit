@@ -99,7 +99,7 @@ extension WriteRolledBackTests {
         #expect(try journal.rowCounts()["ScaleColdRun"] == 1)
     }
 
-    @Test func aCardAnswerWhoseWriteWasRefusedIsNoAnswer() throws {
+    @Test func aCardAnswerWhoseWriteWasRefusedIsNoAnswer() async throws {
         // Arrange: a card answered right, then again, refused
         let store = RefusingStore()
         let (journal, sam) = try Self.journal(on: store)
@@ -114,7 +114,7 @@ extension WriteRolledBackTests {
 
         // Assert: the first and the last
         let day = DateInterval(start: Self.calendar.startOfDay(for: Self.noon), duration: 86_400)
-        let answers = try journal.cardAnswers(for: sam, in: day)
+        let answers = try await journal.cardAnswers(for: sam, in: day)
         #expect(answers.map(\.answeredAt) == [Self.noon, Self.noon + 120])
         #expect(try journal.cardBoxes(for: sam) == [card: 3])
         #expect(try journal.rowCounts()["CardAnswer"] == 2)

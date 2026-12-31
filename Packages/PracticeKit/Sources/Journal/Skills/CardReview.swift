@@ -141,27 +141,6 @@ extension Journal {
         }
     }
 
-    /// `person`'s flash card answers in `interval`, in the order given,
-    /// as values, read in a throwaway context: Progress's All reads every
-    /// answer ever, tens of thousands over a decade, which read in the
-    /// writing context stayed registered there and slowed each save after.
-    public func cardAnswers(
-        for person: Person, in interval: DateInterval
-    ) throws -> [CardAnswer.Kept] {
-        let id = person.persistentModelID
-        let (start, end) = (interval.start, interval.end)
-        var answers = FetchDescriptor<CardAnswer>(
-            predicate: #Predicate {
-                $0.review.person.persistentModelID == id && $0.answeredAt >= start
-                    && $0.answeredAt < end
-            },
-            sortBy: [SortDescriptor(\.answeredAt)])
-        answers.relationshipKeyPathsForPrefetching = [\.review]
-        return try readingContext().fetch(answers).map {
-            CardAnswer.Kept(cardID: $0.cardID, answeredAt: $0.answeredAt, wasRight: $0.wasRight)
-        }
-    }
-
     /// The cards `person` has answered.
     private func cardReviews(of person: Person) throws -> [CardReview] {
         let id = person.persistentModelID
