@@ -30,12 +30,14 @@ struct ReviewKeepsWrittenTests {
         #expect(reopened.draft[day: Self.monday] == "Lovely tone.")
     }
 
+    /// A change waits its half second, then is kept: the wait here
+    /// ends at once, so the test never waits for the clock.
     @Test(.timeLimit(.minutes(1)))
-    func aChangeIsKeptHalfASecondAfterItIsMade() async throws {
+    func aChangeIsKeptOnceItsWaitEnds() async throws {
         // Arrange
         let opened = try OpenedReport()
         defer { try? FileManager.default.removeItem(at: opened.root) }
-        let model = opened.model()
+        let model = opened.model(waitingToKeep: {})
         model.read()
 
         // Act: a comment written, then a wait until it is kept
