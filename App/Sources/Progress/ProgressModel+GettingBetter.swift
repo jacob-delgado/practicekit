@@ -41,7 +41,7 @@ extension ProgressModel {
                     "Tempo held for \(inARow) clean runs in a row each day, the slowest of the \(inARow), on the same songs, scales and changes, against their own earlier average",
                 things: "days held",
                 toStart:
-                    "Play a song, scale or change \(inARow) times clean in a row this week, as you did in the month before, to start it."
+                    "Play a song, scale or change \(inARow) times clean in a row in the last 7 days, as you did in the 30 days before, to start it."
             ))
     }
 
@@ -98,7 +98,7 @@ extension ProgressModel {
                 about: "One-minute drills of the same pairs, each against its own earlier drills",
                 things: "drills",
                 toStart:
-                    "Time a minute of a pair this week that you timed in the month before to start it."
+                    "Time a minute of a pair in the last 7 days that you timed in the 30 days before, to start it."
             ))
     }
 
