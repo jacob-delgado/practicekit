@@ -413,6 +413,19 @@ struct ExportSheet: View {
         listing: .listed(PreviewLibrary.songs))
 }
 
+#Preview("A song chosen, its mixes renamed for its confirmed tempo") {
+    ExportSheet(
+        model: .preview(renamed: 12, renamedUntimed: 4),
+        selected: PreviewLibrary.confirmedTempoSong,
+        listing: .listed([PreviewLibrary.confirmedTempoSong, PreviewLibrary.lessFamiliarSong]))
+}
+
+#Preview("All songs, their mixes renamed for their tempos") {
+    ExportSheet(
+        model: .preview(renamed: 24, renamedUntimed: 4), selected: nil,
+        listing: .listed([PreviewLibrary.confirmedTempoSong, PreviewLibrary.lessFamiliarSong]))
+}
+
 #Preview("Finished, a mix the new artwork couldn't reach") {
     var report = ExportReport()
     report.add(filesGivenArtwork: 11)

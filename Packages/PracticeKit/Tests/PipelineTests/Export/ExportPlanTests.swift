@@ -360,3 +360,96 @@ struct ExportPlanTests {
                 + "one again whose separated tracks are missing.")
     }
 }
+
+/// The sheet's sentence on the mixes it renames: what each was named,
+/// the tempo they show now, and, for a tempo found and not confirmed,
+/// that it is estimated and where to check it.
+extension ExportPlanTests {
+    struct Renaming: Sendable, CustomTestStringConvertible {
+        let songs: ExportPlan.Songs
+        let renamed: Int
+        var untimed = 0
+        let said: String
+
+        var testDescription: String { said }
+    }
+
+    private static func song(_ name: String, at tempo: SongTempo) -> Song {
+        Song(
+            id: SongID(), folder: URL(filePath: "/Songs/\(name)"), stems: nil,
+            facts: SongFacts(title: name, recordingSeconds: 2, stemsID: UUID(), tempo: tempo))
+    }
+
+    private static let confirmed = song("Morning Tone", at: SongTempo(confirmedBPM: 76))
+    private static let alsoConfirmed = song("Evening Tone", at: SongTempo(confirmedBPM: 92))
+    private static let estimated = song("Night Drive", at: SongTempo(foundBPM: 92))
+    private static let alsoEstimated = song("Harbor Road", at: SongTempo(foundBPM: 118))
+
+    static let renamingSaid = [
+        Renaming(
+            songs: .chosen(confirmed), renamed: 12, untimed: 4,
+            said: "Renames 12 mixes to show the song's tempo, 76 BPM: 8 named with an old tempo "
+                + "and 4 named without one. Their sound doesn't change."),
+        Renaming(
+            songs: .chosen(confirmed), renamed: 8,
+            said: "Renames 8 mixes named with an old tempo to show the song's tempo, 76 BPM. "
+                + "Their sound doesn't change."),
+        Renaming(
+            songs: .chosen(confirmed), renamed: 1, untimed: 1,
+            said: "Renames 1 mix named without a tempo to show the song's tempo, 76 BPM. Its "
+                + "sound doesn't change."),
+        Renaming(
+            songs: .chosen(estimated), renamed: 4, untimed: 4,
+            said: "Renames 4 mixes named without a tempo to show the song's estimated tempo, "
+                + "about 92 BPM. Their sound doesn't change. To check it first, choose Cancel, "
+                + "then Song › Song Tempo… (⌥⌘B)."),
+        Renaming(
+            songs: .every([confirmed, alsoConfirmed]), renamed: 12, untimed: 4,
+            said: "Renames 12 mixes to show their song's tempo: 8 named with an old tempo and 4 "
+                + "named without one. Their sound doesn't change."),
+        Renaming(
+            songs: .every([confirmed, estimated]), renamed: 12,
+            said: "Renames 12 mixes named with an old tempo to show their song's tempo. Their "
+                + "sound doesn't change. Night Drive's tempo is estimated: to check it first, "
+                + "choose Cancel, choose Night Drive in the sidebar, then Song › Song Tempo… (⌥⌘B)."
+        ),
+        Renaming(
+            songs: .every([estimated, confirmed, alsoEstimated]), renamed: 12,
+            said: "Renames 12 mixes named with an old tempo to show their song's tempo. Their "
+                + "sound doesn't change. Night Drive and Harbor Road have estimated tempos: to "
+                + "check them first, choose Cancel, choose each in the sidebar, then Song › Song "
+                + "Tempo… (⌥⌘B)."),
+    ]
+
+    /// Mixes renamed are said by what they were named, with an old tempo
+    /// or without one, and the tempo they show now: the song's, or their
+    /// song's for many; one found and not confirmed said as estimated,
+    /// with where to check it before its names go to other players.
+    @Test(arguments: renamingSaid)
+    func theRenamingSaysWhatEachWasNamedAndTheTempoItShows(_ renaming: Renaming) {
+        // Act
+        let plan = ExportPlan(
+            songs: renaming.songs, slowerSpeeds: [0.75], toMake: 0, kept: 12,
+            renamed: renaming.renamed, renamedUntimed: renaming.untimed)
+
+        // Assert
+        #expect(plan.sentence.contains(renaming.said), "\(plan.sentence)")
+    }
+
+    /// Every mix made, what Export does to some of them comes before how
+    /// to make them all again, so neither reads as what Replace does.
+    @Test(arguments: [(12, 0), (0, 12)])
+    func whatExportDoesComesBeforeHowToMakeEveryMixAgain(renamed: Int, givenArtwork: Int) {
+        // Act
+        let plan = ExportPlan(
+            songs: .chosen(Self.confirmed), slowerSpeeds: [0.75], toMake: 0, kept: 12,
+            renamed: renamed, givenArtwork: givenArtwork)
+
+        // Assert
+        #expect(plan.sentence.hasPrefix("Every mix of Morning Tone is already made, "))
+        #expect(
+            plan.sentence.hasSuffix(
+                " doesn't change. To make every mix again, turn on “Replace mixes already "
+                    + "made”."), "\(plan.sentence)")
+    }
+}

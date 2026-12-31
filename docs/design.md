@@ -4055,10 +4055,13 @@ suggestion the user takes is recorded.
   never a tape's slowdown), and, with such a song, its own bracket, a
   semitone a fret: "“[-2 semitones]” means the mix was moved down 2
   semitones (2 frets), for a guitar in standard tuning without a
-  capo." Every mix already made says where they are and how to make
-  them again ("Every mix of Harbor Road is already made, in “mixes” in
-  the song's folder in your library. To make them again, turn on
-  “Replace mixes already made”."), and what sends them on takes
+  capo." Every mix
+  already made says where they are and how to make them again ("Every
+  mix of Harbor Road is already made, in “mixes” in the song's folder in
+  your library. To make them again, turn on “Replace mixes already
+  made”."), what Export does to some of them, renaming them or giving
+  them new artwork, coming before that ("…To make every mix again…"),
+  never read as what Replace does; and what sends them on takes
   Export's place as the default button, as the mixes made are what the
   person came for: *Show in Finder* for one song, and for many *Copy
   Mixes To…*, the end's button (below), which runs the export, making
@@ -4070,13 +4073,21 @@ suggestion the user takes is recorded.
   or named by a version that rounded a slowed mix's tempo its own way:
   a name gives the tempo the player says at its speed, 89 BPM for 75%
   of 118, never one of its own),
-  counted as made and said apart ("Renames 8 mixes whose names give
-  the song's old tempo. Their sound doesn't change.", as only a mix's
-  name and tags carry its tempo, never "made for a tempo", which says
-  its sound was), which Export renames and retags for the tempo it has
+  counted as made and said apart by what each was named and the tempo
+  it shows now ("Renames 12 mixes to show the song's tempo, 76 BPM: 8
+  named with an old tempo and 4 named without one. Their sound doesn't
+  change.", "Renames 4 mixes named without a tempo to show…", "…their
+  song's tempo" for many songs, as only a mix's name and tags carry its
+  tempo, never "made for a tempo", which says its sound was); a tempo
+  found and not confirmed is said as one, with where to check it before
+  the names go to other players ("…to show the song's estimated tempo,
+  about 92 BPM. … To check it first, choose Cancel, then Song › Song
+  Tempo… (⌥⌘B).", and for many songs "Night Drive's tempo is
+  estimated: to check it first, choose Cancel, choose Night Drive in the
+  sidebar, then…"). Export renames and retags them for the tempo it has
   now, their audio left as it was, and its end says so ("Renamed 8
   mixes for the song's tempo now.", or "Made 4 mixes, and renamed 8
-  for the song's tempo now.");
+  for the song's tempo now.", "their song's" for several songs);
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs, but only once the
   songs are read: until then the sheet says "Reading your songs…" and

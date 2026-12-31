@@ -257,7 +257,7 @@ struct ExportRetagTests {
         let said =
             "Puts the new artwork on \(mixes.count) mixes made before their song's artwork "
             + "changed. Their sound doesn't change."
-        #expect(plan.sentence.hasSuffix(said) == takesIt)
+        #expect(plan.sentence.contains(said) == takesIt)
     }
 
     /// The export's end says how many mixes took the new artwork, and
@@ -316,9 +316,9 @@ struct ExportRetagTests {
         #expect(
             plan.sentence
                 == "Every mix of Morning Tone is already made, in “mixes” in the song's folder "
-                + "in your library. To make them again, turn on “Replace mixes already made”. "
-                + "Renames \(made) mixes whose names give the song's old tempo. Their sound "
-                + "doesn't change.")
+                + "in your library. Renames \(made) mixes named with an old tempo to show the "
+                + "song's tempo, 76 BPM. Their sound doesn't change. To make every mix again, "
+                + "turn on “Replace mixes already made”.")
     }
 }
 
@@ -384,8 +384,8 @@ extension ExportRetagTests {
 /// before their song had one.
 extension ExportRetagTests {
     /// A mix made before its song had a tempo, named without one, is
-    /// renamed to give the tempo set since, and said so: never as a name
-    /// that gives an old tempo it never gave.
+    /// renamed to show the tempo set since, and said so: never as a name
+    /// that gave an old tempo it never gave.
     @Test func theSheetSaysMixesNamedWithoutATempoAreRenamedToGiveIt() async throws {
         // Arrange: every mix made while the song had no tempo
         let workspace = try Workspace()
@@ -409,8 +409,9 @@ extension ExportRetagTests {
         #expect(
             plan.sentence
                 == "Every mix of Morning Tone is already made, in “mixes” in the song's folder "
-                + "in your library. To make them again, turn on “Replace mixes already made”. "
-                + "Renames \(made) mixes to give the song's tempo. Their sound doesn't change.")
+                + "in your library. Renames \(made) mixes named without a tempo to show the "
+                + "song's tempo, 76 BPM. Their sound doesn't change. To make every mix again, "
+                + "turn on “Replace mixes already made”.")
     }
 
     /// Mixes of one song at its old tempo and another's named before it
@@ -448,8 +449,8 @@ extension ExportRetagTests {
         #expect(plan.filesRenamed == timed + named)
         #expect(
             plan.sentence.contains(
-                "Renames \(timed) mixes whose names give the song's old tempo, and \(named) to "
-                    + "give the song's tempo. Their sound doesn't change."))
+                "Renames \(timed + named) mixes to show their song's tempo: \(timed) named with "
+                    + "an old tempo and \(named) named without one. Their sound doesn't change."))
     }
 }
 

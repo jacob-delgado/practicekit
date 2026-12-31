@@ -8,6 +8,8 @@ public struct ExportReport: Equatable, Sendable {
     public private(set) var filesMade = 0
     /// The mixes renamed and retagged for their song's tempo now.
     public private(set) var filesRenamed = 0
+    /// The songs whose mixes were renamed for their tempo now.
+    private var songsRenamed = 0
     /// The mixes made before their song's artwork changed, given it.
     public private(set) var filesGivenArtwork = 0
     /// The mixes made before their song's artwork changed that couldn't
@@ -32,7 +34,9 @@ public struct ExportReport: Equatable, Sendable {
 
     /// Counts the mixes one song's export renamed for its tempo now.
     public mutating func add(filesRenamed count: Int) {
+        guard count > 0 else { return }
         filesRenamed += count
+        songsRenamed += 1
     }
 
     /// Notes a song that couldn't be exported, in a sentence saying what to
@@ -126,7 +130,7 @@ public struct ExportReport: Equatable, Sendable {
         }
         // Only their names and tags gave the old tempo: their sound is as
         // it was.
-        let renamed = "for the song's tempo now"
+        let renamed = "for \(songsRenamed > 1 ? "their" : "the") song's tempo now"
         if filesMade > 0 {
             return filesRenamed > 0
                 ? "Made \(mixes), and renamed \(filesRenamed) \(renamed)." : "Made \(mixes)."
