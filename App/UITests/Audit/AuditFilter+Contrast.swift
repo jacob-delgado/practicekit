@@ -30,19 +30,15 @@ extension XCUIApplication.AuditFilter {
     /// passed every one showing 0:03, 0:05 or 0:15; moved half a point
     /// across, 0:14 still failed (2026-12-30). So no frame tells where
     /// it errs, and every text it fails is measured.
+    ///
+    /// A text of the app's own on a material of the system's (a
+    /// popover's window, the inspector) is judged so too, the picture
+    /// reading the material's dither as its ground; one past the
+    /// window's frame never comes here: it is left out as any such text
+    /// is.
     static func isMisjudgedText(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-        drawsReadably(framed: frame, in: picture)
-    }
-
-    /// Whether a text of the app's own framed `frame`, on a material of
-    /// the system's (a popover's window, the inspector), is left out of
-    /// the audit: when `picture`, the window's, draws it at 4.5:1 or
-    /// more. No when the picture can't tell it from what's beside it
-    /// (an icon, a cover): nothing shows it reads well. One past the
-    /// window's frame never comes here: it is left out as any such
-    /// text is.
-    static func isLeftOutOnMaterial(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-        drawsReadably(framed: frame, in: picture)
+        guard let contrast = picture.contrast(of: frame) else { return false }
+        return contrast >= readable
     }
 
     /// Whether a text framed `frame`, in the sidebar, is left out of
@@ -114,12 +110,5 @@ extension XCUIApplication.AuditFilter {
     ) -> Bool {
         guard let contrast = picture.contrast(of: frame) else { return true }
         return contrast >= visible
-    }
-
-    /// Whether `picture` draws the text framed `frame` at 4.5:1 or
-    /// more; no when it can't measure it.
-    private static func drawsReadably(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-        guard let contrast = picture.contrast(of: frame) else { return false }
-        return contrast >= readable
     }
 }
