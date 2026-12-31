@@ -99,9 +99,11 @@ final class ProgressModel {
     struct BestSlot: Identifiable {
         let weekday: Int
         let part: BestTimes.PartOfDay
-        let share: Double
-        /// The reps played there.
-        let reps: Int
+        /// Its reps, how many clean, and how much cleaner than usual.
+        let slot: BestTimes.Slot
+        /// Whether it is the time the person plays cleanest
+        /// (`BestTimes.cleanest(in:)`).
+        var isCleanest = false
         var id: String { "\(weekday)-\(part.rawValue)" }
     }
 
@@ -265,7 +267,7 @@ final class ProgressModel {
         await Task.yield()
         figures.paces = StepPace.counts(
             sessions.paced.map { ($0.plannedSeconds, $0.actualSeconds) })
-        figures.bestTimes = bestTimes(of: sessions.itemReps)
+        figures.bestTimes = bestSlots(of: sessions.itemReps)
         figures.measures = try await measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
             after: practiced.map { $0.start(in: calendar) }, now: now,
@@ -341,16 +343,6 @@ final class ProgressModel {
         figures.quizStandings = quiz.now
         figures.quizDays = quiz.dayCount
         await Task.yield()
-    }
-
-    /// Each slot of the week's grid with `reps`, each item's read against
-    /// it.
-    private func bestTimes(of reps: [PracticeItem?: [BestTimes.Rep]]) -> [BestSlot] {
-        BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
-            slots.map {
-                BestSlot(weekday: weekday, part: $0.key, share: $0.value.clean, reps: $0.value.reps)
-            }
-        }
     }
 
     /// `person`'s tempo chart over `interval`, as of `now`, from their

@@ -4577,13 +4577,23 @@ suggestion the user takes is recorded.
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair, each pair its own color and shape;
   best times to practice (day × time of
-  day, blank where no practice; each rep read against how clean its piece
+  day, an outlined blank, "No reps marked", where no rep was marked
+  Clean or Miss, as a minute of changes or a session left unmarked is
+  practice all the same; each rep read against how clean its piece
   usually goes, so a hard piece doesn't mark down the time it's played,
-  and the legend says so, "Less clean than usual" to "Cleaner than
-  usual", not "0%–100% clean", with "Colors allow for hard pieces: a
-  song you often miss won't make its time look bad.";
-  each cell with its reps, as one rep at 100% says less than forty; drawn
-  once 5 slots have reps, as *What we noticed* waits for);
+  and each cell colored by how much cleaner or less clean than usual it
+  went, blue above and red below, through a pale gray at usual, which
+  sits at the legend's middle, "Less clean than usual" to "Cleaner than
+  usual", never at the person's overall share on a 0–100 ramp, where
+  someone clean 85% of the time saw every cell at the cleaner end; a
+  cell under 10 reps drawn paler by how few; each cell with its reps,
+  as one rep at 100% says less than forty; the values and VoiceOver
+  saying what was counted, "18 of 20 clean, 12 points cleaner than
+  usual for those pieces", never an adjusted "85% clean"; above the
+  grid, the answer in a line, "In the last 30 days, you play cleanest
+  on Friday evenings: …", with a star on that cell, the time 10 points
+  or more cleaner than usual on 10 reps or more, or that none stands out
+  yet; drawn once 5 slots have reps, as *What we noticed* waits for);
   flash cards (reviewed, right first time,
   Leitner boxes); songs and scales by stage (a scale *Not Started*,
   *Started*, *Passed* or *Passed Again Later*, its latest run from

@@ -42,14 +42,29 @@ extension ProgressModel {
                 "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
             )
         }
-        if let best = bestTimes.filter({ _ in bestTimes.count >= BestTimes.slotsToChart }).max(by: {
-            $0.share < $1.share
-        }) {
-            let weekday = calendar.weekdaySymbols[best.weekday - 1]
+        if bestTimes.count >= BestTimes.slotsToChart,
+            let best = bestTimes.first(where: \.isCleanest)
+        {
             found.append(
-                "Your cleanest reps come on \(weekday) \(Self.name(best.part)): \(Int((best.share * 100).rounded()))% clean."
+                "Your cleanest reps come \(BestTimesChart.when(best, calendar: calendar)): \(BestTimesChart.said(best.slot))."
             )
         }
         return found
+    }
+}
+
+extension ProgressModel {
+    /// Each slot of the week's grid with `reps`, each item's read against
+    /// it.
+    func bestSlots(of reps: [PracticeItem?: [BestTimes.Rep]]) -> [BestSlot] {
+        let grid = BestTimes.grid(reps, calendar: calendar)
+        let cleanest = BestTimes.cleanest(in: grid)
+        return grid.flatMap { weekday, slots in
+            slots.map {
+                BestSlot(
+                    weekday: weekday, part: $0.key, slot: $0.value,
+                    isCleanest: cleanest?.weekday == weekday && cleanest?.part == $0.key)
+            }
+        }
     }
 }
