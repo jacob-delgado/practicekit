@@ -6,8 +6,11 @@ extension Journal {
     /// `person`'s quiz ratings from `first` on, as ``quizSums(of:from:)``
     /// reads them, and how many days hold an answer the quiz names,
     /// counted, never read: Progress shows how many, not each one's
-    /// score. As a long read, the standings each ended day keeps a span
-    /// of days a slice, alone in a context that never saves, with
+    /// score. The days from the first under way on are folded from their
+    /// answers, and the ended days before it counted, as the read begins,
+    /// so a day that ends while it goes on is charted and counted as it
+    /// was then. As a long read, the standings each ended day keeps a
+    /// span of days a slice, alone in a context that never saves, with
     /// `between` after each slice: over All, a decade of daily quizzes'
     /// standings read at once held the main actor past the bar. A slice
     /// spans `daysASlice` days, or about ``SliceSize/aim`` of them.
@@ -34,30 +37,35 @@ extension Journal {
         return try await readAtLength(of: person) { read in
             let reading = readingContext()
             let personID = person.persistentModelID
+            let refolded = try Self.quizDaysFromFirstUnderWay(of: personID, in: reading)
+            let underWayFrom = refolded.days.first?.day
+            let endedBefore = try Self.endedQuizDayCount(
+                of: personID, before: underWayFrom, in: reading)
             var slices = QuizStandingSlices(
-                of: personID, from: first, daysASlice: daysASlice, in: reading,
-                fetched: fetched)
+                of: personID, from: first, before: underWayFrom, daysASlice: daysASlice,
+                in: reading, fetched: fetched)
             var kept: [DayNumber: [QuizTopic: QuizStanding]] = [:]
             while let slice = try slices.next() {
                 kept.merge(slice) { first, _ in first }
                 try read.checkCancellation()
                 try await between()
             }
-            return try Self.ratings(
-                of: personID, from: first, kept: kept,
-                refolded: try Self.quizDaysFromFirstUnderWay(of: personID, in: reading),
-                in: reading)
+            return Self.ratings(
+                from: first, kept: kept, refolded: refolded, endedBefore: endedBefore)
         }
     }
 }
 
 /// The standings a person's ended quiz days keep, of those holding an
 /// answer the quiz names, read a span of days at a time, oldest first,
-/// through the (person, day) index.
+/// through the (person, day) index, up to a day the read folds itself.
 @MainActor
 private struct QuizStandingSlices {
     private let person: PersistentIdentifier
     private let first: Int
+    /// The day the slices stop before, a raw value: the first under way
+    /// as the read began, folded from its answers instead.
+    private let before: Int
     private let fixedSpan: Int?
     private let reading: ModelContext
     /// Told how many days each slice fetched.
@@ -69,15 +77,16 @@ private struct QuizStandingSlices {
     private var span = DaySpan(days: 366)
 
     /// The slices of the standings of the person `personID` from `first`
-    /// on, `daysASlice` days each, or as long as ``SliceSize/aim``
-    /// allows, read in `reading`, each one's days fetched told to
-    /// `fetched`.
+    /// on, up to `before` if any, `daysASlice` days each, or as long as
+    /// ``SliceSize/aim`` allows, read in `reading`, each one's days
+    /// fetched told to `fetched`.
     init(
-        of personID: PersistentIdentifier, from first: DayNumber, daysASlice: Int?,
-        in reading: ModelContext, fetched: @escaping (Int) -> Void
+        of personID: PersistentIdentifier, from first: DayNumber, before: DayNumber?,
+        daysASlice: Int?, in reading: ModelContext, fetched: @escaping (Int) -> Void
     ) {
         person = personID
         self.first = first.rawValue
+        self.before = before?.rawValue ?? .max
         fixedSpan = daysASlice
         self.reading = reading
         self.fetched = fetched
@@ -88,7 +97,7 @@ private struct QuizStandingSlices {
         if cursor == nil {
             guard let oldest = try edgeDay(newest: false), let newest = try edgeDay(newest: true)
             else { return nil }
-            (cursor, end) = (oldest, newest + 1)
+            (cursor, end) = (oldest, min(newest + 1, before))
         }
         guard let start = cursor, let end, start < end else { return nil }
         let began = ContinuousClock.now

@@ -213,8 +213,11 @@ struct QuizSumsTests {
     }
 
     /// One right answer kept on the quiz `offset` days after the first,
-    /// ended.
-    private static func quiz(on offset: Int, for person: Person, in journal: Journal) throws {
+    /// ended unless `underWay`.
+    @discardableResult
+    private static func quiz(
+        on offset: Int, for person: Person, in journal: Journal, underWay: Bool = false
+    ) throws -> QuizDay {
         let quiz = try #require(
             try journal.startQuiz(
                 for: person, at: noon + Double(offset) * dayLength, calendar: calendar))
@@ -223,7 +226,8 @@ struct QuizSumsTests {
                 order: 0, questionID: "q", topic: QuizTopic.allCases[0].rawValue, rank: 1,
                 outcome: .right, choice: "C", seconds: 5),
             in: quiz)
-        try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600)
+        if !underWay { try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600) }
+        return quiz
     }
 
     @Test(arguments: 0..<UInt64(12))
@@ -286,6 +290,34 @@ struct QuizSumsTests {
         // the seventh and eighth's
         #expect(fetched == [2, 2, 2])
         #expect(ratings.standings.keys.sorted() == [0, 2, 3, 5, 6, 7].map(Self.day))
+    }
+
+    /// A day under way as the read begins, ended before it is done, as
+    /// another window's quiz ends: charted and counted once, as the read
+    /// found it at its start, where the chart left it out and the count
+    /// took it in.
+    @Test func aDayEndedMidReadIsChartedAndCountedAsAtTheStart() async throws {
+        // Arrange: quizzes ended on four days, and the fifth day's under way
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for offset in 0..<4 { try Self.quiz(on: offset, for: sam, in: journal) }
+        let today = try Self.quiz(on: 4, for: sam, in: journal, underWay: true)
+        let atTheStart = try await journal.quizRatings(of: sam, from: Self.day(0), daysASlice: 2)
+        var slices = 0
+
+        // Act: two days a slice; after the first, today's quiz ends
+        let ratings = try await journal.quizRatings(
+            of: sam, from: Self.day(0), daysASlice: 2,
+            between: {
+                slices += 1
+                guard slices == 1 else { return }
+                try journal.endQuiz(today, early: false, at: today.startedAt + 600)
+            })
+
+        // Assert
+        #expect(ratings.standings.keys.sorted() == (0..<5).map(Self.day))
+        #expect(ratings.standings == atTheStart.standings)
+        #expect(ratings.dayCount == atTheStart.dayCount)
     }
 
     @Test func noQuizYetSumsToNothing() throws {

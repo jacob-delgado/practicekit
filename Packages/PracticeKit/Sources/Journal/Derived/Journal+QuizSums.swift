@@ -72,10 +72,12 @@ extension Journal {
         let reading = readingContext()
         let personID = person.persistentModelID
         let refolded = try Self.quizDaysFromFirstUnderWay(of: personID, in: reading)
-        let ratings = try Self.ratings(
-            of: personID, from: first,
+        let ratings = Self.ratings(
+            from: first,
             kept: try Self.keptStandings(of: personID, on: first.rawValue..<Int.max, in: reading),
-            refolded: refolded, in: reading)
+            refolded: refolded,
+            endedBefore: try Self.endedQuizDayCount(
+                of: personID, before: refolded.days.first?.day, in: reading))
         var scores = try Self.endedQuizScores(of: personID, from: first, in: reading)
         for (day, facts) in refolded.days where facts.namedAnswerCount > 0 {
             scores[day] = QuizDayScore(
@@ -105,20 +107,18 @@ extension Journal {
         return try Self.facts(endingDayBefore: day, of: personID, in: reading).standings
     }
 
-    /// The person `personID`'s quiz ratings from `first` on, `kept` the
-    /// standings their ended days from `first` keep and `refolded` their
-    /// days from the first under way on: the standings each ended day
+    /// A person's quiz ratings from `first` on, `kept` the standings
+    /// their ended days from `first` keep, `refolded` their days from the
+    /// first under way on, and `endedBefore` how many ended days before
+    /// that hold an answer the quiz names: the standings each ended day
     /// from `first` keeps, or its fold, and the days counted.
     static func ratings(
-        of personID: PersistentIdentifier, from first: DayNumber,
-        kept: [DayNumber: [QuizTopic: QuizStanding]], refolded: RefoldedQuizDays,
-        in context: ModelContext
-    ) throws -> QuizRatings {
+        from first: DayNumber, kept: [DayNumber: [QuizTopic: QuizStanding]],
+        refolded: RefoldedQuizDays, endedBefore: Int
+    ) -> QuizRatings {
         var standings = kept
         let named = refolded.days.filter { $0.facts.namedAnswerCount > 0 }
         for (day, facts) in named where day >= first { standings[day] = facts.standings }
-        let endedBefore = try endedQuizDayCount(
-            of: personID, before: refolded.days.first?.day, in: context)
         return QuizRatings(
             standings: standings, now: refolded.end.standings,
             dayCount: endedBefore + named.count)
@@ -151,7 +151,7 @@ extension Journal {
     /// How many of the person `personID`'s ended quiz days before `day`,
     /// or ever with none, hold an answer the quiz names: counted in the
     /// file, no day read.
-    private static func endedQuizDayCount(
+    static func endedQuizDayCount(
         of personID: PersistentIdentifier, before day: DayNumber?, in context: ModelContext
     ) throws -> Int {
         let end = day?.rawValue ?? .max
