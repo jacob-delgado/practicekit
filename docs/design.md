@@ -1565,8 +1565,9 @@ shift every later layer; tempo and length lock once a loop exists.
   opens), and 240 more while the person shows the sidebar beside it, so
   the mixer opened in a narrower window widens it once, and a step
   without a song doesn't narrow it again. It never grows past its
-  screen: it grows right, or left as far as it must to stay on it, and
-  on a screen too narrow for all of it (CI's 1024 points, the sidebar
+  screen: it grows right for the mixer and left for a sidebar coming
+  in, so nothing in it moves, each only as far as its screen allows,
+  and on a screen too narrow for all of it (CI's 1024 points, the sidebar
   shown) it fills the screen and the player gives up the rest. Full
   screen, and in full-screen Split View, the Mac sizes the window and
   the player takes what's left. Elsewhere the window's least is 760.

@@ -165,7 +165,7 @@ final class MixerUITests: UITestCase {
             app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
         XCTAssertTrue(app.switches["No guitar"].exists, "the mixer still shown beside it")
         keepPicture(of: app, named: "session-mixer-sidebar-smallest-window")
-        if screenFrame(of: app).width >= 841 + 240 {
+        if screenFrame(of: app).width >= Self.roomForTheMixer + 240 {
             assertTheRigChoiceIsWhole(in: app)
             assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
             assertTheStatusIsWhole(in: app)
@@ -188,6 +188,52 @@ final class MixerUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song loaded", file: file, line: line)
         return app
+    }
+
+    /// The window's least width with the mixer kept open: the steps' 301,
+    /// the player's floor of 240 and the mixer as it opens, 300.
+    private static let roomForTheMixer = 841.0
+
+    /// Where the Mac places the window, a session's mixer open: showing
+    /// the sidebar beside it grows the window left, as far as its screen
+    /// allows, so the steps, the player and the mixer hold still, where
+    /// grown right they all slid 240 points under the pointer.
+    @MainActor
+    func testShowingTheSidebarBesideTheMixerGrowsTheWindowLeft() throws {
+        // Arrange: Song Parts' step in the smallest window, the mixer shown
+        let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
+        app.startSession(song: "Song Parts")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        app.typeKey("i", modifierFlags: [.option, .command])
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(
+            eventually(within: 5, for: "the room") {
+                window.frame.width >= Self.roomForTheMixer - 1
+            },
+            "the window grown for the mixer")
+        let before = window.frame
+        let screen = screenFrame(of: app)
+
+        // Act
+        app.buttons["Show Sidebar"].firstMatch.click()
+
+        // Assert: grown, its left edge moved left as far as the screen
+        // allows
+        XCTAssertTrue(
+            app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
+        XCTAssertTrue(
+            eventually(within: 5, for: "the room for the sidebar") {
+                window.frame.width > before.width
+            },
+            "the window grown for the sidebar")
+        let growth = window.frame.width - before.width
+        let expected = max(screen.minX, before.minX - growth)
+        XCTAssertEqual(
+            window.frame.minX, expected, accuracy: 1,
+            "grown left from \(before.minX) by \(growth)")
+        assertTheWindowIsOnItsScreen(app)
     }
 
     /// The mixer opened on the cold run stays open on the next step, the

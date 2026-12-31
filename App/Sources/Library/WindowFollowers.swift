@@ -114,8 +114,9 @@ struct SidebarGivesWay: ViewModifier {
 /// person opens the mixer, as an inspector's column is never laid over
 /// the content, and holds still from a step with a song to one without
 /// (``SessionRoom/leastWindowWidth(beside:sidebar:in:)``). It grows
-/// right, as windows do, or left as far as it must to stay on its
-/// screen (``SessionRoom/anchorToGrow(_:to:within:)``). Full screen, the
+/// right, as windows do, and left for a sidebar coming in, so nothing in
+/// it moves, each only as far as its screen allows
+/// (``SessionRoom/anchorToGrow(_:to:leading:within:)``). Full screen, the
 /// Mac sizes the window; elsewhere its own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
@@ -157,12 +158,15 @@ struct RoomForTheSessionsMixer: ViewModifier {
 
     /// The point of the window that holds still as it grows to `least`,
     /// read from its frame before it grows: nil, the Mac's own, unless it
-    /// grows.
+    /// grows. A sidebar coming in grows it left, the rest right.
     private func anchor(growingTo least: Double?) -> UnitPoint? {
         guard let least, let window, let screen = window.screen?.visibleFrame else { return nil }
         let frame = window.frame
+        let left = SessionRoom.leftGrowth(
+            from: Double(frame.width), to: least, beside: min(Double(Self.width), least),
+            sidebarLeast: Double(SidebarWidth.least))
         return SessionRoom.anchorToGrow(
-            Double(frame.minX)...Double(frame.maxX), to: least,
+            Double(frame.minX)...Double(frame.maxX), to: least, leading: left,
             within: Double(screen.minX)...Double(screen.maxX)
         ).map { UnitPoint(x: $0, y: 0) }
     }
