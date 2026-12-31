@@ -347,10 +347,6 @@ final class ProgressModel {
         }
     }
 
-    static func reps(in session: PracticeSession) -> [RepRecord] {
-        session.orderedSteps.flatMap(\.orderedReps)
-    }
-
     /// `person`'s tempo chart over `interval`, as of `now`, from their
     /// day summaries, with when each song they can play came into Can
     /// play, charting the line charted now if it still has a day in the
