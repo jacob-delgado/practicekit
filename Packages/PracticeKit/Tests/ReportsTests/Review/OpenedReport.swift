@@ -51,11 +51,13 @@ struct OpenedReport {
 
     /// The window on the report, `reviewer` writing the reply: its
     /// replies kept in `reviewer`'s own folder, a change kept once
-    /// `waitingToKeep` ends, half a second unless a test says.
+    /// `waitingToKeep` ends. Unless a test says, that is a wait no test
+    /// outlasts: a change is kept only as the test says (Keep What
+    /// Waits, a send, Try Again), never by the clock as it runs.
     func model(
         reviewer: String = OpenedReport.reviewer,
         waitingToKeep: @escaping @Sendable () async throws -> Void = {
-            try await Task.sleep(for: .milliseconds(500))
+            try await Task.sleep(for: .seconds(3_600))
         }
     ) -> ReviewModel {
         ReviewModel(
