@@ -50,7 +50,9 @@ struct SectionStrip: View {
         return Button {
             model.jump(to: section)
         } label: {
-            SectionBand(section: section, place: place, isPlaying: isPlaying)
+            SectionBand(
+                section: section, place: place, isPlaying: isPlaying,
+                rigSlot: model.rigSlot(of: section))
         }
         .buttonStyle(.plain)
         .offset(x: place.drawnX, y: CGFloat(place.row) * Self.rowHeight)
@@ -92,6 +94,9 @@ struct SectionBand: View {
     let section: SongSection
     let place: BandPlace
     let isPlaying: Bool
+    /// The rig it plays, if any, whose letter a short band keeps whole:
+    /// the sound a player needs mid-song.
+    let rigSlot: RigSlot?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -152,7 +157,7 @@ struct SectionBand: View {
     /// it.
     @ViewBuilder private var inside: some View {
         switch place.name {
-        case .inside(let title): Text(title).padding(.horizontal, SectionBands.namePadding)
+        case .inside(let title): named(title).padding(.horizontal, SectionBands.namePadding)
         case .letters(let letters):
             // Clipped by the band, not cut to "…": a letter at least.
             Text(letters).fixedSize().padding(.horizontal, SectionBands.lettersPadding)
@@ -163,10 +168,23 @@ struct SectionBand: View {
     /// The name beside the band, `width` wide, on a fainter fill than the
     /// band's own, so the band still shows how long its section lasts.
     private func flag(_ title: String, width: CGFloat) -> some View {
-        Text(title)
+        named(title)
             .padding(.horizontal, SectionBands.namePadding)
             .frame(width: width, height: 24, alignment: .leading)
             .background(.tint.opacity(0.05))
+    }
+
+    /// `title`, its name cut short before its rig ("So… · Rig B"), as the
+    /// rig's letter is what a player needs mid-song.
+    @ViewBuilder private func named(_ title: String) -> some View {
+        if let rigSlot {
+            HStack(spacing: 0) {
+                Text(SectionStrip.title(of: section, rigSlot: nil))
+                Text(SectionStrip.rigSaid(rigSlot)).layoutPriority(1)
+            }
+        } else {
+            Text(title)
+        }
     }
 
     /// How wide `text` is drawn in a band, at its widest, as the section
@@ -194,9 +212,11 @@ extension SectionStrip {
     /// "Verse", "Chorus?" while suggested, and the rig in `rigSlot` when
     /// it plays one: "Solo · Rig B".
     static func title(of section: SongSection, rigSlot: RigSlot?) -> String {
-        (section.isConfirmed ? section.name : section.name + "?")
-            + (rigSlot.map { " · Rig \($0.name)" } ?? "")
+        (section.isConfirmed ? section.name : section.name + "?") + (rigSlot.map(rigSaid) ?? "")
     }
+
+    /// What a band adds for the rig it plays: " · Rig B".
+    static func rigSaid(_ slot: RigSlot) -> String { " · Rig \(slot.name)" }
 
     /// Its whole name, which a narrow band cuts short, where it lies, its
     /// times and what a click does, `title` as the band shows it; a

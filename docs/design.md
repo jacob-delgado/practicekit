@@ -3504,7 +3504,10 @@ suggestion the user takes is recorded.
   beside it, in a flag the band runs on into, a line in the outline's
   color where the two meet, as that is where the part starts or ends, or
   cut to its letters ("IC"), or its first letter clipped, never blank or
-  "…" alone, the whole name in its help and VoiceOver; a suggestion's
+  "…" alone, the whole name in its help and VoiceOver; a band whose
+  section plays a rig keeps the rig whole, its name cut first ("S… ·
+  Rig B"), as which sound comes in is what a player needs mid-song; a
+  suggestion's
   "?" goes with two letters or more ("In?"), else the dashes say it
   ("In", never "I?", which reads as the I chord). A section saved
   beside a suggestion, reaching less than a bar into it (a bar of the
