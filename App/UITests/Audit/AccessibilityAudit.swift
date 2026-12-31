@@ -39,7 +39,9 @@ extension XCUIApplication {
     ///   (`isSelectionLabel(framed:in:sidebar:)`), and only in the row
     ///   and its cell: a text the app colors there, or puts in a group
     ///   of its own, is judged as the rest of the sidebar is. And
-    ///   on the materials where the app draws, the sidebar, a popover's
+    ///   on the materials where the app draws, the sidebar (its outline
+    ///   and all in it, told by the tree, as the outline's frame runs
+    ///   past the window, over the bar), a popover's
     ///   own window and the inspector column (its content identified
     ///   "Inspector"), what the window's picture draws at 4.5:1 or more:
     ///   the audit failed text there that reads well, the chords popover's
@@ -194,7 +196,11 @@ extension XCUIApplication {
         }
 
         private let window: CGRect
+        /// The sidebar's outline's frame, which runs past the window,
+        /// under the bar or past its last row: where its ground is read.
         private let sidebar: CGRect
+        /// The sidebar's outline and all in it.
+        private let inSidebar: Set<Identity>
         /// The elements not drawn whole, whose contrast can't be measured.
         private let undrawn: Set<Identity>
         /// The elements the system draws on a translucent material of its
@@ -204,8 +210,8 @@ extension XCUIApplication {
         /// whose label the system draws on its selection's highlight.
         private let onSelection: Set<Identity>
         /// The app's elements on a translucent material of the system's
-        /// other than the sidebar's, which is told by `sidebar`: in a
-        /// popover's own window, the inspector and the bar's display.
+        /// other than the sidebar's (`inSidebar`): in a popover's own
+        /// window, the inspector and the bar's display.
         private let onMaterial: Set<Identity>
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
@@ -235,6 +241,7 @@ extension XCUIApplication {
             window = windows.first?.frame ?? .null
             let outline = elements.first { $0.element.elementType == .outline }?.element
             sidebar = outline?.frame ?? .null
+            inSidebar = outline.map { Self.elements(of: [$0]) { _ in true } } ?? []
             undrawn = Placement.undrawn(in: windows.map(PlacedElement.init))
             systemDrawn = Self.drawnBySystem(in: windows)
             onSelection = Self.selectedRow(in: outline)
@@ -472,17 +479,24 @@ extension XCUIApplication {
                 default: return false
                 }
             case .contrast:
-                let identity = Identity(element)
-                return undrawn.contains(identity) || systemDrawn.contains(identity)
-                    || (onSelection.contains(identity)
-                        && Self.isSelectionLabel(
-                            framed: element.frame, in: picture, sidebar: sidebar))
-                    || (onMaterial.contains(identity) && isLeftOutOnMaterial(element))
-                    || (sidebar.contains(element.frame) && isLeftOutInSidebar(element))
-                    || !window.contains(element.frame) || isMisjudgedText(element)
+                return leavesOutContrast(on: element)
             default:
                 return false
             }
+        }
+
+        /// Whether a contrast issue on `element` is left out, as
+        /// ``auditAccessibility()`` lists what is: by where it is, or by
+        /// what the window's picture shows in its frame.
+        @MainActor
+        func leavesOutContrast(on element: any XCUIElementSnapshot) -> Bool {
+            let identity = Identity(element)
+            return undrawn.contains(identity) || systemDrawn.contains(identity)
+                || (onSelection.contains(identity)
+                    && Self.isSelectionLabel(framed: element.frame, in: picture, sidebar: sidebar))
+                || (onMaterial.contains(identity) && isLeftOutOnMaterial(element))
+                || (inSidebar.contains(identity) && isLeftOutInSidebar(element))
+                || !window.contains(element.frame) || isMisjudgedText(element)
         }
     }
 

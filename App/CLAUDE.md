@@ -872,7 +872,10 @@ The root's binding references apply; these are the decisions already made:
   mark isn't a short first word, and it is held to 4.5:1. The audit
   raised no issue for such a text, a short first word at 3.2:1 before
   words that read, in either appearance (2026-12-30), so no canary
-  shows it: `SidebarContrastUITests`' pictures hold the rule.
+  shows it: `SidebarContrastUITests`' pictures hold the rule. The
+  sidebar is its outline and all in it, by the tree: the outline's
+  frame runs past the window, over the bottom bar and the title bar,
+  whose elements are judged as the window's.
   The system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
   Mode; what the app adds there, a badge, a count, a caption or a faint
   start, is measured with them, and a cover, of more than three marks,
