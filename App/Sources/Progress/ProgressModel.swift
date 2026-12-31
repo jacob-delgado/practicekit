@@ -212,7 +212,10 @@ final class ProgressModel {
         let readAgain: @MainActor () -> Void = { [weak self] in self?.load(over: range) }
         await problems.attempt(.notRead("your progress"), beginAgain: readAgain) { [self] in
             do {
-                shown = .read(try await readFigures(for: person, over: range, now: .now))
+                let figures = try await readFigures(for: person, over: range, now: .now)
+                // Cancelled past its last check, it shows nothing either.
+                try Task.checkCancellation()
+                shown = .read(figures)
             } catch is CancellationError {
                 // A newer read or the screen gone: the newer read shows,
                 // or nothing does, and the figures shown stay. The journal
