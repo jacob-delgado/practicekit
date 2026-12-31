@@ -41,13 +41,14 @@ public struct SessionRoom: Equatable, Sendable {
 
     /// The least width the window keeps while the mixer is kept open on
     /// the session's screen: `beside`, the steps, the player at its floor
-    /// and the mixer as it opens, and `sidebar`, the sidebar's width while
-    /// it shows (nil while it's put away), never past the screen the
-    /// window is on, `space`, so the window stays on it. Nil full screen,
-    /// where the Mac sizes the window and the player takes what's left,
-    /// and nil without the mixer, the window's own minimum holding. The
-    /// step doesn't count, so the window grows once, as the person opens
-    /// the mixer, and holds still from a step with a song to one without.
+    /// and the mixer at its widest, and `sidebar`, the sidebar's width
+    /// while it shows (nil while it's put away), never past the screen
+    /// the window is on, `space`, so the window stays on it. Nil full
+    /// screen, where the Mac sizes the window and the player takes what's
+    /// left, and nil without the mixer, the window's own minimum holding.
+    /// The step doesn't count, so the window grows once, as the person
+    /// opens the mixer, and holds still from a step with a song to one
+    /// without.
     public func leastWindowWidth(
         beside: Double, sidebar: Double?, in space: WindowSpace?
     )
