@@ -4,7 +4,8 @@ import PracticeVocabulary
 import SwiftUI
 import Tuner
 
-/// One fader strip per stem, in the Inspector (HIG: "Inspectors").
+/// The stems' faders, then each stem's Mute, Solo and speaker, in the
+/// Inspector (HIG: "Inspectors").
 struct MixerInspector: View {
     /// The narrowest the mixer's column goes, as a person drags it.
     static let minimumWidth: CGFloat = 260
@@ -40,20 +41,33 @@ struct MixerInspector: View {
             // strips show the band as heard; a change ends that, for the
             // person's own mix. Guitar & Other shows its own strip, a solo
             // saved too, to take off, though the run plays the band.
+            // The four faders together, in the stems' order, each named by
+            // its part: at the window's least height every one shows,
+            // Guitar & Other's among them, where a strip each left two
+            // below the fold.
+            Section {
+                ForEach(Stem.allCases, id: \.self) { stem in
+                    StemFader(stem: stem, settings: strip(stem))
+                }
+            } header: {
+                Text("Volume")
+            } footer: {
+                if model.testSetUpHeld.holdsTheGuitarOff {
+                    Text("The guitar is off for this run.").foregroundStyle(.primary)
+                }
+            }
             ForEach(Stem.allCases, id: \.self) { stem in
-                Section {
-                    StemStrip(
-                        stem: stem,
-                        settings: Binding(
-                            get: { model.mixerStrips[stem] },
-                            set: { model.changeStrip(stem, to: $0) }),
-                        model: model)
-                } header: {
-                    Text(stem.displayName)
-                } footer: {
-                    if stem == .other, model.testSetUpHeld.holdsTheGuitarOff {
-                        Text("The guitar is off for this run.").foregroundStyle(.primary)
-                    }
+                Section(stem.displayName) {
+                    // Each holds only its own value, so a fader dragged
+                    // above, which changes the strip many times a second,
+                    // leaves them alone: bound to the whole strip, each
+                    // was updated at every step, and the speaker's
+                    // segmented control laid the form out again.
+                    let settings = model.mixerStrips[stem]
+                    MuteSwitch(stem: stem, isOn: settings.isMuted, model: model).equatable()
+                    SoloSwitch(stem: stem, isOn: settings.isSoloed, model: model).equatable()
+                    SpeakerPicker(stem: stem, placement: settings.placement, model: model)
+                        .equatable()
                 }
             }
             // Radio buttons, not segments: five choices in words don't fit
@@ -97,6 +111,11 @@ struct MixerInspector: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 
+    /// `stem`'s strip, its changes the person's own.
+    private func strip(_ stem: Stem) -> Binding<StemSettings> {
+        Binding(get: { model.mixerStrips[stem] }, set: { model.changeStrip(stem, to: $0) })
+    }
+
     /// What No guitar turns off, and while a session's step brings the
     /// band back for a test, what of the person's own mix that changes.
     private var noGuitarFooter: String {
@@ -125,31 +144,29 @@ struct MixerInspector: View {
     }
 }
 
-private struct StemStrip: View {
+/// A stem's fader, its part's name above it, so the four line up the
+/// inspector's whole width, and the level beside it.
+private struct StemFader: View {
     let stem: Stem
     @Binding var settings: StemSettings
-    let model: PlayerModel
 
     private var name: String { stem.displayName }
 
     var body: some View {
-        // The level beside it, "Off" at zero: at 3% a part still sounds.
-        HStack {
-            Slider(value: $settings.volume, in: 0...1) {
-                Text("Volume")
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).accessibilityHidden(true)
+            // The level beside it, "Off" at zero: at 3% a part still
+            // sounds.
+            HStack {
+                Slider(value: $settings.volume, in: 0...1) {
+                    Text("\(name) volume")
+                }
+                .labelsHidden()
+                .accessibilityValue(level)
+                Text(level).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
+                    .accessibilityHidden(true)
             }
-            .accessibilityLabel("\(name) volume")
-            .accessibilityValue(level)
-            Text(level).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
-                .accessibilityHidden(true)
         }
-        // Each holds only its own value, so a fader dragged beside them,
-        // which changes the strip many times a second, leaves them alone:
-        // bound to the whole strip, each was updated at every step, and
-        // the speaker's segmented control laid the form out again.
-        MuteSwitch(stem: stem, isOn: settings.isMuted, model: model).equatable()
-        SoloSwitch(stem: stem, isOn: settings.isSoloed, model: model).equatable()
-        SpeakerPicker(stem: stem, placement: settings.placement, model: model).equatable()
     }
 
     private var level: String {
@@ -183,12 +200,15 @@ private struct SoloSwitch: View, Equatable {
     let model: PlayerModel
 
     var body: some View {
-        // "Solo" can read as a guitar solo; the help and VoiceOver say
-        // what it does, and that two parts set to Solo both play.
+        // "Solo" can read as a guitar solo, or a song's part named Solo;
+        // the help and VoiceOver name the instrument it solos, and say
+        // that two parts set to Solo both play.
         Toggle("Solo", isOn: model.stripBinding(stem, \.isSoloed, showing: isOn))
             .accessibilityLabel("Solo \(stem.displayName)")
-            .accessibilityHint("Plays only this part.")
-            .help("Hear only \(stem.displayName), and any other part set to Solo")
+            .accessibilityHint("Plays only \(stem.displayName).")
+            .help(
+                "Solo \(stem.displayName): hear only \(stem.displayName), and any other part set "
+                    + "to Solo")
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -303,6 +323,13 @@ extension FocusBand {
 #Preview("Whole song") {
     MixerInspector(model: .preview())
         .frame(width: 300, height: 760)
+}
+
+// The window at its least height: the inspector's room under the
+// toolbar, every fader in it.
+#Preview("At the window's least height") {
+    MixerInspector(model: .preview())
+        .frame(width: 300, height: 470)
 }
 
 #Preview("Hearing only the lows") {
