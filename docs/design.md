@@ -1258,7 +1258,8 @@ middle, its values wavering across 64, doesn't press over and over; the
 same value of 64 or more sent again after a quarter of a second with
 nothing between is a press too, as some footswitches send only their
 "on"; each device's controllers are its own, and all come up as
-devices connect or go, or as one sends Reset All Controllers. A
+devices connect or go; a device's Reset All Controllers brings up its
+own controllers on the channel it is sent on. A
 latching footswitch, "down" on one press and "up" on the next, works
 on every other press, so under how to assign one the pane says "Set a
 MIDI footswitch to momentary: a latching one works on every other
@@ -1856,7 +1857,8 @@ the guitar still off; coming back to the step before its run holds it
 again, and says so once. While it holds, the mixer shows the band as
 heard, and says under No guitar what that changes: "For this run only:
 vocals on, nothing soloed. Your own mix plays after it.", or, for a
-part under 25%, "For this run only: bass up to full."; so does the
+part under 25%, "For this run only: bass up to full. Your own mix
+plays after it."; so does the
 set-up's line: " For this run only: vocals on, nothing soloed."
 Guitar & Other's own strip shows as saved, its Solo too, so a solo
 saved can be taken off, and says "The guitar is off for this run." A
