@@ -240,24 +240,7 @@ struct PlayerView: View {
 
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 16) {
-                CoverArtView(cover: model.song.coverArt, fallbackSymbol: "music.note", size: 56)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(model.song.name).paneTitleStyle()
-                    if let songStatus {
-                        StatusControl(model: songStatus, song: model.song)
-                        if let reached = songStatus.reached(model.song) {
-                            Text(reached).font(.caption)
-                        }
-                    }
-                    Label(recording.text, systemImage: recording.symbol)
-                        .font(.callout)
-                    if let songStatus, songStatus.person != nil {
-                        timeLine(songStatus.times[model.song.id])
-                    }
-                    KeyLine(model: model, learn: learn)
-                }
-            }
+            header
             if !model.sections.all.isEmpty {
                 SectionStrip(model: model, renaming: $renaming)
                 SectionPlayingActions(model: model, renaming: $renaming)
@@ -376,8 +359,9 @@ extension PlayerView {
 }
 
 /// Where the person is with a song. The four choices side by side when there
-/// is room; otherwise the status and a Change button, so the player can get
-/// narrow enough to leave room for the mixer.
+/// is room; otherwise the status and a Change button, beside it or under
+/// it, never cut short, so the player can get narrow enough to leave room
+/// for the mixer.
 private struct StatusControl: View {
     let model: SongStatusModel
     let song: Song
@@ -388,11 +372,12 @@ private struct StatusControl: View {
             picker.pickerStyle(.segmented).fixedSize()
             picker.pickerStyle(.segmented).controlSize(.small).fixedSize()
             HStack {
-                Text(model.status(of: song).map(SongStatusModel.title) ?? "Not sorted yet")
-                Button("Change…") { isChoosing = true }
-                    .popover(named: "Song status", isPresented: $isChoosing) {
-                        picker.pickerStyle(.radioGroup).padding(12)
-                    }
+                status
+                change
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                status
+                change
             }
         }
         // No minimum width of its own: otherwise the variant it picks sets
@@ -400,6 +385,20 @@ private struct StatusControl: View {
         // fit, the variant flips back, and AppKit stops the loop by
         // throwing (seen with the mixer open on CI's 1024-point screen).
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var status: some View {
+        Text(model.status(of: song).map(SongStatusModel.title) ?? "Not sorted yet")
+    }
+
+    /// Change…, its title whole: a push button cut to "Chan…" doesn't say
+    /// what it does.
+    private var change: some View {
+        Button("Change…") { isChoosing = true }
+            .fixedSize()
+            .popover(named: "Song status", isPresented: $isChoosing) {
+                picker.pickerStyle(.radioGroup).padding(12)
+            }
     }
 
     private var picker: some View {
@@ -418,6 +417,56 @@ private struct StatusControl: View {
 }
 
 extension PlayerView {
+    /// The width the header lays the cover beside its words from: below
+    /// it, the cover goes above them, so the words take the column's
+    /// whole width. Beside the cover, at the player's floor, the status
+    /// wrapped to three lines and cut Change… to "Chan…".
+    static let headerSideBySide: CGFloat = 300
+
+    /// The song's cover and what the player says of it: its title, status,
+    /// recording, time spent and key, beside the cover where there's room.
+    fileprivate var header: some View {
+        let cover = CoverArtView(
+            cover: model.song.coverArt, fallbackSymbol: "music.note", size: 56)
+        return ViewThatFits(in: .horizontal) {
+            // Measured at the width it lays out side by side from, never
+            // at its words' own: a long title would stack it everywhere.
+            HStack(spacing: 16) {
+                cover
+                headerWords
+            }
+            .frame(
+                minWidth: 0, idealWidth: Self.headerSideBySide, maxWidth: .infinity,
+                alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                cover
+                headerWords
+            }
+        }
+        // No minimum width of its own, as the status's: the variant it
+        // picks would set the player's, and the split view and the
+        // variants would chase each other.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var headerWords: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.song.name).paneTitleStyle()
+            if let songStatus {
+                StatusControl(model: songStatus, song: model.song)
+                if let reached = songStatus.reached(model.song) {
+                    Text(reached).font(.caption)
+                }
+            }
+            Label(recording.text, systemImage: recording.symbol)
+                .font(.callout)
+            if let songStatus, songStatus.person != nil {
+                timeLine(songStatus.times[model.song.id])
+            }
+            KeyLine(model: model, learn: learn)
+        }
+    }
+
     /// What a song that can't load offers, the likeliest first: tracks
     /// that can't be read can be tried again, found in Finder or imported
     /// again; sound that won't start, tried again or set up in Sound
@@ -445,8 +494,9 @@ extension PlayerView {
 
 extension PlayerView {
     /// The narrowest a session lays the player out beside its steps, the
-    /// mixer beside it: room for its title, its status and a Show checkbox
-    /// a line. A floor, not the aim: there, the sidebar put away, it has
+    /// mixer beside it: room for its cover above its words, the status
+    /// with Change… whole under it, and a Show checkbox a line; a long
+    /// title wraps. A floor, not the aim: there, the sidebar put away, it has
     /// about 320 points at CI's first window size. The session sets it,
     /// not the player: in the library the player is the split view's own
     /// column, where a minimum of its own stalled the app on CI as the
@@ -541,6 +591,25 @@ private struct FollowsSongVolume: ViewModifier {
         PlayerView(model: .preview(), mixerShown: .constant(true))
     }
     .frame(width: 621, height: 600)
+}
+
+// The player at its floor, the mixer open beside a session's steps: the
+// cover above the words, Change… whole under the status.
+#Preview("At the player's floor, a long title") {
+    let library = PreviewLibrary.practiced()
+    let status = SongStatusModel(
+        for: library.person, journal: library.journal,
+        problems: library.problems.owned(by: nil))
+    return HStack(spacing: 0) {
+        ForEach([PlayerView.minimumWidth, PlayerView.minimumWidth - 10], id: \.self) { width in
+            NavigationStack {
+                PlayerView(model: .preview(PreviewLibrary.longTitleSong), learn: { _ in })
+            }
+            .frame(width: width, height: 640)
+            Divider()
+        }
+    }
+    .environment(status)
 }
 
 #Preview("A song with a long title, loaded") {

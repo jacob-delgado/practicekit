@@ -117,26 +117,32 @@ final class MixerUITests: UITestCase {
     /// The window at its smallest, against its screen's trailing edge, a
     /// session's mixer opened: the window makes room for the mixer beside
     /// the steps and the player, so the Rig choice and the player's title
-    /// lie whole between them, the title on no more lines than the window
-    /// at its least lays it out, and stays on its screen. The sidebar the
-    /// person shows beside the mixer gets room too, where the screen holds
-    /// it, the window still on its screen. A picture of the window at
-    /// each, kept, shows the room in the run's look. The only check of
-    /// the window's glue into the room's rule
-    /// (`RoomForTheSessionsMixer` reading `SessionRoom`, the columns and
-    /// the window's screen), whose rule `SidebarHoldTests` pins.
+    /// lie whole between them, the title on one line, as the window lays
+    /// it out with the sidebar hidden, the status on one line and its
+    /// Change… whole, and stays on its screen. The sidebar the person
+    /// shows beside the mixer gets room too, where the screen holds it,
+    /// the window still on its screen. A picture of the window at each,
+    /// kept, shows the room in the run's look. The only check of the
+    /// window's glue into the room's rule (`RoomForTheSessionsMixer`
+    /// reading `SessionRoom`, the columns and the window's screen), whose
+    /// rule `SidebarHoldTests` pins.
     @MainActor
     func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
         // Arrange: Song Parts' step, in the window at its smallest, at the
-        // screen's trailing edge
+        // screen's trailing edge, the sidebar hidden, so the player's title
+        // is on one line
         var library = FixtureLibrary(songs: ["Song Parts"], screen: "800x600")
         library.windowAtTrailingEdge = true
         let app = library.launch()
         app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        let leastTitle = try XCTUnwrap(playersTitle("Song Parts", in: app), "the player's title")
-        let titleHeight = leastTitle.frame.height
+        app.buttons["Hide Sidebar"].firstMatch.click()
+        XCTAssertTrue(
+            app.outlines["Songs"].satisfies(within: 5) { !$0.exists || !$0.isHittable },
+            "the sidebar hidden")
+        let oneLineTitle = try XCTUnwrap(playersTitle("Song Parts", in: app), "the title")
+        let titleHeight = oneLineTitle.frame.height
         keepPicture(of: app, named: "session-smallest-window")
 
         // Act: the mixer shown
@@ -147,6 +153,7 @@ final class MixerUITests: UITestCase {
         keepPicture(of: app, named: "session-mixer-smallest-window")
         assertTheRigChoiceIsWhole(in: app)
         assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
+        assertTheStatusIsWhole(in: app)
         assertTheWindowIsOnItsScreen(app)
 
         // Act: the sidebar shown beside the mixer
@@ -161,6 +168,7 @@ final class MixerUITests: UITestCase {
         if screenFrame(of: app).width >= 841 + 240 {
             assertTheRigChoiceIsWhole(in: app)
             assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
+            assertTheStatusIsWhole(in: app)
         }
         assertTheWindowIsOnItsScreen(app)
     }
@@ -299,6 +307,32 @@ final class MixerUITests: UITestCase {
 /// player's title, its Rig choice and the window lie, and a picture of
 /// the window.
 extension MixerUITests {
+    /// The player's status, "Not sorted yet", on one line, as long as the
+    /// waveform's "Show:" is high, and Change… beside or under it with
+    /// its title whole, between the steps and the mixer.
+    @MainActor
+    private func assertTheStatusIsWhole(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let stepsEdge = app.groups["Steps"].frame.maxX
+        let status = app.staticTexts["Not sorted yet"]
+        let change = app.buttons["Change…"]
+        XCTAssertTrue(status.appears(within: 5), "the status as a line", file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            status.frame.height, app.staticTexts["Show:"].frame.height + 2,
+            "the status on one line", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            change.frame.width, Self.wholeChange, "Change… whole", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            change.frame.minX, stepsEdge, "Change… clear of the steps", file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            change.frame.maxX, mixer(in: app).frame.minX, "Change… clear of the mixer",
+            file: file, line: line)
+    }
+
+    /// The narrowest a push button titled Change… is whole.
+    private static let wholeChange: CGFloat = 70
+
     /// A picture of `app`'s window, kept with the run's results whether
     /// the test passes or not.
     @MainActor

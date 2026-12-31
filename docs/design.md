@@ -3468,6 +3468,10 @@ suggestion the user takes is recorded.
   The group *Able to play*, named as the menus name the status, holds
   Able to play and Mastered. Any play after reaching Able to play is a
   **revisit** and is tracked ("Mastered November 20, revisited twice").
+  The player shows the four side by side where they fit, else the status
+  and *Change…*, beside it or under it, never cut short; below about
+  300 points, as beside a session's steps and mixer, the cover goes
+  above the song's title and lines, so they take the player's width.
 - **Selected song:** *Practice* or *Just play*; time on this song (practice
   and just playing kept apart); *Learn with this song* (its key on the
   circle, on the fretboard, its cards).
