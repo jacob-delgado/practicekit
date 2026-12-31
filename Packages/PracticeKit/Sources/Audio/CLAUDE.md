@@ -12,8 +12,9 @@ applies; this names the state that lives here.
   and says its end on the main actor, never once stopped or another
   started. Tests: `SoundFilePlayerTests`, whose sound played to its end
   runs only on a Mac with a sound output, which a CI runner may lack.
-- **Sounds in turn** (`SoundSequence`): no enum, as the task playing
-  is the whole state. A new sequence, or `stop()`, ends the one
+- **Sounds in turn** (`SoundSequence`): no enum, as the latest
+  sequence's task, playing or ended, is the whole state. A new
+  sequence, or `stop()`, ends the one
   playing, so sounds never overlap. Each step is due when its place
   says, counted from the first, not from when the last one played, so
   a sound that takes time to make (a pluck) holds no later one back.

@@ -2,8 +2,8 @@ import Foundation
 
 /// Sounds played one after another, one sequence at a time: a new one,
 /// or Stop, ends the one playing, so a sound pressed again, or a card
-/// answered, never plays over the last. The task playing is the whole
-/// state, so it needs no mode beside it.
+/// answered, never plays over the last. The latest sequence's task,
+/// playing or ended, is the whole state, so it needs no mode beside it.
 @MainActor
 public final class SoundSequence {
     /// One sound of a sequence: played `after` the one before it.
@@ -32,7 +32,9 @@ public final class SoundSequence {
 
     private let now: @Sendable () -> ContinuousClock.Instant
     private let sleep: @Sendable (Duration) async throws -> Void
-    private var playing: Task<Void, Never>?
+    /// The latest sequence's task, playing or ended: stopped or played
+    /// through, it is kept for ``played()`` to wait on.
+    private var latest: Task<Void, Never>?
 
     /// A sequence that tells the time with `now` and waits with `sleep`:
     /// the clock's, or a test's.
@@ -56,7 +58,7 @@ public final class SoundSequence {
     /// would sound only the last.
     public func play(_ steps: [Step]) {
         stop()
-        playing = Task { [now, sleep] in
+        latest = Task { [now, sleep] in
             var due = now()
             for step in steps {
                 due += step.after
@@ -76,12 +78,12 @@ public final class SoundSequence {
 
     /// Ends the sequence playing; a sound already started plays out.
     public func stop() {
-        playing?.cancel()
+        latest?.cancel()
     }
 
     /// Waits for the sequence playing, or the last, to end, stopped or
     /// played through.
     public func played() async {
-        await playing?.value
+        await latest?.value
     }
 }
