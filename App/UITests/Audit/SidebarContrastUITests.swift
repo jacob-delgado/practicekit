@@ -463,7 +463,7 @@ final class SidebarContrastUITests: UITestCase {
 
         // Act
         let contrast = row.contrast(of: onAWholePoint)
-        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutOnMaterial(
+        let isLeftOut = XCUIApplication.AuditFilter.isMisjudgedText(
             framed: onAWholePoint, in: row)
 
         // Assert

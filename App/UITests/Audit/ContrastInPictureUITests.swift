@@ -53,7 +53,7 @@ final class ContrastInPictureUITests: UITestCase {
         let footer = try WindowPicture.dotted(ground: [0xECECEC, 0xEBECEC], glyph: 0x262626)
 
         // Act
-        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutOnMaterial(
+        let isLeftOut = XCUIApplication.AuditFilter.isMisjudgedText(
             framed: onAWholePoint, in: footer)
 
         // Assert
@@ -67,7 +67,7 @@ final class ContrastInPictureUITests: UITestCase {
         let caption = try WindowPicture.dotted(ground: [0xECECEC, 0xEBECEC], glyph: 0x9A9A9A)
 
         // Act
-        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutOnMaterial(
+        let isLeftOut = XCUIApplication.AuditFilter.isMisjudgedText(
             framed: onAWholePoint, in: caption)
 
         // Assert
@@ -86,7 +86,7 @@ final class ContrastInPictureUITests: UITestCase {
 
         // Act
         let contrast = heading.contrast(of: onAWholePoint)
-        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutOnMaterial(
+        let isLeftOut = XCUIApplication.AuditFilter.isMisjudgedText(
             framed: onAWholePoint, in: heading)
 
         // Assert

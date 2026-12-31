@@ -47,7 +47,7 @@ extension XCUIApplication {
     ///   which passed over an opaque background tried for the check. A
     ///   text there the picture measures under 4.5:1, or can't tell from
     ///   what's beside it (an icon, a cover, a fainter run), stays a
-    ///   failure (`isLeftOutOnMaterial(framed:in:)`), so a faint caption
+    ///   failure (`isMisjudgedText(framed:in:)`), so a faint caption
     ///   added to the mixer fails (`UITestFaintText`). A sidebar row's
     ///   text holds its icon in its frame, and its cell gives no frame of
     ///   the icon's own, so the picture tells the icon by its mark, the
@@ -419,7 +419,7 @@ extension XCUIApplication {
             if element.identifier == Self.barDisplay { return true }
             switch element.elementType {
             case .staticText:
-                return Self.isLeftOutOnMaterial(framed: element.frame, in: picture)
+                return Self.isMisjudgedText(framed: element.frame, in: picture)
             case _ where !element.isEnabled:
                 return true
             case .image:
