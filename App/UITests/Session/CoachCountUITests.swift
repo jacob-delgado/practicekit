@@ -374,7 +374,7 @@ final class CoachCountUITests: UITestCase {
         XCTAssertTrue(loopAll.disappears(within: 5), "gone once the chorus loops")
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate.text(beginning: "Loop 0:00.0–0:04.0"))
-                .firstMatch.exists, "the chorus looped from the bar before it")
+                .firstMatch.appears(within: 5), "the chorus looped from the bar before it")
     }
 }
 
