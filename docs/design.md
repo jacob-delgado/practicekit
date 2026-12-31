@@ -3618,8 +3618,12 @@ suggestion the user takes is recorded.
   strings are off too.", in plain words, as "keys" reads as the Key
   control and "goes" as "plays", and short, as it sits beside Bring the
   Guitar Back.
-  Each strip shows its level beside its fader, "Off" at zero (a part at
-  3% still sounds), and places it Left, Center or Right. *Pick Out a
+  The four faders come first, together in the stems' order, each named
+  above it with its level beside it, "Off" at zero (a part at 3% still
+  sounds), so all four show at the window's least height, Guitar &
+  Other's among them; then each part's Mute, its Solo (whose help tag
+  and VoiceOver name the instrument, "Solo Drums", as Solo also names a
+  song's part) and its place, Left, Center or Right. *Pick Out a
   Range* (not "Hear Only", as Solo already means hearing only a part)
   filters the faders to Lows, Low Mids, High Mids or Highs, each saying
   what it holds and its frequencies in a help tag; while one is on, the
