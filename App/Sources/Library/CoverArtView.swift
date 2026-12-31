@@ -1,4 +1,3 @@
-import AppKit
 import Library
 import SwiftUI
 
@@ -80,27 +79,6 @@ struct CoverArtView: View {
     }
 }
 
-/// A made-up album cover, drawn and saved in the temporary folder for
-/// previews; nil when it can't be saved.
-@MainActor
-private func sampleArtwork() -> CoverArtFile? {
-    let cover = LinearGradient(
-        colors: [.orange, .purple], startPoint: .topLeading, endPoint: .bottomTrailing
-    )
-    .frame(width: 256, height: 256)
-    guard let tiff = ImageRenderer(content: cover).nsImage?.tiffRepresentation,
-        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
-    else { return nil }
-    let url = URL.temporaryDirectory.appending(path: "PreviewCoverArt.png")
-    do {
-        try png.write(to: url)
-    } catch {
-        // Without its file the preview shows the symbol, which says so.
-        return nil
-    }
-    return CoverArtFile(at: url)
-}
-
 #Preview("No artwork, at the player's size") {
     CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 56)
         .padding()
@@ -112,12 +90,12 @@ private func sampleArtwork() -> CoverArtFile? {
 }
 
 #Preview("With artwork, at the player's size") {
-    CoverArtView(cover: sampleArtwork(), fallbackSymbol: "music.note", size: 56)
+    CoverArtView(cover: previewCoverArt(), fallbackSymbol: "music.note", size: 56)
         .padding()
 }
 
 #Preview("With artwork, a sidebar row's size") {
-    CoverArtView(cover: sampleArtwork(), fallbackSymbol: "music.note", size: 18)
+    CoverArtView(cover: previewCoverArt(), fallbackSymbol: "music.note", size: 18)
         .padding()
 }
 
