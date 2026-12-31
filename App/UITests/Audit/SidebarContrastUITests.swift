@@ -182,6 +182,25 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertTrue(isLeftOut, "an icon at 3.5:1 before the whole label is left out")
     }
 
+    /// The same start, two points of blue at 3.5:1, drawn as a word is,
+    /// no taller than the words after it, its label those words alone, as
+    /// a label naming less than is drawn gives (a first word hidden from
+    /// VoiceOver): the rest holds the whole label, but an icon stands
+    /// taller than its row's words, so the start is a word, held to the
+    /// text's 4.5:1, and kept. It was taken for an icon and held to 3:1.
+    func testAStartNoTallerThanTheWordsIsHeldToTheText() throws {
+        // Arrange
+        let text = try sidebarRow(words: shortStart.merging(wordsPastTheStart) { $1 })
+        let label = LabelWidths(whole: 5.5, firstWord: 2.5)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: label, in: text)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a start no taller than the words is held to 4.5:1")
+    }
+
     /// A label's widths in the sidebar's font: its first word's, "A",
     /// about the width of an icon's column or less, and the whole's.
     func testALabelsWidthsAreMeasuredInTheSystemFont() {

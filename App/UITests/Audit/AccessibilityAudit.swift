@@ -57,12 +57,13 @@ extension XCUIApplication {
     ///   the icon's own, so the picture tells the icon by its mark, the
     ///   first, the others drawn two points or more past it but for what
     ///   is drawn on it, a cover's note, no wider than the row is tall and
-    ///   two points, and before marks that hold the text's whole label, so
-    ///   it is no short first word; holds it to a graphic's 3:1, and what
-    ///   is drawn on it to 3:1 against it; every other mark to the text's
-    ///   4.5:1; and keeps a frame that draws no words, or more than three
-    ///   marks, a cover's (`isLeftOutInSidebar(framed:labeled:in:)`): the
-    ///   audit failed the sidebar's own rows, white at 14.9:1 beside
+    ///   two points, taller than the words beside it, and before marks
+    ///   that hold the text's whole label, so it is no short first word;
+    ///   holds it to a graphic's 3:1, and what is drawn on it to 3:1
+    ///   against it; every other mark to the text's 4.5:1; and keeps a
+    ///   frame that draws no words, or more than three marks, a cover's
+    ///   (`isLeftOutInSidebar(framed:labeled:in:)`): the audit failed
+    ///   the sidebar's own rows, white at 14.9:1 beside
     ///   their icons at 4.6:1 (2026-12-30). So do its rows and cells,
     ///   which hold the same, their words their text's, and which AppKit
     ///   calls disabled. A control

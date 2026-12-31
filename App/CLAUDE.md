@@ -877,8 +877,13 @@ The root's binding references apply; these are the decisions already made:
   name's edges pass through every gray between it and the sidebar. The
   icon is the first mark, no wider than the row is tall, the others
   drawn two points or more past it but for what is drawn on it (a song's
-  cover and its note), and is held to a graphic's 3:1, and what is
-  drawn on it to 3:1 against it; every other mark to the text's 4.5:1.
+  cover and its note), and taller than they are beside it, above and
+  below, as the sidebar sets a symbol larger than its letters (icons 13
+  to 17.5 points tall, words 9.5 to 11.5), and is held to a graphic's
+  3:1, and what is drawn on it to 3:1 against it; every other mark to
+  the text's 4.5:1. A short first word stands within its words' height,
+  so it is never the icon, though a label naming less than is drawn (a
+  word hidden from VoiceOver) says nothing of it.
   The first mark is an icon only where the marks after it hold the whole
   label (`LabelWidths`, measured in the system font, the words its
   label's, or its value's where the label is empty, as the system's rows
