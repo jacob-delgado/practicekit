@@ -3,12 +3,13 @@ import Practice
 import PracticeVocabulary
 import Testing
 
-/// What we noticed and the week's best times over Progress's All, tens
-/// of thousands of reps: the same findings and slots as each rule says
-/// them rep by rep (`RepByRep`, each rule as it was first written),
-/// slow-downs and lessons close enough together to share reps, and a
-/// change of the clocks, included.
-struct NoticedAtLengthTests {
+/// What we noticed, the week's best times and the cards right the first
+/// time over Progress's All, tens of thousands of reps and answers: the
+/// same findings, slots and shares as each rule says them one by one
+/// (`RepByRep`, each rule as it was first written), slow-downs and
+/// lessons close enough together to share reps, and a change of the
+/// clocks, included.
+struct ProgressStatsAtLengthTests {
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .gmt
@@ -28,6 +29,7 @@ struct NoticedAtLengthTests {
         var itemReps: [BestTimes.Rep] = []
         var slowDowns: [Date] = []
         var lessonDays: [DayNumber] = []
+        var answers: [GettingBetter.Answer] = []
     }
 
     /// Sittings on most of 120 days at any hour, each a cold run and up
@@ -69,6 +71,13 @@ struct NoticedAtLengthTests {
                     history.itemReps.append(BestTimes.Rep(at: at, isClean: isClean, item: item))
                 }
                 at += Double.random(in: 5...60, using: &random)
+            }
+            for _ in 0..<Int.random(in: 0...30, using: &random) {
+                history.answers.append(
+                    GettingBetter.Answer(
+                        cardID: "card \(Int.random(in: 0..<12, using: &random))", at: at,
+                        wasRight: Bool.random(using: &random)))
+                at += Double.random(in: 1...90, using: &random)
             }
         }
         return history
@@ -128,9 +137,25 @@ struct NoticedAtLengthTests {
     }
 }
 
+extension ProgressStatsAtLengthTests {
+    @Test(arguments: 0..<UInt64(12))
+    func eachDaysShareRightTheFirstTimeIsWhatItSaysAnswerByAnswer(seed: UInt64) {
+        // Arrange
+        let history = Self.history(seed: seed)
+
+        // Act
+        let shares = GettingBetter.rightFirstTime(history.answers, calendar: Self.calendar)
+
+        // Assert
+        #expect(shares == RepByRep.rightFirstTime(history.answers, calendar: Self.calendar))
+        #expect(shares.count > 60)
+    }
+}
+
 /// Each rule as it was first written, rep by rep: every slow-down and
-/// lesson filtered every rep, and every rep read the calendar, which
-/// over a decade's All took the main actor three seconds.
+/// lesson filtered every rep, and every rep and answer read the
+/// calendar or hashed its item, which over a decade's All took the main
+/// actor three seconds.
 private enum RepByRep {
     static func lateNights(_ reps: [Noticed.Rep], calendar: Calendar) -> String? {
         let warm = reps.filter { !$0.isColdRun }
@@ -160,6 +185,18 @@ private enum RepByRep {
         else { return nil }
         return
             "After two or more days off, \(apartShare)% of your cold runs are clean, against \(closeShare)% after a day or less (from \(apart.count) and \(close.count) cold runs)."
+    }
+
+    static func rightFirstTime(_ answers: [GettingBetter.Answer], calendar: Calendar) -> [Double] {
+        let byDay = Dictionary(grouping: answers) { calendar.startOfDay(for: $0.at) }
+        return byDay.keys.sorted().compactMap { day in
+            var seen = Set<String>()
+            let firsts = (byDay[day] ?? []).sorted { $0.at < $1.at }.filter {
+                seen.insert($0.cardID).inserted
+            }
+            guard !firsts.isEmpty else { return nil }
+            return Double(firsts.filter(\.wasRight).count) / Double(firsts.count)
+        }
     }
 
     static func lessons(_ reps: [Noticed.Rep], lessonDays: [DayNumber]) -> String? {
