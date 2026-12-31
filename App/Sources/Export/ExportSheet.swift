@@ -190,9 +190,9 @@ struct ExportSheet: View {
     @ViewBuilder
     private var fileNamesKey: some View {
         if isRead, let fileNames = model.plan?.fileNames, !fileNames.isEmpty {
-            Button("What the file names mean") { showsFileNames.toggle() }
+            Button("What the File Names Mean") { showsFileNames.toggle() }
                 .popover(
-                    named: "What the file names mean", isPresented: $showsFileNames,
+                    named: "What the File Names Mean", isPresented: $showsFileNames,
                     arrowEdge: .bottom
                 ) {
                     VStack(alignment: .leading, spacing: 6) {
