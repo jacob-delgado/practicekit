@@ -350,6 +350,22 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isMisjudged, "a text with a faint dot of another hue is kept")
     }
 
+    /// A picture of part of the window, 40 pixels across for 25 points,
+    /// as a window partly off its display could be pictured: no whole
+    /// scale reads it, so none is read, and the audit stops, as every
+    /// frame would be measured in another's pixels.
+    func testAPictureOfPartOfTheWindowReadsNoScale() throws {
+        // Arrange
+        let window = CGRect(x: 100, y: 100, width: 25, height: 10)
+
+        // Act
+        let picture = try WindowPicture.drawn(
+            [UInt32](repeating: 0xFFFFFF, count: 800), width: 40, of: window)
+
+        // Assert
+        XCTAssertEqual(picture.scale, 0, "a picture of part of the window reads no scale")
+    }
+
     /// A frame of no place, as an element's can be, null or endless: no
     /// pixels hold it, so it isn't measured, and its issue is kept.
     func testAFrameOfNoPlaceIsntMeasured() throws {
