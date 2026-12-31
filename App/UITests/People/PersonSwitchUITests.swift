@@ -285,7 +285,7 @@ final class PersonSwitchUITests: UITestCase {
     /// chosen before the removal: the time of someone removed is dropped
     /// either way (`SongStatusModel.recordPlay`). Their sessions ending
     /// first is
-    /// `SettingsUITests.testRemovingThePersonPracticingEndsTheirSessionSafely`'s.
+    /// `PeopleUITests.testRemovingThePersonPracticingEndsTheirSessionSafely`'s.
     /// The order is in `PeopleModel`, in the app target, which has no unit
     /// tests; issue #327 moves it into the package to pin it there.
     @MainActor
