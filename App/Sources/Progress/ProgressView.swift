@@ -338,7 +338,7 @@ struct PracticeProgressView: View {
 #Preview("A week without practice, after practice before it") {
     let library = PreviewLibrary.empty()
     library.practice(.warmUp, minutes: 15, at: .now.addingTimeInterval(-20 * 86_400))
-    return ProgressPreview(library, over: .week) { model in
+    return ProgressPreview(library, over: .lastSevenDays) { model in
         PracticeProgressView(
             model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
             startSession: {})
@@ -369,7 +369,7 @@ struct ProgressPreview<Content: View>: View {
 
     init(
         _ library: PreviewLibrary, charting line: TempoLine? = nil,
-        over range: ProgressModel.Range = .month,
+        over range: ProgressModel.Range = .lastThirtyDays,
         @ViewBuilder content: @escaping (ProgressModel) -> Content
     ) {
         self.library = library

@@ -21,18 +21,18 @@ final class ProgressModel {
     /// which would start on the Mac's first day of the week, nor as the
     /// Journal's block of 12 weeks, which starts on the first session.
     enum Range: String, CaseIterable, Identifiable {
-        case week = "Last 7 Days"
-        case month = "Last 30 Days"
-        case block = "Last 12 Weeks"
+        case lastSevenDays = "Last 7 Days"
+        case lastThirtyDays = "Last 30 Days"
+        case lastTwelveWeeks = "Last 12 Weeks"
         case all = "All"
 
         var id: Self { self }
 
         var days: Int? {
             switch self {
-            case .week: 7
-            case .month: 30
-            case .block: 84
+            case .lastSevenDays: 7
+            case .lastThirtyDays: 30
+            case .lastTwelveWeeks: 84
             case .all: nil
             }
         }
@@ -41,9 +41,9 @@ final class ProgressModel {
         /// for All, which has none to name.
         var said: String? {
             switch self {
-            case .week: "the last 7 days"
-            case .month: "the last 30 days"
-            case .block: "the last 12 weeks"
+            case .lastSevenDays: "the last 7 days"
+            case .lastThirtyDays: "the last 30 days"
+            case .lastTwelveWeeks: "the last 12 weeks"
             case .all: nil
             }
         }
@@ -157,7 +157,7 @@ final class ProgressModel {
         self.person = person
         self.journal = journal
         self.problems = problems
-        unread = ProgressFigures(person: person?.id, range: .month, readAt: .now)
+        unread = ProgressFigures(person: person?.id, range: .lastThirtyDays, readAt: .now)
     }
 
     /// Nothing read, before a first read: a figure's default, which the
@@ -491,7 +491,7 @@ extension ProgressModel {
 extension ProgressModel {
     /// A model for `library`'s person, its figures read, for previews.
     static func preview(
-        _ library: PreviewLibrary, over range: Range = .month
+        _ library: PreviewLibrary, over range: Range = .lastThirtyDays
     ) async -> ProgressModel {
         let model = ProgressModel(
             for: library.person, journal: library.journal,
