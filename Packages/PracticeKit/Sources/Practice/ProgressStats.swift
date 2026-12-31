@@ -61,6 +61,35 @@ public enum GettingBetter {
         }
     }
 
+    /// Each day's tempos held in `recent` and `before`, each as a share
+    /// of its item's average before, averaged over the day's items: a
+    /// value a day, oldest day first, so the evidence floor counts days,
+    /// and a song, its verse and a scale held in one evening are one day
+    /// of practice, as design.md counts them. Only items held in both
+    /// spans count. Summed in a fixed order, so a figure at an exact half
+    /// rounds alike every launch.
+    public static func dailySharesOfOwnAverage<Item: Hashable>(
+        recent: [Item: [DayNumber: Int]], before: [Item: [DayNumber: Int]]
+    ) -> (recent: [Double], before: [Double]) {
+        var recentDays: [DayNumber: [Double]] = [:]
+        var beforeDays: [DayNumber: [Double]] = [:]
+        for (item, earlier) in before where !earlier.isEmpty {
+            guard let later = recent[item], !later.isEmpty else { continue }
+            let usual = Double(earlier.values.reduce(0, +)) / Double(earlier.count)
+            guard usual > 0 else { continue }
+            for (day, tempo) in earlier {
+                beforeDays[day, default: []].append(Double(tempo) / usual)
+            }
+            for (day, tempo) in later { recentDays[day, default: []].append(Double(tempo) / usual) }
+        }
+        let eachDay = { (days: [DayNumber: [Double]]) in
+            days.sorted { $0.key < $1.key }.map {
+                $0.value.sorted().reduce(0, +) / Double($0.value.count)
+            }
+        }
+        return (eachDay(recentDays), eachDay(beforeDays))
+    }
+
     /// Each item's numbers in `recent` and `before` as a share of that
     /// item's average before, so items of different sizes count alike: a
     /// scale's best clean tempo at 60 BPM and a song's at 120, or a hard

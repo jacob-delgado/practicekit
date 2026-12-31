@@ -16,7 +16,7 @@ extension ProgressModel {
         let recent = try await sessionFacts(of: person, in: spans.recent)
         let before = try await sessionFacts(of: person, in: spans.before)
         return [
-            Self.bestCleanTempo(recent: recent.heldTempos, before: before.heldTempos),
+            Self.bestCleanTempo(recent: recent.heldEachDay, before: before.heldEachDay),
             Self.cleanReps(recent: recent.cleanShares, before: before.cleanShares),
             Self.coldRunsClean(recent: recent.coldRuns, before: before.coldRuns),
             try chordChanges(of: person, in: spans),
@@ -40,9 +40,9 @@ extension ProgressModel {
     /// chart draws it: one lucky run, which the verdict once compared,
     /// overstated it.
     private static func bestCleanTempo(
-        recent: [PracticeItem: [Int]], before: [PracticeItem: [Int]]
+        recent: [PracticeItem: [DayNumber: Int]], before: [PracticeItem: [DayNumber: Int]]
     ) -> Measure {
-        let tempos = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
+        let tempos = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
         let inARow = PracticeRules().cleanToPass
         return Measure(

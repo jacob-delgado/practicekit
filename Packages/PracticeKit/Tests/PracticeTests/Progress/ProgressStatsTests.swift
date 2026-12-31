@@ -58,6 +58,53 @@ struct GettingBetterTests {
         #expect(shares.before == [1, 1, 1, 1])
     }
 
+    /// Held on `days` (raw values), at 100 BPM.
+    private static func held(on days: [Int]) -> [DayNumber: Int] {
+        Dictionary(
+            uniqueKeysWithValues: days.compactMap { DayNumber(rawValue: $0) }.map { ($0, 100) })
+    }
+
+    /// The floor is days: a song, its verse and a scale held on one evening
+    /// are one day, as design.md counts them, not three.
+    @Test(arguments: [
+        ([[10], [10], [10]], 1, Trend.notEnoughYet),
+        ([[10], [11], [12]], 3, Trend.aboutTheSame),
+        ([[10, 11, 12], [10, 11, 12], [12]], 3, Trend.aboutTheSame),
+    ])
+    func eachDayHeldGivesOneValue(recentDays: [[Int]], days: Int, trend: Trend) {
+        // Arrange: three items held on five earlier days each, and on
+        // `recentDays` each in the last 7 days, all at 100 BPM
+        let items = [Self.verse, Self.scale, .song(SongID())]
+        let before = Dictionary(
+            uniqueKeysWithValues: items.map { ($0, Self.held(on: [1, 2, 3, 4, 5])) })
+        let recent = Dictionary(
+            uniqueKeysWithValues: zip(items, recentDays).map { ($0, Self.held(on: $1)) })
+
+        // Act
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
+
+        // Assert
+        #expect(shares.recent.count == days)
+        #expect(shares.before.count == 5)
+        #expect(Trend.compare(recent: shares.recent, before: shares.before) == trend)
+    }
+
+    /// Each day's value is the shares of its items' own earlier average,
+    /// averaged: a day of the verse 10% up and the scale 30% up is 20% up.
+    @Test func eachDaysValueAveragesItsItemsShares() throws {
+        // Arrange
+        let day = try #require(DayNumber(rawValue: 10))
+        let before = [Self.verse: Self.held(on: [1, 2]), Self.scale: Self.held(on: [1, 2])]
+        let recent = [Self.verse: [day: 110], Self.scale: [day: 130]]
+
+        // Act
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
+
+        // Assert
+        #expect(shares.recent.map { ($0 * 100).rounded() } == [120])
+        #expect(shares.before == [1, 1])
+    }
+
     @Test func anItemPlayedInOnlyOneSpanDoesntCount() {
         // Arrange: the scale only recently, at a tempo the verse never reached
         let before = [Self.verse: [100, 100]]

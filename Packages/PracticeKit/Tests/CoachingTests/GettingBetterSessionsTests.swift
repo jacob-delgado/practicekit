@@ -68,6 +68,11 @@ struct GettingBetterSessionsTests {
         }
     }
 
+    /// Each item's tempos held, a day each, oldest first.
+    private static func tempos(_ facts: GettingBetterSessions) -> [PracticeItem: [Int]] {
+        facts.heldEachDay.mapValues { days in days.sorted { $0.key < $1.key }.map(\.value) }
+    }
+
     @Test func theSpansSessionsGiveTheMeasuresFacts() throws {
         // Arrange: Monday, a missed cold run, then five clean in a row at
         // 80 BPM; Tuesday, a clean cold run, then two of three clean; and
@@ -86,7 +91,7 @@ struct GettingBetterSessionsTests {
 
         // Assert: Monday's tempo held, each played session's share clean
         // and each cold run, the empty session in neither
-        #expect(facts.heldTempos == [.song(ana.song): [80]])
+        #expect(Self.tempos(facts) == [.song(ana.song): [80]])
         #expect(facts.cleanShares == [1, 2.0 / 3])
         #expect(facts.coldRuns == [0, 1])
     }
@@ -109,8 +114,8 @@ struct GettingBetterSessionsTests {
         for session in sessions { sliced.add([session], from: ana.journal) }
 
         // Assert
-        #expect(sliced.heldTempos == [.song(ana.song): [90, 80]])
-        #expect(sliced.heldTempos == atOnce.heldTempos)
+        #expect(Self.tempos(sliced) == [.song(ana.song): [90, 80]])
+        #expect(sliced.heldEachDay == atOnce.heldEachDay)
         #expect(sliced.cleanShares == atOnce.cleanShares)
         #expect(sliced.coldRuns == atOnce.coldRuns)
     }
