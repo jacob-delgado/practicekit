@@ -71,11 +71,12 @@ extension XCUIElement {
 }
 
 extension XCUIApplication {
-    /// The key under the neck: a container named Marks, with a text for
-    /// each mark the board shows.
+    /// The key under the neck: a container named for what it is a key
+    /// to, with a text for each mark the board shows.
     @MainActor var neckKey: XCUIElement {
-        descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ OR value == %@", "Marks", "Marks")
+        let name = "Key to the neck's marks"
+        return descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", name, name)
         ).element(boundBy: 0)
     }
 }

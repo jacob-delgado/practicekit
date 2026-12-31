@@ -81,7 +81,7 @@ struct FretboardKey: View {
         // holding the swatches too was read by Apple's audit as a text in
         // a swatch's color, and failed in Light Mode (2026-12-30).
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Marks")
+        .accessibilityLabel("Key to the neck's marks")
     }
 
     private var entries: some View {
