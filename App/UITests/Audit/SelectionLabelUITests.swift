@@ -24,15 +24,16 @@ final class SelectionLabelUITests: UITestCase {
     /// A selected row: `highlight` across `onAWholePoint`'s rows, 4 to
     /// 11, the Dark Mode selection's blue as the sidebar's glass tints it
     /// unless given, its label's strokes in `glyph` at columns 20, 23 and
-    /// 26, and the rest of the window the sidebar's material.
+    /// 26, and the rest of the window `ground`, the sidebar's material in
+    /// Dark Mode unless given.
     private func selectedRow(
-        _ glyph: UInt32, highlight: UInt32 = 0x5E8CD5
+        _ glyph: UInt32, highlight: UInt32 = 0x5E8CD5, ground: UInt32 = 0x24282A
     ) throws -> WindowPicture {
         let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
         return try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return sidebar[0] }
+                guard rows.contains(row) else { return ground }
                 return [20, 23, 26].contains(column) ? glyph : highlight
             },
             width: 40)
@@ -116,5 +117,36 @@ final class SelectionLabelUITests: UITestCase {
 
         // Assert
         XCTAssertFalse(isLabel, "white on the sidebar's ground isn't on a highlight")
+    }
+
+    /// The light sidebar, #ECEDEE.
+    private let lightSidebar: UInt32 = 0xECEDEE
+
+    /// The label AppKit draws white on the selection in the yellow accent,
+    /// #FFC600, 1.6:1: the system's drawing of the accent the person
+    /// chose, left out as any selected row's label is.
+    func testTheSystemsLabelOnAYellowSelectionIsLeftOut() throws {
+        // Arrange
+        let row = try selectedRow(0xFFFFFF, highlight: 0xFFC600, ground: lightSidebar)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+
+        // Assert
+        XCTAssertTrue(isLabel, "white on the yellow highlight is the system's label")
+    }
+
+    /// The same in the graphite accent, #989898, 2.9:1.
+    func testTheSystemsLabelOnAGraphiteSelectionIsLeftOut() throws {
+        // Arrange
+        let row = try selectedRow(0xFFFFFF, highlight: 0x989898, ground: lightSidebar)
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: onAWholePoint, in: row, sidebar: wholeWindow)
+
+        // Assert
+        XCTAssertTrue(isLabel, "white on the graphite highlight is the system's label")
     }
 }

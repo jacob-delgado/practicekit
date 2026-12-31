@@ -915,7 +915,11 @@ The root's binding references apply; these are the decisions already made:
   ground that isn't the sidebar's, and only in the row and its cell: a
   text the app colors there, darker or fainter, as forcing a name's
   color did (`SongRow`), or puts in a group of its own, is judged as
-  the rest of the sidebar is.
+  the rest of the sidebar is. It is left out whatever the highlight's
+  contrast, in every accent: the highlight is the person's accent, the
+  white on it the system's drawing of it, as for every app, white on
+  yellow at 1.6:1 and on graphite at 2.9:1 in Light Mode
+  (`SelectionLabelUITests`).
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
@@ -1094,10 +1098,11 @@ the flow, and its doc comment lists what else it checks along the way.
   - **Yellow, either appearance**: the sidebar's Journal and Theory and
     Cards rows, which read well (white at 14.9:1, the icon at 10.2:1 in
     Dark Mode) but which the picture can't measure, as each thin stroke
-    of a yellow icon draws a solid run of a mix, more than three marks;
-    and the selected Today, white on the yellow highlight at 1.6:1.
-    The audit raises nothing for the canary's faint text on the
-    selection there.
+    of a yellow icon draws a solid run of a mix, more than three marks.
+    The selected Today, white on the yellow highlight at 1.6:1, is left
+    out, as the system's drawing of the accent the person chose (the
+    selected row's label, above). The audit raises nothing for the
+    canary's faint text on the selection there.
 
 ### When a UI test fails
 
