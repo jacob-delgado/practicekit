@@ -55,13 +55,17 @@ extension XCUIApplication {
     ///   added to the mixer fails (`UITestFaintText`). A sidebar row's
     ///   text holds its icon in its frame, and its cell gives no frame of
     ///   the icon's own, so the picture tells the icon by its mark, the
-    ///   first, drawn wholly before the others and no wider than the row
-    ///   is tall, holds it to a graphic's 3:1 and every other mark to the
-    ///   text's 4.5:1, and keeps a frame of more than three marks, a
-    ///   cover's (`isLeftOutInSidebar(framed:in:)`): the audit failed the
-    ///   sidebar's own rows, white at 14.9:1 beside their icons at 4.6:1
-    ///   (2026-12-30). So do its rows and cells, which hold the same, and
-    ///   which AppKit calls disabled. A control
+    ///   first, the others drawn two points or more past it but for what
+    ///   is drawn on it, a cover's note, no wider than the row is tall and
+    ///   two points, and before marks that hold the text's whole label, so
+    ///   it is no short first word; holds it to a graphic's 3:1, and what
+    ///   is drawn on it to 3:1 against it; every other mark to the text's
+    ///   4.5:1; and keeps a frame that draws no words, or more than three
+    ///   marks, a cover's (`isLeftOutInSidebar(framed:labeled:in:)`): the
+    ///   audit failed the sidebar's own rows, white at 14.9:1 beside
+    ///   their icons at 4.6:1 (2026-12-30). So do its rows and cells,
+    ///   which hold the same, their words their text's, and which AppKit
+    ///   calls disabled. A control
     ///   there the picture measures under 4.5:1 stays one too, its label
     ///   being text; a
     ///   graphic, an image or a symbol, under 3:1, the contrast WCAG asks
@@ -459,8 +463,9 @@ extension XCUIApplication {
         /// Whether `element`, in the sidebar, is left out: a graphic as
         /// ``isGraphicLeftOutInSidebar(framed:in:)`` says; a control that
         /// is disabled, as on any material; anything else as a text, by
-        /// ``isLeftOutInSidebar(framed:in:)``: a row and its cell hold its
-        /// text and icon, and AppKit calls both disabled.
+        /// ``isLeftOutInSidebar(framed:labeled:in:)``: a row and its cell
+        /// hold its text and icon, their words their text's, and AppKit
+        /// calls both disabled.
         @MainActor
         private func isLeftOutInSidebar(_ element: any XCUIElementSnapshot) -> Bool {
             switch element.elementType {
