@@ -191,12 +191,12 @@ struct WindowPicture {
     /// in its frame, as a sidebar row's does, with no frame of the icon's
     /// own: the icon's, the first mark, if the others are drawn two
     /// points or more past it, but for what is drawn on it, as a song's
-    /// cover holds its note, and it is no wider than the frame is tall
-    /// and two points, as an icon stands in a square column, and isn't
-    /// the first word of `label`
-    /// (``LabelWidths/isFirstWord(leading:rest:)``); each mark's drawn on
-    /// the icon, against the icon; and every other mark's. Nil when the
-    /// frame isn't all in the picture, or the picture can't tell its marks
+    /// cover holds its note, it is no wider than the frame is tall and
+    /// two points, as an icon stands in a square column, and the rest
+    /// holds the whole of `label`, so the first mark is no word of it
+    /// (``LabelWidths/isAllDrawn(within:)``); each mark's drawn on the
+    /// icon, against the icon; and every other mark's. Nil when the frame
+    /// isn't all in the picture, or the picture can't tell its marks
     /// apart (``drawing(in:)``).
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
         guard let measured = measured(frame) else { return nil }
@@ -208,11 +208,10 @@ struct WindowPicture {
         let widest = Int(((frame.height + 2) * scale).rounded(.up))
         let icon = marks.leadingIcon(widest: widest, apart: Int(2 * scale))
             .flatMap { lead -> Int? in
-                guard let rest = marks.span(besides: lead) else { return lead }
-                let isWord = label.isFirstWord(
-                    leading: CGFloat(marks.spans[lead].count) / scale,
-                    rest: CGFloat(rest.count) / scale)
-                return isWord ? nil : lead
+                guard let rest = marks.span(besides: lead),
+                    label.isAllDrawn(within: CGFloat(rest.count) / scale)
+                else { return nil }
+                return lead
             }
         let contrasts = drawing.contrasts
         return IconAndWords(

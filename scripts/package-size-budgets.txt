@@ -16,6 +16,14 @@
 # so the folder grows with the app's screens and has no second reason to change.
 App/UITests 32 cohesive
 
+# Apple's accessibility audit, run by every screen's suite, and what its
+# filter leaves out: where an element is drawn (its window's display and
+# placement), the window's picture and how a frame reads as marks in it,
+# a label's widths, the contrast rules, and the suites that hold each
+# rule to pictures drawn pixel by pixel. Every file is the audit's or its
+# filter's, so it has no second reason to change.
+App/UITests/Audit 13
+
 # One file per UI-test hook the app reads at launch (PRACTICEKIT_UI_TEST_*):
 # each sets up the state a test starts from or stands in for what a test
 # can't reach (the library, the journal, the click's tempo, an export held

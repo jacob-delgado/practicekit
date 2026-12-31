@@ -197,16 +197,35 @@ final class SidebarContrastUITests: UITestCase {
     /// The words of a text whose label is empty are its value's, as
     /// macOS gives a text's words as either: Today's row in the sidebar
     /// gives "Today" as its value.
+    @MainActor
     func testATextsWordsAreItsValueWhereItsLabelIsEmpty() {
         // Arrange
-        let (label, value) = ("", "A short start")
+        let text = ElementSnapshotDouble(.staticText, value: "A short start")
 
         // Act
-        let widths = LabelWidths(label: label, value: value)
+        let widths = LabelWidths(ofTextIn: text)
 
         // Assert
         XCTAssertEqual(widths.firstWord, 8.7, accuracy: 1.5, "the width of A, from the value")
         XCTAssertGreaterThan(widths.whole, widths.firstWord * 5, "the whole value's")
+    }
+
+    /// The words of a row and of its cell, whose label and value are
+    /// empty, are their text's, which gives them as its value: the audit
+    /// fails a row and its cell as it fails their text, and the words
+    /// tell its first word from an icon.
+    @MainActor
+    func testARowsWordsAreItsTexts() {
+        // Arrange
+        let text = ElementSnapshotDouble(.staticText, value: "A short start")
+        let cell = ElementSnapshotDouble(.cell, children: [text])
+        let row = ElementSnapshotDouble(.outlineRow, children: [cell])
+
+        // Act
+        let widths = LabelWidths(ofTextIn: row)
+
+        // Assert
+        XCTAssertEqual(widths, LabelWidths(of: "A short start"), "the row's words, its text's")
     }
 
     /// Two points of blue, 3.5:1 on the sidebar, at columns 10 to 13,
@@ -432,5 +451,40 @@ final class SidebarContrastUITests: UITestCase {
 
         // Assert
         XCTAssertFalse(isLeftOut, "a note at 2.5:1 on its cover is kept")
+    }
+
+    /// The same short blue start before white words, the text's words not
+    /// known, its label and value empty: nothing shows the start is an
+    /// icon, not a short first word, so it is held to the text's 4.5:1,
+    /// and kept.
+    func testAStartBeforeWordsNotKnownIsHeldToTheText() throws {
+        // Arrange
+        let text = try sidebarRow(shortStartThenWords)
+        let unknown = LabelWidths(whole: 0, firstWord: 0)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: unknown, in: text)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a start before words not known is held to 4.5:1")
+    }
+
+    /// The same picture, its label wider than the rest drawn, as a sidebar
+    /// set to a smaller size draws it, or a label that says more than is
+    /// drawn: the rest doesn't hold the whole label, so the start may be
+    /// a word, though no wider than the label's first, held to 4.5:1, and
+    /// kept.
+    func testAStartBeforeLessThanTheWholeLabelIsHeldToTheText() throws {
+        // Arrange
+        let text = try sidebarRow(shortStartThenWords)
+        let label = LabelWidths(whole: 8.5, firstWord: 5)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: label, in: text)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a start before less than the whole label is held to 4.5:1")
     }
 }
