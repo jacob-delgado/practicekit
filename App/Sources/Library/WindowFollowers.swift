@@ -119,8 +119,9 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
 
-    /// The steps' panel (300, `SessionView`) and its divider, the player
-    /// at its floor and the mixer as it opens.
+    /// The steps' panel and its divider, the player at its floor and the
+    /// mixer as it opens. The panel's 300 is `StepsPanel`'s frame in
+    /// SessionView.swift: the two change together.
     static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.idealWidth
 
     func body(content: Content) -> some View {
