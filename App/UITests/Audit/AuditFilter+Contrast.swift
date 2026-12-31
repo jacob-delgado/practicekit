@@ -4,8 +4,8 @@ import XCTest
 /// picture (``WindowPicture``): a text the audit misjudges; what the
 /// app draws on a material of the system's, in the sidebar among them;
 /// and the label the system draws on the sidebar's selection.
-/// `ContrastInPictureUITests` and `SidebarContrastUITests` hold them to
-/// pictures drawn pixel by pixel.
+/// `ContrastInPictureUITests`, `SidebarContrastUITests` and
+/// `SelectionLabelUITests` hold them to pictures drawn pixel by pixel.
 extension XCUIApplication.AuditFilter {
     /// The contrast WCAG asks of body text, asked of every text the
     /// audit misjudges, and of the app's own on a material.
