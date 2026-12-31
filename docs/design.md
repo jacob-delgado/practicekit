@@ -1541,7 +1541,8 @@ shift every later layer; tempo and length lock once a loop exists.
   screen: the song's page or Import mid-session keeps its sidebar. The
   mixer kept open puts it away whatever the step shows, so nothing
   slides from a step with a song to one without; the mixer itself shows
-  only while a step plays a song. No width decides it: the layout
+  only while a step plays a song, and a session's mixer kept open shows
+  again on the next step whose song plays. No width decides it: the layout
   follows the person's choices, not the window's width. Beside the steps
   the player never goes narrower than 240 points (the session sets it;
   the library's player has no minimum of its own), and has about 320 at
@@ -3259,7 +3260,8 @@ suggestion the user takes is recorded.
   Escape closes it, as Done does. Export shifts by the tuning.
 - **A song that can't play** ("Can't Play “Harbor Road”", named for the
   song) has no mixer: its button leaves the toolbar, and an open mixer
-  closes, with nothing to mix. The player's own can't-play pages (tracks
+  closes, with nothing to mix; a session's mixer kept open shows again
+  on the next step whose song plays. The player's own can't-play pages (tracks
   unreadable, speakers unreachable) name the song the same way.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
