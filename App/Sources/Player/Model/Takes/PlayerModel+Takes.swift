@@ -326,7 +326,7 @@ extension PlayerModel {
     }
 
     /// Saves `recording`, the person `person`'s, stopped now, as a take of
-    /// the song: its sound off the main actor (``TakeSaves``), then its
+    /// the song: its sound off the main actor (``TakeSave``), then its
     /// row (``TakeRows``). A sound that can't be saved is said in the
     /// window's notice, Try Again saving the same take, then running
     /// `retried`; its save's ID is the take's, as leaving knew it while
@@ -347,20 +347,16 @@ extension PlayerModel {
         let notSaved = LibraryProblems.Problem.notSaved(
             "your take recorded along with \(song.name)",
             several: "of your takes recorded along with \(song.name)", naming: song.name)
-        let take = UUID()
-        let saving = TakeSaves.save(
-            recording, as: take, recordedBy: person, at: stopped, in: song.folder,
-            sampleRate: sampleRate)
+        let take = TakeSave(
+            recording, recordedBy: person, at: stopped, in: song.folder, sampleRate: sampleRate)
+        let saving = take.start()
         return Task {
             do {
                 let row = try await saving.value
                 Self.keepRow(row, recordedBy: person, of: song, in: rows)
             } catch {
-                theirs.say(notSaved, as: take, failedWith: error) {
-                    let row = try TakeFiles.save(
-                        recording.take(id: take), recordedBy: person, at: stopped,
-                        in: song.folder, sampleRate: sampleRate)
-                    Self.keepRow(row, recordedBy: person, of: song, in: rows)
+                theirs.say(notSaved, as: take.id, failedWith: error) {
+                    Self.keepRow(try take.again(), recordedBy: person, of: song, in: rows)
                     retried()
                 }
             }
