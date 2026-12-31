@@ -147,21 +147,17 @@ public enum BestTimes {
         }
     }
 
-    /// One rep: when it was played, whether it was clean, and what of.
+    /// One rep: when it was played, and whether it was clean.
     public struct Rep: Sendable {
         /// When it was played.
         public let at: Date
         /// Whether it was clean.
         public let isClean: Bool
-        /// What it was of; nil for none of the items (a plain loop), all
-        /// of which count as one.
-        public let item: PracticeItem?
 
-        /// A rep of `item` at `at`, clean or not.
-        public init(at: Date, isClean: Bool, item: PracticeItem? = nil) {
+        /// A rep at `at`, clean or not.
+        public init(at: Date, isClean: Bool) {
             self.at = at
             self.isClean = isClean
-            self.item = item
         }
     }
 
@@ -188,13 +184,20 @@ public enum BestTimes {
     /// it went, 0 to 1, the share of all reps clean moved by how much
     /// cleaner or less clean each rep there was than its item usually is,
     /// and how many reps. A slot of hard items alone isn't read as a bad
-    /// time to practice. Slots with no reps are absent.
+    /// time to practice. Slots with no reps are absent. `reps` are each
+    /// item's, nil's those of none of the items (a plain loop), all of
+    /// which count as one: gathered by item as they are read, a stretch
+    /// at a time, as an item compared or hashed for each of a decade's
+    /// reps took the main actor a twentieth of a second.
     public static func grid(
-        _ reps: [Rep], calendar: Calendar = .current
+        _ reps: [PracticeItem?: [Rep]], calendar: Calendar = .current
     ) -> [Int: [PartOfDay: Slot]] {
-        guard !reps.isEmpty else { return [:] }
-        let items = RepItems(reps)
-        let overall = cleanShare(reps)
+        let all = reps.values.reduce(into: (reps: 0, clean: 0)) { all, itemsReps in
+            all.reps += itemsReps.count
+            all.clean += itemsReps.count { $0.isClean }
+        }
+        guard all.reps > 0 else { return [:] }
+        let overall = Double(all.clean) / Double(all.reps)
         var slots: [Int: [PartOfDay: [Double]]] = [:]
         var slotOf = OncePer(.hour, in: calendar) { date in
             (
@@ -202,10 +205,13 @@ public enum BestTimes {
                 PartOfDay.of(hour: calendar.component(.hour, from: date))
             )
         }
-        for (rep, item) in zip(reps, items.ofEachRep) {
-            let (weekday, part) = slotOf.value(at: rep.at)
-            let difference = (rep.isClean ? 1 : 0) - items.cleanShares[item]
-            slots[weekday, default: [:]][part, default: []].append(difference)
+        for itemsReps in reps.values where !itemsReps.isEmpty {
+            let usual = cleanShare(itemsReps)
+            for rep in itemsReps {
+                let (weekday, part) = slotOf.value(at: rep.at)
+                slots[weekday, default: [:]][part, default: []].append(
+                    (rep.isClean ? 1 : 0) - usual)
+            }
         }
         return slots.mapValues { parts in
             parts.mapValues { differences in
@@ -224,43 +230,6 @@ public enum BestTimes {
 
     private static func cleanShare(_ reps: [Rep]) -> Double {
         Double(reps.filter(\.isClean).count) / Double(reps.count)
-    }
-
-    /// Each rep's item as a number, and each item's share of its reps
-    /// clean. An item is hashed once a run of reps of it in a row:
-    /// hashed for each of a decade's reps, twice, they took the main
-    /// actor most of a tenth of a second.
-    private struct RepItems {
-        /// Each rep's item, an index into ``cleanShares``.
-        let ofEachRep: [Int]
-        /// Each item's share of its reps clean, 0 to 1.
-        let cleanShares: [Double]
-
-        init(_ reps: [Rep]) {
-            var numbers: [PracticeItem?: Int] = [:]
-            var tallies: [(reps: Int, clean: Int)] = []
-            var last: (item: PracticeItem?, number: Int)?
-            var ofEachRep: [Int] = []
-            ofEachRep.reserveCapacity(reps.count)
-            for rep in reps {
-                let number: Int
-                if let last, last.item == rep.item {
-                    number = last.number
-                } else if let known = numbers[rep.item] {
-                    number = known
-                } else {
-                    number = tallies.count
-                    numbers[rep.item] = number
-                    tallies.append((0, 0))
-                }
-                last = (rep.item, number)
-                tallies[number].reps += 1
-                if rep.isClean { tallies[number].clean += 1 }
-                ofEachRep.append(number)
-            }
-            self.ofEachRep = ofEachRep
-            cleanShares = tallies.map { Double($0.clean) / Double($0.reps) }
-        }
     }
 }
 

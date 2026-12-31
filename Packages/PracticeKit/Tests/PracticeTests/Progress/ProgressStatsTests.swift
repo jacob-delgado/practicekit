@@ -203,9 +203,12 @@ struct BestTimesTests {
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
         let morning = Date(timeIntervalSince1970: 9 * 3_600)
         let evening = Date(timeIntervalSince1970: 20 * 3_600)
-        let reps = [
-            BestTimes.Rep(at: morning, isClean: true), BestTimes.Rep(at: morning, isClean: false),
-            BestTimes.Rep(at: evening, isClean: true),
+        let reps: [PracticeItem?: [BestTimes.Rep]] = [
+            nil: [
+                BestTimes.Rep(at: morning, isClean: true),
+                BestTimes.Rep(at: morning, isClean: false),
+                BestTimes.Rep(at: evening, isClean: true),
+            ]
         ]
 
         // Act
@@ -226,9 +229,10 @@ struct BestTimesTests {
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
         let morning = Date(timeIntervalSince1970: 9 * 3_600)
         let evening = Date(timeIntervalSince1970: 20 * 3_600)
-        let reps =
-            [true, true, false].map { BestTimes.Rep(at: morning, isClean: $0) }
-            + [BestTimes.Rep(at: evening, isClean: true)]
+        let reps: [PracticeItem?: [BestTimes.Rep]] = [
+            nil: [true, true, false].map { BestTimes.Rep(at: morning, isClean: $0) }
+                + [BestTimes.Rep(at: evening, isClean: true)]
+        ]
 
         // Act
         let grid = BestTimes.grid(reps, calendar: calendar)
@@ -268,11 +272,15 @@ extension BestTimesTests {
         let evening = Date(timeIntervalSince1970: 20 * 3_600)
         let easy = PracticeItem.section(id: .verse)
         let hard = PracticeItem.scale(id: "A-minorPentatonic-1")
-        let reps = [
-            BestTimes.Rep(at: morning, isClean: true, item: easy),
-            BestTimes.Rep(at: morning, isClean: true, item: easy),
-            BestTimes.Rep(at: evening, isClean: false, item: hard),
-            BestTimes.Rep(at: evening, isClean: false, item: hard),
+        let reps: [PracticeItem?: [BestTimes.Rep]] = [
+            easy: [
+                BestTimes.Rep(at: morning, isClean: true),
+                BestTimes.Rep(at: morning, isClean: true),
+            ],
+            hard: [
+                BestTimes.Rep(at: evening, isClean: false),
+                BestTimes.Rep(at: evening, isClean: false),
+            ],
         ]
 
         // Act

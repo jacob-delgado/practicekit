@@ -340,9 +340,9 @@ final class ProgressModel {
         await Task.yield()
     }
 
-    /// Each slot of the week's grid with `reps`, each read against its
-    /// item.
-    private func bestTimes(of reps: [BestTimes.Rep]) -> [BestSlot] {
+    /// Each slot of the week's grid with `reps`, each item's read against
+    /// it.
+    private func bestTimes(of reps: [PracticeItem?: [BestTimes.Rep]]) -> [BestSlot] {
         BestTimes.grid(reps, calendar: calendar).flatMap { weekday, slots in
             slots.map {
                 BestSlot(weekday: weekday, part: $0.key, share: $0.value.clean, reps: $0.value.reps)

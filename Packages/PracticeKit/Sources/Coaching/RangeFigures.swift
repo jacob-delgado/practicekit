@@ -25,8 +25,9 @@ public struct RangeFigures {
     public private(set) var clean: [SessionClean] = []
     /// Each day's seconds practiced and minutes planned in sessions.
     public private(set) var days: [DayNumber: (seconds: Double, plannedMinutes: Int)] = [:]
-    /// The reps read against their items, cold runs aside.
-    public private(set) var itemReps: [BestTimes.Rep] = []
+    /// The reps read against their items, cold runs aside, by item:
+    /// nil's those of none (a plain loop).
+    public private(set) var itemReps: [PracticeItem?: [BestTimes.Rep]] = [:]
     /// Every rep, for what we noticed.
     public private(set) var reps: [Noticed.Rep] = []
     /// Each step paced as its session ended.
@@ -67,7 +68,7 @@ public struct RangeFigures {
         var warmClean = 0
         for stretch in journal.stretches(in: [session]) {
             let counts = stretch.countTowardAnItem
-            let item = counts ? stretch.item : nil
+            var stretchesReps: [BestTimes.Rep] = []
             for rep in stretch.reps {
                 let at = rep.playedAt
                 let isClean = rep.isClean
@@ -77,7 +78,11 @@ public struct RangeFigures {
                 guard !isColdRun else { continue }
                 warm += 1
                 if isClean { warmClean += 1 }
-                if counts { itemReps.append(BestTimes.Rep(at: at, isClean: isClean, item: item)) }
+                if counts { stretchesReps.append(BestTimes.Rep(at: at, isClean: isClean)) }
+            }
+            // By item once a stretch, never a rep.
+            if !stretchesReps.isEmpty {
+                itemReps[stretch.item, default: []].append(contentsOf: stretchesReps)
             }
         }
         guard warm > 0 else { return }
