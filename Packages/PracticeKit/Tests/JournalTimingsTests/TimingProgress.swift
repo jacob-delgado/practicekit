@@ -67,6 +67,7 @@ extension TimingScreens {
         _ = try journal.cardAnswerCount(for: person, ofCards: Set(boxes.keys))
         await between()
         _ = try await rightFirstTime(in: span, between: between)
+        await between()
         _ = try await journal.quizRatings(
             of: person, from: DayNumber(span.start, in: calendar), between: between)
         await between()

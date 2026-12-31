@@ -332,6 +332,9 @@ final class ProgressModel {
         let firstTimes = try await rightFirstTime(of: person, in: span)
         figures.cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
+        // The cards' sums and the quiz's first slice, a turn each: in one,
+        // over a decade's All, they held the main actor past the bar.
+        await Task.yield()
         let quiz = try await journal.quizRatings(
             of: person, from: DayNumber(span.start, in: calendar))
         figures.quizRatings = QuizRecords.ratingPoints(quiz.standings, calendar: calendar)
