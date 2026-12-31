@@ -25,7 +25,10 @@ final class ProgressUITests: UITestCase {
             app.staticTexts["How long do you plan to practice?"].appears(within: 5))
     }
 
-    /// Along the way, the time practiced, a summary, is spelled out.
+    /// Along the way, the time practiced, a summary, is spelled out, and
+    /// a measure with nothing in either span says what starts it in the
+    /// spans it compares, never "this week", which on the week's first
+    /// day is one day.
     @MainActor
     func testBestCleanTempoAnswersFirst() throws {
         // Arrange: days enough to compare
@@ -50,6 +53,17 @@ final class ProgressUITests: UITestCase {
             return measure.frame.minY
         }
         XCTAssertEqual(tops, tops.sorted())
+
+        // Assert: no pair timed in either span, so what starts it, in
+        // its spans' words
+        let toStart =
+            "Time a minute of a pair in the last 7 days that you timed in the 30 days before, to "
+            + "start it."
+        let changes = NSPredicate(
+            format: "value BEGINSWITH %@ AND value CONTAINS %@", "Chord changes", toStart)
+        XCTAssertTrue(
+            app.staticTexts.matching(changes).firstMatch.exists,
+            "what starts the chord changes' measure")
 
         // Assert: seven sessions of 15 minutes, in hours and minutes
         let practiced = app.staticTexts.matching(
