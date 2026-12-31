@@ -140,7 +140,8 @@ struct ProgressStatsAtLengthTests {
             grid.mapValues { $0.mapValues(\.reps) } == expected.mapValues { $0.mapValues(\.reps) })
         for (weekday, parts) in expected {
             for (part, slot) in parts {
-                #expect(abs((grid[weekday]?[part]?.clean ?? -1) - slot.clean) < 1e-9)
+                #expect(grid[weekday]?[part]?.cleanReps == slot.cleanReps)
+                #expect(abs((grid[weekday]?[part]?.difference ?? -2) - slot.difference) < 1e-9)
             }
         }
     }
@@ -303,18 +304,18 @@ private enum RepByRep {
             Double(reps.filter(\.isClean).count) / Double(reps.count)
         }
         let usual = Dictionary(grouping: itemReps, by: \.item).mapValues { share($0.map(\.rep)) }
-        let overall = share(itemReps.map(\.rep))
-        var slots: [Int: [BestTimes.PartOfDay: [Double]]] = [:]
+        var slots: [Int: [BestTimes.PartOfDay: [(isClean: Bool, difference: Double)]]] = [:]
         for (item, rep) in itemReps {
             let weekday = calendar.component(.weekday, from: rep.at)
             let part = BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
             slots[weekday, default: [:]][part, default: []].append(
-                (rep.isClean ? 1 : 0) - (usual[item] ?? overall))
+                (rep.isClean, (rep.isClean ? 1 : 0) - (usual[item] ?? 0)))
         }
         return slots.mapValues { parts in
-            parts.mapValues { differences in
-                let moved = overall + differences.reduce(0, +) / Double(differences.count)
-                return BestTimes.Slot(clean: min(max(moved, 0), 1), reps: differences.count)
+            parts.mapValues { reps in
+                BestTimes.Slot(
+                    reps: reps.count, cleanReps: reps.count(where: \.isClean),
+                    difference: reps.map(\.difference).reduce(0, +) / Double(reps.count))
             }
         }
     }

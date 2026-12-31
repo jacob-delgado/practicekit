@@ -244,12 +244,20 @@ struct StreakTests {
 }
 
 struct BestTimesTests {
-    @Test func eachSlotIsTheShareOfCleanRepsAndEmptySlotsAreBlank() throws {
-        // Arrange: Thursday 1 January 1970, 09:00 and 20:00 UTC
+    /// Thursday, January 1, 1970, at 9 AM and 8 PM in UTC.
+    private static let (morning, evening) = (
+        Date(timeIntervalSince1970: 9 * 3_600), Date(timeIntervalSince1970: 20 * 3_600)
+    )
+    private static var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let morning = Date(timeIntervalSince1970: 9 * 3_600)
-        let evening = Date(timeIntervalSince1970: 20 * 3_600)
+        return calendar
+    }
+
+    @Test func eachSlotSaysItsRepsAndHowMuchCleanerThanUsualTheyWent() throws {
+        // Arrange
+        let calendar = Self.utc
+        let (morning, evening) = (Self.morning, Self.evening)
         let reps: [PracticeItem?: [BestTimes.Rep]] = [
             nil: [
                 BestTimes.Rep(at: morning, isClean: true),
@@ -261,21 +269,85 @@ struct BestTimesTests {
         // Act
         let grid = BestTimes.grid(reps, calendar: calendar)
 
-        // Assert
+        // Assert: usually 2 of 3 clean; the morning 1 of 2, a sixth
+        // less clean than usual, and the evening 1 of 1, a third cleaner
         let thursday = try #require(grid[5])
-        #expect(thursday[.morning]?.clean == 0.5)
-        #expect(thursday[.evening]?.clean == 1)
+        #expect(thursday[.morning]?.cleanReps == 1)
+        #expect(thursday[.morning]?.reps == 2)
+        #expect(abs((thursday[.morning]?.difference ?? 0) + 1.0 / 6) < 1e-12)
+        #expect(thursday[.evening]?.cleanReps == 1)
+        #expect(abs((thursday[.evening]?.difference ?? 0) - 1.0 / 3) < 1e-12)
         #expect(thursday[.afternoon] == nil)
         #expect(grid[1] == nil)
     }
 
+    /// Four reps of a hard song, usually clean 1 time in 10, one of them
+    /// clean: 1 of 4 clean, which is 15 points cleaner than usual for it,
+    /// never "85% clean".
+    @Test func aSlotOfAHardPieceSaysWhatWasPlayedAndHowThatCompares() throws {
+        // Arrange: the song's other six reps missed, in the evening
+        let song = PracticeItem.song(SongID())
+        let reps =
+            [true, false, false, false].map { BestTimes.Rep(at: Self.morning, isClean: $0) }
+            + Array(repeating: BestTimes.Rep(at: Self.evening, isClean: false), count: 6)
+
+        // Act
+        let grid = BestTimes.grid([song: reps], calendar: Self.utc)
+
+        // Assert
+        let morning = try #require(grid[5]?[.morning])
+        #expect(morning.cleanReps == 1)
+        #expect(morning.reps == 4)
+        #expect((morning.difference * 100).rounded() == 15)
+    }
+
+    /// The sums go item by item in one order, so a figure at an exact
+    /// half rounds alike every launch: a dictionary's order changes from
+    /// one to the next, and the last bits of a sum with it.
+    @Test func aSlotsFiguresComeOutAlikeWhateverTheItemsOrder() throws {
+        // Arrange: a scale 1 of 3 clean, its two misses in the morning;
+        // a change 1 of 9 clean, 1 of 6 in the morning
+        let scale = PracticeItem.scale(id: "A-minorPentatonic-1")
+        let change = PracticeItem.change(id: "G-C")
+        let scaleReps =
+            Array(repeating: BestTimes.Rep(at: Self.morning, isClean: false), count: 2)
+            + [BestTimes.Rep(at: Self.evening, isClean: true)]
+        let changeReps =
+            [true, false, false, false, false, false].map {
+                BestTimes.Rep(at: Self.morning, isClean: $0)
+            }
+            + Array(repeating: BestTimes.Rep(at: Self.evening, isClean: false), count: 3)
+
+        // Act: the same reps, a new dictionary each time
+        let differences = (0..<24).map { _ in
+            BestTimes.grid([scale: scaleReps, change: changeReps], calendar: Self.utc)[5]?[
+                .morning]?
+                .difference
+        }
+
+        // Assert
+        #expect(Set(differences).count == 1)
+    }
+
+    /// One rep says little: a slot leans its color toward usual by how
+    /// few reps it has, all the way from 10.
+    @Test(arguments: [(1, 0.1), (5, 0.5), (10, 1.0), (40, 1.0)])
+    func aSlotLeansByHowManyRepsItHas(reps: Int, share: Double) {
+        // Arrange
+        let slot = BestTimes.Slot(reps: reps, cleanReps: reps, difference: 0.2)
+
+        // Act
+        let leaning = slot.leaning
+
+        // Assert
+        #expect(abs(leaning - 0.2 * share) < 1e-12)
+    }
+
     /// One rep and forty at 100% clean say very different things.
     @Test func eachSlotCountsItsReps() throws {
-        // Arrange: Thursday 1 January 1970, three reps at 09:00 UTC, one at 20:00
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let morning = Date(timeIntervalSince1970: 9 * 3_600)
-        let evening = Date(timeIntervalSince1970: 20 * 3_600)
+        // Arrange: three reps in the morning, one in the evening
+        let calendar = Self.utc
+        let (morning, evening) = (Self.morning, Self.evening)
         let reps: [PracticeItem?: [BestTimes.Rep]] = [
             nil: [true, true, false].map { BestTimes.Rep(at: morning, isClean: $0) }
                 + [BestTimes.Rep(at: evening, isClean: true)]
@@ -312,11 +384,9 @@ extension BestTimesTests {
     /// A hard scale only ever played at night and an easy song only in
     /// the morning say what was played, not when practice goes better.
     @Test func eachRepIsReadAgainstItsOwnItemsUsualShare() throws {
-        // Arrange: Thursday 1 January 1970, 09:00 and 20:00 UTC
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let morning = Date(timeIntervalSince1970: 9 * 3_600)
-        let evening = Date(timeIntervalSince1970: 20 * 3_600)
+        // Arrange
+        let calendar = Self.utc
+        let (morning, evening) = (Self.morning, Self.evening)
         let easy = PracticeItem.section(id: .verse)
         let hard = PracticeItem.scale(id: "A-minorPentatonic-1")
         let reps: [PracticeItem?: [BestTimes.Rep]] = [
@@ -335,7 +405,42 @@ extension BestTimesTests {
 
         // Assert: both as clean as their items usually are, so alike
         let thursday = try #require(grid[5])
-        #expect(thursday[.morning]?.clean == thursday[.evening]?.clean)
+        #expect(thursday[.morning]?.difference == 0)
+        #expect(thursday[.evening]?.difference == 0)
+    }
+
+    /// The time named cleanest has reps enough to say so, and went clean
+    /// enough past usual to be worth saying.
+    @Test func theCleanestSlotHasRepsEnoughAndStandsOut() {
+        // Arrange: Monday evening 30 points up on 4 reps, Tuesday morning
+        // 12 up on 12, Friday 20 up on 20, Saturday 8 up on 40
+        let grid: [Int: [BestTimes.PartOfDay: BestTimes.Slot]] = [
+            2: [.evening: BestTimes.Slot(reps: 4, cleanReps: 4, difference: 0.3)],
+            3: [.morning: BestTimes.Slot(reps: 12, cleanReps: 11, difference: 0.12)],
+            6: [.lateNight: BestTimes.Slot(reps: 20, cleanReps: 19, difference: 0.2)],
+            7: [.afternoon: BestTimes.Slot(reps: 40, cleanReps: 36, difference: 0.08)],
+        ]
+
+        // Act
+        let cleanest = BestTimes.cleanest(in: grid)
+
+        // Assert
+        #expect(cleanest?.weekday == 6)
+        #expect(cleanest?.part == .lateNight)
+    }
+
+    @Test func noSlotIsCleanestWhenNoneStandsOut() {
+        // Arrange: 30 points up on 4 reps, and 8 up on 40
+        let grid: [Int: [BestTimes.PartOfDay: BestTimes.Slot]] = [
+            2: [.evening: BestTimes.Slot(reps: 4, cleanReps: 4, difference: 0.3)],
+            7: [.afternoon: BestTimes.Slot(reps: 40, cleanReps: 36, difference: 0.08)],
+        ]
+
+        // Act
+        let cleanest = BestTimes.cleanest(in: grid)
+
+        // Assert
+        #expect(cleanest == nil)
     }
 }
 

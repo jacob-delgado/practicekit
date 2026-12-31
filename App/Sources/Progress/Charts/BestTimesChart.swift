@@ -2,15 +2,22 @@ import Charts
 import Practice
 import SwiftUI
 
-/// When the person plays cleanest: each weekday and part of the day, darker
-/// the cleaner its reps went for what was played (`BestTimes.grid`; one
-/// hue, light to dark), with how many reps, and gray where there was no
-/// practice, with the values listed for anyone who would rather read
-/// them. Shown once there are `BestTimes.slotsToChart` slots with reps,
-/// as "What we noticed" waits for: one rep and forty at 100% say very
-/// different things, and three slots were a thin floor.
+/// When the person plays cleanest: each weekday and part of the day,
+/// colored by how much cleaner or less clean than usual its reps went for
+/// what was played (`BestTimes.grid`), blue above usual and red below,
+/// pale at usual, a time with few reps drawn paler, with how many reps,
+/// and the time that stands out named above with a star on its cell.
+/// Usual sits at the scale's middle, never at the person's overall share
+/// on a 0–100 ramp, where a player clean 85% of the time saw every cell
+/// at the "Cleaner than usual" end. The values list says what was
+/// counted ("18 of 20 clean, 12 points cleaner than usual for those
+/// pieces") for anyone who would rather read them. Shown once there are
+/// `BestTimes.slotsToChart` slots with reps, as "What we noticed" waits
+/// for.
 struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
+    /// The range's days in words ("the last 30 days"); nil over All.
+    var range: String?
 
     /// The weekdays by number (1 is Sunday), from the Mac's first day of
     /// the week, a column each: read each time, as every week is, so a
@@ -20,19 +27,19 @@ struct BestTimesChart: View {
         weekdays.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
     }
     private static let parts = BestTimes.PartOfDay.allCases.map { name($0) }
-    /// The app's chart series, light to full, never the accent, which the
-    /// person picks: a graphite one ran gray to gray, the no-practice gray
-    /// among them, and a yellow one's lightest step all but vanished on
-    /// white. Full, it holds 3.5:1 on the page light (#0088FF on #FFFFFF)
-    /// and 5.2:1 dark (#0091FF on #1E1E1E); the lightest step, #A6D6FF
-    /// and #14476D, only 1.25:1 against the no-practice gray (#E8E8E9,
-    /// #363637), as a scale's light end does, so it is told apart by its
-    /// hue and by the count of reps on it, which no empty cell has, and
-    /// each cell's share is in the values listed (the previews' renders).
+    /// Points from usual either way that take a cell's color to its end:
+    /// a time 25 points cleaner than usual is far out, and most fall
+    /// within 10.
+    private static let reach = 25.0
+    /// Below usual to above it, through a pale gray at usual: the app's
+    /// chart series above, never the accent, which the person picks (a
+    /// graphite one ran gray to gray), and red below, as the app marks
+    /// what went less well. The ends hold 3:1 or more on the page light
+    /// and dark; the cells near usual are pale, so each is told by the
+    /// count of reps on it and its line in the values.
     private static let ramp = Gradient(colors: [
-        Color.chartSeries.opacity(0.35), Color.chartSeries,
+        Color.red, Color.gray.opacity(0.25), Color.chartSeries,
     ])
-    private static let noPractice = Color.gray.opacity(0.2)
 
     /// A weekday and part of the day with no reps.
     private struct EmptyCell: Identifiable {
@@ -43,44 +50,74 @@ struct BestTimesChart: View {
 
     var body: some View {
         ChartCard(title: "When you play cleanest", whatFillsIt: whatFillsIt) {
-            // Cells placed by number, each row and column a unit: on a
-            // category axis, Swift Charts keeps room in each row for its
-            // name and draws the cell as a strip at the row's foot, where it
-            // reads as the next row's.
-            Chart {
-                ForEach(slots) { Self.cell($0) }
-                ForEach(Self.emptyCells(besides: slots)) { Self.cell($0) }
+            VStack(alignment: .leading, spacing: 8) {
+                answer
+                grid
             }
-            .chartXScale(domain: 0...Self.days.count)
-            .chartYScale(domain: 0...Self.parts.count)
-            // A line at each edge of a column or row, and each name
-            // between its two: a day's centered on its column, a part
-            // of the day's at its row's middle, where `centered` has no
-            // effect.
-            .chartXAxis {
-                AxisMarks(values: Array(0...Self.days.count)) { value in
-                    AxisGridLine()
-                    AxisValueLabel(centered: true) { Text(Self.label(value, in: Self.days)) }
-                }
-            }
-            .chartYAxis {
-                AxisMarks(values: Array(0...Self.parts.count)) { _ in AxisGridLine() }
-                AxisMarks(
-                    position: .leading, values: Self.parts.indices.map { Double($0) + 0.5 }
-                ) { value in
-                    AxisValueLabel { Text(Self.label(value, in: Self.parts.reversed())) }
-                }
-            }
-            // The whole scale, not the span of these slots, so a color
-            // means the same share whatever was played.
-            .chartForegroundStyleScale(domain: 0...100, range: Self.ramp)
-            .chartLegend(position: .bottom, alignment: .leading) { legend }
-            .frame(height: 160)
         } values: {
-            ForEach(slots.sorted { $0.share > $1.share }) { slot in
-                LabeledContent(Self.name(of: slot.weekday, slot.part), value: Self.clean(slot))
+            ForEach(slots.sorted { $0.slot.difference > $1.slot.difference }) { slot in
+                LabeledContent(Self.name(of: slot.weekday, slot.part), value: Self.value(of: slot))
             }
         }
+    }
+
+    /// The cells, placed by number, each row and column a unit: on a
+    /// category axis, Swift Charts keeps room in each row for its name
+    /// and draws the cell as a strip at the row's foot, where it reads as
+    /// the next row's.
+    private var grid: some View {
+        Chart {
+            ForEach(slots) { Self.cell($0) }
+            ForEach(Self.emptyCells(besides: slots)) { Self.cell($0) }
+        }
+        .chartXScale(domain: 0...Self.days.count)
+        .chartYScale(domain: 0...Self.parts.count)
+        // A hairline at each edge of a column or row, which outlines a
+        // cell with no reps, and each name between its two: a day's
+        // centered on its column, a part of the day's at its row's
+        // middle, where `centered` has no effect.
+        .chartXAxis {
+            AxisMarks(values: Array(0...Self.days.count)) { value in
+                AxisGridLine().foregroundStyle(.separator)
+                AxisValueLabel(centered: true) { Text(Self.label(value, in: Self.days)) }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(values: Array(0...Self.parts.count)) { _ in
+                AxisGridLine().foregroundStyle(.separator)
+            }
+            AxisMarks(
+                position: .leading, values: Self.parts.indices.map { Double($0) + 0.5 }
+            ) { value in
+                AxisValueLabel { Text(Self.label(value, in: Self.parts.reversed())) }
+            }
+        }
+        // The whole scale, not the span of these slots, so a color means
+        // the same difference whatever was played.
+        .chartForegroundStyleScale(domain: -Self.reach...Self.reach, range: Self.ramp)
+        .chartLegend(position: .bottom, alignment: .leading) { legend }
+        .frame(height: 160)
+    }
+
+    /// The chart's question answered in a line: the time that went
+    /// cleanest past usual on reps enough, starred as its cell is, or
+    /// that none stands out yet; with the range's days, as a week's grid
+    /// over a bounded range is only those days.
+    private var answer: some View {
+        let over = range.map { "In \($0), " } ?? ""
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let cleanest = slots.first(where: \.isCleanest) {
+                Image(systemName: "star.fill").accessibilityHidden(true)
+                Text(
+                    "\(over.isEmpty ? "You" : "\(over)you") play cleanest \(Self.when(cleanest)): \(Self.said(cleanest.slot))."
+                )
+            } else {
+                Text(
+                    "\(over.isEmpty ? "No" : "\(over)no") time of the week stands out yet: none with \(BestTimes.repsToSay) reps or more went \(Noticed.gap) points cleaner than usual."
+                )
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// What fills the grid, and how far there is to go, until there are
@@ -92,13 +129,13 @@ struct BestTimesChart: View {
             "When your reps go cleanest shows here once you've practiced at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
     }
 
-    /// The scale, what gray means, and that each rep is read against its
-    /// piece.
+    /// The scale with usual at its middle, what an outlined cell means,
+    /// and what the numbers, the colors and a pale cell say.
     private var legend: some View {
         VStack(alignment: .leading, spacing: 4) {
             scale
             Text(
-                "Each number is the reps played then. Colors allow for hard pieces: a song you often miss won't make its time look bad."
+                "Each number is how many reps you played at that time. Colors allow for hard pieces: a song you often miss won't make its time look bad. A time with fewer than \(BestTimes.repsToSay) reps is drawn paler, as a few reps say little."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -108,52 +145,67 @@ struct BestTimesChart: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// From less clean to cleaner than usual: each cell is read against
-    /// how clean its pieces usually go, so "0%–100% clean" said what the
-    /// colors don't.
+    /// From less clean to cleaner than usual, usual marked at the middle:
+    /// each cell is read against how clean its pieces usually go.
     private var scale: some View {
         HStack(spacing: 16) {
             HStack(spacing: 6) {
                 Text("Less clean than usual")
                 LinearGradient(gradient: Self.ramp, startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 80, height: 8)
+                    .frame(width: 96, height: 8)
                     .clipShape(.capsule)
+                    .overlay { Capsule().fill(Color.primary).frame(width: 2, height: 12) }
+                    .overlay(alignment: .bottom) {
+                        Text("Usual").fixedSize().offset(y: 15)
+                    }
                     .accessibilityHidden(true)
                 Text("Cleaner than usual")
             }
             HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2).fill(Self.noPractice)
+                RoundedRectangle(cornerRadius: 2).strokeBorder(.separator)
                     .frame(width: 12, height: 12)
                     .accessibilityHidden(true)
-                Text("No practice")
+                Text("No reps marked")
             }
         }
+        // Room for "Usual", drawn under the scale's middle.
+        .padding(.bottom, 14)
     }
 
-    /// The slot's cell, colored by its share of clean reps, with how
-    /// many reps there were.
+    /// The slot's cell, colored by how much cleaner than usual it went,
+    /// paler on few reps, with how many reps and, on the time that went
+    /// cleanest, a star.
     private static func cell(_ slot: ProgressModel.BestSlot) -> some ChartContent {
         rectangle(weekday: slot.weekday, part: slot.part)
-            .foregroundStyle(by: .value("Clean", slot.share * 100))
+            .foregroundStyle(
+                by: .value("Than usual", min(max(slot.slot.leaning * 100, -reach), reach))
+            )
             .accessibilityLabel(name(of: slot.weekday, slot.part))
-            .accessibilityValue(clean(slot))
+            .accessibilityValue(value(of: slot))
             .annotation(position: .overlay) {
                 // On a material, so the number reads on any shade; the
                 // cell's value says it to VoiceOver.
-                Text("\(slot.reps)").font(.caption2).monospacedDigit()
-                    .foregroundStyle(Color.primary)
-                    .padding(.horizontal, 4)
-                    .background(.regularMaterial, in: .capsule)
-                    .accessibilityHidden(true)
+                HStack(spacing: 2) {
+                    if slot.isCleanest { Image(systemName: "star.fill").imageScale(.small) }
+                    Text("\(slot.slot.reps)").monospacedDigit()
+                }
+                .font(.caption2)
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 4)
+                .background(.regularMaterial, in: .capsule)
+                .accessibilityHidden(true)
             }
     }
 
-    /// A cell with no practice, in gray.
+    /// A cell with no reps marked: left empty, outlined by the grid's
+    /// hairlines. Practice without Clean or Miss (a minute of changes,
+    /// cards, a session left unmarked) leaves it so, so it says no reps
+    /// were marked, never that there was no practice.
     private static func cell(_ empty: EmptyCell) -> some ChartContent {
         rectangle(weekday: empty.weekday, part: empty.part)
-            .foregroundStyle(noPractice)
+            .foregroundStyle(.clear)
             .accessibilityLabel(name(of: empty.weekday, empty.part))
-            .accessibilityValue("No practice")
+            .accessibilityValue("No reps marked")
     }
 
     /// A cell's rectangle: its column and row a unit each, a hairline of
@@ -181,10 +233,32 @@ struct BestTimesChart: View {
         "\(Calendar.current.weekdaySymbols[weekday - 1]) \(name(part))"
     }
 
-    /// "72% clean, from 14 reps".
-    private static func clean(_ slot: ProgressModel.BestSlot) -> String {
-        let reps = slot.reps == 1 ? "1 rep" : "\(slot.reps) reps"
-        return "\(Int((slot.share * 100).rounded()))% clean, from \(reps)"
+    /// "on Friday evenings".
+    static func when(_ slot: ProgressModel.BestSlot, calendar: Calendar = .current) -> String {
+        "on \(calendar.weekdaySymbols[slot.weekday - 1]) \(ProgressModel.name(slot.part))"
+    }
+
+    /// What a slot counted: "18 of 20 clean, 12 points cleaner than usual
+    /// for those pieces".
+    static func said(_ slot: BestTimes.Slot) -> String {
+        let points = Int((slot.difference * 100).rounded())
+        let unit = abs(points) == 1 ? "point" : "points"
+        let against =
+            switch points {
+            case 0: "as clean as usual"
+            case 1...: "\(points) \(unit) cleaner than usual"
+            default: "\(-points) \(unit) less clean than usual"
+            }
+        return "\(slot.cleanReps) of \(slot.reps) clean, \(against) for those pieces"
+    }
+
+    /// A cell's value, listed and to VoiceOver: what it counted, whether
+    /// it is the time that stands out, and whether its reps are too few
+    /// to go by.
+    private static func value(of slot: ProgressModel.BestSlot) -> String {
+        let cleanest = slot.isCleanest ? "; your cleanest time" : ""
+        let few = slot.slot.reps < BestTimes.repsToSay ? "; too few reps to go by" : ""
+        return said(slot.slot) + cleanest + few
     }
 
     /// The row of `part` counted from the foot, so the morning is on top.
@@ -212,15 +286,17 @@ struct BestTimesChart: View {
     }
 }
 
-#Preview("Evenings and mornings all week") {
-    BestTimesChart(slots: eveningsAndMorningsAllWeek())
+// A player clean 85% of the time: before, every cell sat at the
+// "Cleaner than usual" end of a 0–100 ramp.
+#Preview("Clean 85% of the time, over 30 days") {
+    BestTimesChart(slots: eveningsAndMorningsAllWeek(), range: "the last 30 days")
         .frame(width: 812)
         .padding()
 }
 
 // The accent as light as the page: the cells are the chart series', so
 // they read the same whichever accent the person picks.
-#Preview("Evenings and mornings all week, yellow and graphite") {
+#Preview("Clean 85% of the time, yellow and graphite") {
     VStack(spacing: 16) {
         BestTimesChart(slots: eveningsAndMorningsAllWeek()).tint(.yellow)
         BestTimesChart(slots: eveningsAndMorningsAllWeek()).tint(.gray)
@@ -229,31 +305,57 @@ struct BestTimesChart: View {
     .padding()
 }
 
+#Preview("Nothing stands out yet") {
+    BestTimesChart(
+        slots: eveningsAndMorningsAllWeek().map {
+            bestSlot($0.weekday, $0.part, reps: $0.slot.reps, difference: $0.slot.difference / 3)
+        },
+        range: "the last 7 days"
+    )
+    .frame(width: 812)
+    .padding()
+}
+
 #Preview("Not enough yet") {
     BestTimesChart(slots: [
-        ProgressModel.BestSlot(weekday: 2, part: .evening, share: 0.8, reps: 9),
-        ProgressModel.BestSlot(weekday: 4, part: .evening, share: 0.6, reps: 14),
+        bestSlot(2, .evening, reps: 9, difference: 0.05),
+        bestSlot(4, .evening, reps: 14, difference: -0.05),
     ])
     .frame(width: 812)
     .padding()
 }
 
-/// A week of evenings and mornings for the previews: one morning of a
-/// single rep, the rest a handful or more, and the scale's two ends, the
-/// least clean beside a cell with no practice.
+/// A slot of a player clean 85% of the time, `difference` from usual.
+private func bestSlot(
+    _ weekday: Int, _ part: BestTimes.PartOfDay, reps: Int, difference: Double,
+    isCleanest: Bool = false
+) -> ProgressModel.BestSlot {
+    let cleanReps = Int(((0.85 + difference) * Double(reps)).rounded())
+    return ProgressModel.BestSlot(
+        weekday: weekday, part: part,
+        slot: BestTimes.Slot(reps: reps, cleanReps: cleanReps, difference: difference),
+        isCleanest: isCleanest)
+}
+
+/// A week of evenings and mornings for the previews, each within 10
+/// points of usual, Friday evening 12 points up and starred, one morning
+/// of a single rep, and the scale's two ends on a few reps each, drawn
+/// paler, the least clean beside a cell with no reps marked.
 private func eveningsAndMorningsAllWeek() -> [ProgressModel.BestSlot] {
     let slots: [ProgressModel.BestSlot] = (1...7).flatMap { (weekday: Int) in
-        let evening = ProgressModel.BestSlot(
-            weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06,
-            reps: 12 + weekday * 3)
-        let morning = ProgressModel.BestSlot(
-            weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1,
-            reps: weekday == 4 ? 1 : 6)
+        let evening =
+            weekday == 6
+            ? bestSlot(weekday, .evening, reps: 24, difference: 0.12, isCleanest: true)
+            : bestSlot(
+                weekday, .evening, reps: 12 + weekday * 3, difference: Double(weekday - 4) * 0.025)
+        let morning = bestSlot(
+            weekday, .morning, reps: weekday == 4 ? 1 : 12,
+            difference: Double(weekday % 3 - 1) * 0.1)
         return [evening, morning]
     }
     let ends = [
-        ProgressModel.BestSlot(weekday: 2, part: .afternoon, share: 0, reps: 4),
-        ProgressModel.BestSlot(weekday: 6, part: .lateNight, share: 1, reps: 8),
+        bestSlot(2, .afternoon, reps: 6, difference: -0.3),
+        bestSlot(6, .lateNight, reps: 8, difference: 0.15),
     ]
     return slots + ends
 }

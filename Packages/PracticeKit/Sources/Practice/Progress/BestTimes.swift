@@ -2,8 +2,8 @@ import Foundation
 import PracticeVocabulary
 
 /// When practice goes best: each weekday and part of the day, how clean its
-/// reps were for what was played. A slot with no practice is nil (blank,
-/// not zero).
+/// reps were against how clean what was played usually goes. A slot with
+/// no reps is nil (blank, not zero).
 public enum BestTimes {
     /// Parts of the day, by the hour they start.
     public enum PartOfDay: Int, CaseIterable, Sendable {
@@ -38,60 +38,95 @@ public enum BestTimes {
     /// thin floor, could each be one evening's reps.
     public static let slotsToChart = 5
 
-    /// A weekday and part of the day: how clean its reps went, and how
-    /// many there were, as one rep at 100% says less than forty.
+    /// The fewest reps a slot is said and colored in full from: one rep
+    /// says little.
+    public static let repsToSay = 10
+
+    /// A weekday and part of the day: how many reps were played there,
+    /// how many clean, and how much cleaner than usual they went for what
+    /// was played, as one rep at 100% says less than forty.
     public struct Slot: Equatable, Sendable {
-        /// How clean, 0 to 1, for what was played.
-        public let clean: Double
         /// The reps played there.
         public let reps: Int
+        /// How many of them were clean.
+        public let cleanReps: Int
+        /// How much cleaner than usual its reps went, −1 to 1: each rep, 1
+        /// clean or 0, less its item's usual share clean, averaged. A
+        /// slot of hard items alone isn't read as a bad time to practice.
+        public let difference: Double
 
-        /// A slot of `reps` reps, `clean` clean.
-        public init(clean: Double, reps: Int) {
-            self.clean = clean
+        /// A slot of `reps` reps, `cleanReps` clean, `difference` cleaner
+        /// than usual for what was played.
+        public init(reps: Int, cleanReps: Int, difference: Double) {
             self.reps = reps
+            self.cleanReps = cleanReps
+            self.difference = difference
+        }
+
+        /// `difference`, drawn toward none under `repsToSay` reps by how
+        /// few there are: what its color says, so a rep or two isn't
+        /// colored as surely as forty.
+        public var leaning: Double {
+            difference * min(1, Double(reps) / Double(BestTimes.repsToSay))
         }
     }
 
-    /// Each weekday (1 is Sunday) and part of the day with reps: how clean
-    /// it went, 0 to 1, the share of all reps clean moved by how much
-    /// cleaner or less clean each rep there was than its item usually is,
-    /// and how many reps. A slot of hard items alone isn't read as a bad
-    /// time to practice. Slots with no reps are absent. `reps` are each
-    /// item's, nil's those of none of the items (a plain loop), all of
-    /// which count as one: gathered by item as they are read, a stretch
-    /// at a time, as an item compared or hashed for each of a decade's
-    /// reps took the main actor a twentieth of a second.
+    /// Each weekday (1 is Sunday) and part of the day with reps: how many,
+    /// how many clean, and how much cleaner or less clean each rep there
+    /// was than its item usually is. Slots with no reps are absent.
+    /// `reps` are each item's, nil's those of none of the items (a plain
+    /// loop), all of which count as one: gathered by item as they are
+    /// read, a stretch at a time, as an item compared or hashed for each
+    /// of a decade's reps took the main actor a twentieth of a second.
+    /// Summed item by item in the items' order, never a dictionary's,
+    /// which changes from launch to launch, and the last bits of a sum
+    /// with it.
     public static func grid(
         _ reps: [PracticeItem?: [Rep]], calendar: Calendar = .current
     ) -> [Int: [PartOfDay: Slot]] {
-        let all = reps.values.reduce(into: (reps: 0, clean: 0)) { all, itemsReps in
-            all.reps += itemsReps.count
-            all.clean += itemsReps.count { $0.isClean }
-        }
-        guard all.reps > 0 else { return [:] }
-        let overall = Double(all.clean) / Double(all.reps)
-        var slots: [Int: [PartOfDay: [Double]]] = [:]
+        var tallies: [Int: [PartOfDay: Tally]] = [:]
         var slotOf = OncePer(.hour, in: calendar) { date in
             (
                 calendar.component(.weekday, from: date),
                 PartOfDay.of(hour: calendar.component(.hour, from: date))
             )
         }
-        for itemsReps in reps.values where !itemsReps.isEmpty {
+        let byItem = reps.map { (key: $0.key?.key ?? "", reps: $0.value) }
+            .sorted { $0.key < $1.key }
+        for (_, itemsReps) in byItem where !itemsReps.isEmpty {
             let usual = cleanShare(itemsReps)
             for rep in itemsReps {
                 let (weekday, part) = slotOf.value(at: rep.at)
-                slots[weekday, default: [:]][part, default: []].append(
-                    (rep.isClean ? 1 : 0) - usual)
+                tallies[weekday, default: [:]][part, default: Tally()].add(rep, usual: usual)
             }
         }
-        return slots.mapValues { parts in
-            parts.mapValues { differences in
-                let moved = overall + differences.reduce(0, +) / Double(differences.count)
-                return Slot(clean: min(max(moved, 0), 1), reps: differences.count)
+        return tallies.mapValues { parts in
+            parts.mapValues {
+                Slot(
+                    reps: $0.reps, cleanReps: $0.clean, difference: $0.difference / Double($0.reps))
             }
         }
+    }
+
+    /// The weekday and part of the day `grid` went cleanest past usual,
+    /// of those with `repsToSay` reps or more and at least `Noticed.gap`
+    /// points cleaner than usual: nil when none stands out so.
+    public static func cleanest(
+        in grid: [Int: [PartOfDay: Slot]]
+    ) -> (weekday: Int, part: PartOfDay)? {
+        let standingOut = grid.flatMap { weekday, parts in
+            parts.map { (weekday: weekday, part: $0.key, slot: $0.value) }
+        }
+        .filter {
+            $0.slot.reps >= repsToSay && $0.slot.difference * 100 >= Double(Noticed.gap)
+        }
+        // The rest by more reps, then by the week's order, so a tie goes
+        // the same way every launch.
+        let best = standingOut.max {
+            ($0.slot.difference, $0.slot.reps, -$0.weekday, -$0.part.rawValue)
+                < ($1.slot.difference, $1.slot.reps, -$1.weekday, -$1.part.rawValue)
+        }
+        return best.map { ($0.weekday, $0.part) }
     }
 
     /// The weekdays (1 is Sunday) in the order `calendar`'s weeks run,
@@ -99,6 +134,20 @@ public enum BestTimes {
     /// columns, so they read as the app's other weeks do.
     public static func weekdays(in calendar: Calendar = .current) -> [Int] {
         (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+    }
+
+    /// A slot's reps as they are added: how many, how many clean, and
+    /// their differences from their items' usual, summed.
+    private struct Tally {
+        var reps = 0
+        var clean = 0
+        var difference = 0.0
+
+        mutating func add(_ rep: Rep, usual: Double) {
+            reps += 1
+            clean += rep.isClean ? 1 : 0
+            difference += (rep.isClean ? 1 : 0) - usual
+        }
     }
 
     private static func cleanShare(_ reps: [Rep]) -> Double {
