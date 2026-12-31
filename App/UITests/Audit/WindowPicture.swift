@@ -7,7 +7,8 @@ import ImageIO
 /// marks on it, each in a color of its own, its edges blending into the
 /// ground (``drawing(in:)``). The filter judges by it a text Apple's
 /// audit fails (`AuditFilter.isMisjudgedText(framed:in:)`), and what the
-/// app draws on a material of the system's.
+/// app draws on a material of the system's. Where it can't tell what a
+/// frame draws, it measures nothing, and the audit's verdict stands.
 struct WindowPicture {
     /// Pixels closer to the ground than this are the ground: a material's
     /// dither and the faintest edges of the glyphs.
@@ -101,9 +102,10 @@ struct WindowPicture {
     }
 
     /// What `frame`, on the screen, draws: its ground, the color most of
-    /// its pixels show, and the marks on it (``marks(in:on:)``). Nil when
-    /// the frame isn't all in the picture, or draws more than three
-    /// marks, as a cover does.
+    /// its pixels show, and the marks on it (``marks(in:on:)``), none
+    /// where it draws nothing but the ground. Nil when the frame isn't
+    /// all in the picture, or draws more than three marks, as a cover
+    /// does.
     func drawing(in frame: CGRect) -> Drawing? {
         guard let pixels = pixels(in: frame),
             let ground = Self.commonest(in: Self.counts(of: pixels.colors)),
@@ -133,27 +135,24 @@ struct WindowPicture {
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:
-    /// its one mark against its ground. 1 when nothing but the ground is
-    /// drawn. Nil when the frame isn't all in the picture, or draws more
-    /// than one mark: an icon, a cover or a badge beside a faint name,
-    /// taken for its glyphs, would measure itself, and so would a
-    /// readable run beside a faint one.
+    /// its one mark against its ground. Nil where the picture shows
+    /// nothing to measure it by: the frame isn't all in the picture, draws
+    /// nothing but the ground, or draws more than one mark, an icon, a
+    /// cover or a badge beside a faint name, which taken for its glyphs
+    /// would measure itself, or a readable run beside a faint one.
     func contrast(of frame: CGRect) -> Double? {
-        guard let drawing = drawing(in: frame) else { return nil }
-        switch drawing.contrasts.count {
-        case 0: return 1
-        case 1: return drawing.contrasts[0]
-        default: return nil
+        guard let contrasts = drawing(in: frame)?.contrasts, contrasts.count == 1 else {
+            return nil
         }
+        return contrasts[0]
     }
 
     /// The contrast of the faintest mark `frame` draws: for a graphic,
-    /// all of whose marks say something. 1 when nothing but the ground is
-    /// drawn; nil when the frame isn't all in the picture, or draws more
-    /// than three marks.
+    /// all of whose marks say something. Nil when the frame isn't all in
+    /// the picture, draws nothing but the ground, or draws more than
+    /// three marks.
     func contrast(ofFaintestIn frame: CGRect) -> Double? {
-        guard let drawing = drawing(in: frame) else { return nil }
-        return drawing.contrasts.min() ?? 1
+        drawing(in: frame)?.contrasts.min()
     }
 
     /// The contrasts of what `frame` draws as a text that holds its icon

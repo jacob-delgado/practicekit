@@ -15,6 +15,8 @@ final class AccessibilityAuditUITests: UITestCase {
         "Text too faint to read, off a whole point": "the faint text off a whole point",
         "Text too faint to read, in the inspector": "the faint text on the inspector's material",
         "Text too faint to read, in the sidebar": "the faint text on the sidebar's material",
+        "Text too faint to read, unseen in the sidebar":
+            "a text drawn all but unseen on the sidebar's material",
         "Text too faint to read, past an icon": "a sidebar row's faint words past its icon",
         "Text too faint to read, before a count":
             "a faint word before a readable count, one text, in the sidebar",
@@ -27,8 +29,9 @@ final class AccessibilityAuditUITests: UITestCase {
     /// fails one in the bottom bar, outside the bar's display, the one
     /// part of the bar left out of contrast; one whose top is off a whole
     /// point; one in the mixer, on the inspector's material; and in the
-    /// sidebar, on its material, a line of its own, a row's words past
-    /// its icon, a faint word before a readable count in one text, and
+    /// sidebar, on its material, a line of its own, one all but unseen,
+    /// which the picture reads as nothing drawn, a row's words past its
+    /// icon, a faint word before a readable count in one text, and
     /// the app's own line on the selected song's highlight, each of
     /// which the filter judges by the window's picture. In whatever look
     /// the run asks for (`UITestLook`), Light Mode too.

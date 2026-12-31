@@ -401,4 +401,20 @@ final class SidebarContrastUITests: UITestCase {
         // Assert
         XCTAssertFalse(isLeftOut, "a row with a faint icon is kept")
     }
+
+    /// A text drawn in all but the sidebar's own color, 1.06:1: no mark
+    /// stands from the ground, so nothing shows its words read well, and
+    /// it is kept. An empty set of words was taken for words that all
+    /// read well.
+    func testATextDrawnInTheSidebarsOwnColorIsKept() throws {
+        // Arrange
+        let unseen = try WindowPicture.dotted(ground: sidebar, glyph: 0x282C2E)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: rowsWords, in: unseen)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a text that draws nothing on the sidebar is kept")
+    }
 }
