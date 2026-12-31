@@ -174,7 +174,7 @@ struct ChosenArtworkTests {
         // Act: the JPEG asked for, then none, while the JPEG is held
         let first = writes.replaceCover(of: song.id, with: jpeg)
         let second = writes.replaceCover(of: song.id, with: nil)
-        let secondBeganWhileHeld = await held.began(count: 2, within: .milliseconds(500))
+        let secondBeganWhileHeld = await held.secondBegan.wait(atMost: .milliseconds(500))
         await held.letThrough()
         _ = await first.value
         _ = await second.value
@@ -291,6 +291,8 @@ struct ChosenArtworkTests {
 private actor HeldWrites {
     /// The covers whose writes began, in the order they began.
     private(set) var began: [Data?] = []
+    /// Happens as the second write begins.
+    nonisolated let secondBegan = Event()
     private var held: CheckedContinuation<Void, Never>?
     private var isLetThrough = false
 
@@ -298,6 +300,7 @@ private actor HeldWrites {
     /// ``letThrough()``.
     func begin(_ cover: Data?, holding: Bool) async {
         began.append(cover)
+        if began.count == 2 { secondBegan.happen() }
         guard holding, !isLetThrough else { return }
         await withCheckedContinuation { held = $0 }
     }
@@ -307,19 +310,5 @@ private actor HeldWrites {
         isLetThrough = true
         held?.resume()
         held = nil
-    }
-
-    /// Whether `count` writes began within `time`.
-    func began(count: Int, within time: Duration) async -> Bool {
-        let end = ContinuousClock.now + time
-        while began.count < count, ContinuousClock.now < end {
-            do {
-                try await Task.sleep(for: .milliseconds(5))
-            } catch {
-                // Cancelled: say what began by now.
-                break
-            }
-        }
-        return began.count >= count
     }
 }
