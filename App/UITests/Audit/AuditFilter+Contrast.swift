@@ -6,6 +6,11 @@ import XCTest
 /// and the label the system draws on the sidebar's selection.
 /// `ContrastInPictureUITests`, `SidebarContrastUITests` and
 /// `SelectionLabelUITests` hold them to pictures drawn pixel by pixel.
+///
+/// Each fails closed: an issue is left out only where the picture shows
+/// what is drawn reads well. Where it shows nothing drawn, can't tell
+/// the marks apart, or can't measure one, the issue is kept, and the
+/// audit's verdict stands.
 extension XCUIApplication.AuditFilter {
     /// The contrast WCAG asks of body text, asked of every text the
     /// audit misjudges, and of the app's own on a material.
@@ -17,7 +22,8 @@ extension XCUIApplication.AuditFilter {
 
     /// Whether the audit misjudges a text framed `frame`: whether
     /// `picture`, the window's, draws it at 4.5:1 or more. No for one
-    /// the picture can't measure: the audit's verdict stands.
+    /// the picture shows nothing of, or can't measure: the audit's
+    /// verdict stands.
     ///
     /// The audit fails a text that reads well by what its glyphs draw,
     /// wherever its frame stands. Off a whole point down the screen:
@@ -42,28 +48,29 @@ extension XCUIApplication.AuditFilter {
     }
 
     /// Whether a text framed `frame`, in the sidebar, is left out of
-    /// the audit: when `picture` draws the icon it leads with, which a
-    /// row's text holds in its frame with no frame of its own, at 3:1 or
-    /// more, the contrast WCAG asks of a graphic (``visible``), and every
-    /// other mark in it at 4.5:1 or more, the words, a count or a faint
-    /// start among them, a short first word of `label` too
-    /// (``WindowPicture/iconAndWords(in:label:)``). The audit
-    /// failed the sidebar's own rows there as they read well, white at
-    /// 14.9:1 beside their icons at 4.6:1 in Dark Mode, "Play",
-    /// "Setlists" and "Theory and Cards" in turn (2026-12-30). Kept where
-    /// a mark is fainter, or the frame draws more than three, a cover:
+    /// the audit: when `picture` draws words, and every mark in it at 4.5:1
+    /// or more, the words, a count or a faint start among them, a short
+    /// first word of `label` too, but for the icon it leads with, which a
+    /// row's text holds in its frame with no frame of its own, held to the
+    /// 3:1 WCAG asks of a graphic (``visible``)
+    /// (``WindowPicture/iconAndWords(in:label:)``). The audit failed the
+    /// sidebar's own rows there as they read well, white at 14.9:1 beside
+    /// their icons at 4.6:1 in Dark Mode, "Play", "Setlists" and "Theory
+    /// and Cards" in turn (2026-12-30). Kept where a mark is fainter,
+    /// the frame draws no words, or more than three marks, a cover:
     /// nothing shows it reads well.
     static func isLeftOutInSidebar(
         framed frame: CGRect, labeled label: LabelWidths, in picture: WindowPicture
     ) -> Bool {
-        guard let drawn = picture.iconAndWords(in: frame, label: label) else { return false }
+        guard let drawn = picture.iconAndWords(in: frame, label: label), !drawn.words.isEmpty
+        else { return false }
         return (drawn.icon ?? visible) >= visible && drawn.words.allSatisfy { $0 >= readable }
     }
 
     /// Whether a graphic framed `frame` in the sidebar, an image or a
     /// symbol, is left out of the audit: when `picture` draws every
-    /// mark in it at 3:1 or more (``visible``). Kept where it can't be
-    /// measured, as nothing is drawn around a graphic there.
+    /// mark in it at 3:1 or more (``visible``). Kept where it draws
+    /// nothing, or can't be measured.
     static func isGraphicLeftOutInSidebar(
         framed frame: CGRect, in picture: WindowPicture
     ) -> Bool {

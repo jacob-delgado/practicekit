@@ -24,6 +24,10 @@
         static let wordsInTheInspector = "Text too faint to read, in the inspector"
         /// What the line in the sidebar, on its material, says.
         static let wordsInTheSidebar = "Text too faint to read, in the sidebar"
+        /// What the line in the sidebar drawn all but unseen says, at a
+        /// fiftieth of the label color, 1.05:1, which the picture reads as
+        /// nothing drawn.
+        static let wordsUnseen = "Text too faint to read, unseen in the sidebar"
         /// What the row in the sidebar whose words are faint past its
         /// icon, as a row's are, says.
         static let wordsPastAnIcon = "Text too faint to read, past an icon"
@@ -66,7 +70,8 @@
         }
     }
 
-    /// The canary's rows last in the sidebar: a line of its own; a row's
+    /// The canary's rows last in the sidebar: a line of its own; one all
+    /// but unseen, which the picture reads as nothing drawn; a row's
     /// words faint past the icon the sidebar tints and spaces as its own
     /// rows'; and a word in the quaternary gray with a count at the row's
     /// end in the secondary gray, one text, as the Trash's header with
@@ -75,6 +80,7 @@
     struct UITestFaintSidebarRows: View {
         var body: some View {
             UITestFaintText(words: UITestFaintText.wordsInTheSidebar)
+            Text(UITestFaintText.wordsUnseen).foregroundStyle(.primary.opacity(0.02))
             Label {
                 Text(UITestFaintText.wordsPastAnIcon).foregroundStyle(.quaternary)
             } icon: {

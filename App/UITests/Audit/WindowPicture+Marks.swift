@@ -30,7 +30,8 @@ extension WindowPicture {
     /// is drawn is a mark's or its edges', the rest being where two
     /// marks' edges meet. A run drawn solid in one of a mark's mixes,
     /// which no edge is, is a mark of its own
-    /// (``fainterRun(among:in:ground:mark:)``). Nil past ``mostMarks``.
+    /// (``fainterRun(among:in:ground:mark:)``). None where nothing but the
+    /// ground is drawn. Nil past ``mostMarks``.
     static func marks(in pixels: Pixels, on ground: UInt32) -> [UInt32]? {
         let colors = pixels.colors
         var left = Set(colors.indices.filter { contrast(colors[$0], ground) >= groundLike })

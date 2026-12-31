@@ -92,8 +92,10 @@ extension XCUIApplication {
     ///   found). The picture measures a frame only when its pixels are
     ///   one text's colors, its glyphs' and their mixes with the ground
     ///   (``WindowPicture``), so a faint text measures faint, and one
-    ///   beside an icon or a cover isn't measured: both stay failures,
-    ///   the audit's verdict standing.
+    ///   beside an icon or a cover, or drawing nothing, isn't measured:
+    ///   each stays a failure, the audit's verdict standing. Every rule
+    ///   fails closed so: an issue is left out only where the picture
+    ///   shows what is drawn reads well.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.

@@ -780,11 +780,12 @@ The root's binding references apply; these are the decisions already made:
   too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`), under the
   columns, in the bottom bar outside its display, under the columns
   again with its top off a whole point, first in the mixer, on the
-  inspector's material, and in the sidebar: last, on its own, as a
-  row's words past its icon, and as a word before a readable count in
-  one text, and under the chosen song's name, on the selection's
-  highlight. Each is judged by the window's picture, and the test
-  fails unless the audit reports all eight, in Light Mode too
+  inspector's material, and in the sidebar: last, on its own, drawn all
+  but unseen (1.05:1), as a row's words past its icon, and as a word
+  before a readable count in one text, and under the chosen song's
+  name, on the selection's highlight. Each is judged by the window's
+  picture, and the test fails unless the audit reports all nine, in
+  Light Mode too
   (`PRACTICEKIT_UI_APPEARANCE`, *Writing one*), skipping itself on a 1x
   screen. It shows texts
   alone: the audit of macOS 27.3 raised contrast for texts only, none
@@ -822,6 +823,16 @@ The root's binding references apply; these are the decisions already made:
   reads well and fails where the picture can't measure it: find what
   the audit sees there, and leave it out only on evidence, its pixels
   where it passes and where it fails.
+
+  **The filter fails closed.** It leaves an issue out only on positive
+  evidence, the picture showing that what is drawn reads well; anything
+  else keeps it, the audit's verdict standing. A frame that draws
+  nothing but its ground, as words all but unseen draw, is kept, not
+  taken for words that all read (the canary's unseen line, which the
+  sidebar's rule left out); so is one whose marks the picture can't tell
+  apart (more than three, a cover's). A new rule leaves out only what
+  its picture tests show reads well, each with a test that keeps the
+  issue where it doesn't.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what
