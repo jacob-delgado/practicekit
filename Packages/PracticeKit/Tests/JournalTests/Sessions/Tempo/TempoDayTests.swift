@@ -24,6 +24,32 @@ struct TempoDayTests {
         )
     }
 
+    /// A clean cold run with the guitar off is drawn as a square whether
+    /// it counts toward playing the song alone or not: the day says when
+    /// it doesn't, and why.
+    @Test(arguments: [
+        (
+            71, false,
+            "Cold run clean at 71 BPM, with the song's guitar off; doesn't count yet: under full speed"
+        ),
+        (
+            76, true,
+            "Cold run clean at 76 BPM, with the song's guitar off; doesn't count: Key moved off the band's key"
+        ),
+        (76, false, "Cold run clean at 76 BPM, with the song's guitar off"),
+    ])
+    func aColdRunThatDoesntCountSaysWhy(bpm: Int, keyShifted: Bool, said: String) {
+        // Arrange: full speed 76 BPM
+        let coldRun = ColdRunPoint(
+            day: Self.day, bpm: bpm, isClean: true, guitar: .silent, keyShifted: keyShifted)
+        let tempoDay = TempoDay(
+            inARow: 5, heldBPM: nil, fastestBPM: nil, line: .wholeSong(coldRun: .played(coldRun)),
+            fullSpeedBPM: 76)
+
+        // Act & Assert
+        #expect(tempoDay.said == said)
+    }
+
     @Test func aFastestRunNoFasterThanTheLineIsLeftUnsaidAndAMissingColdRunIsSaid() {
         // Arrange
         let tempoDay = TempoDay(

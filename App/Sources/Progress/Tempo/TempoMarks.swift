@@ -159,12 +159,13 @@ enum ColdRunKind: CaseIterable {
         }
     }
 
-    /// The SF Symbol the legend draws for it.
-    var legendSymbol: String {
+    /// The mark the legend draws for it, as the chart draws it: the miss's
+    /// cross heavy.
+    var legendMark: LegendEntry.Mark {
         switch self {
-        case .clean: "circle"
-        case .withTheGuitarOff: "square"
-        case .missed: "xmark"
+        case .clean: .symbol("circle")
+        case .withTheGuitarOff: .symbol("square")
+        case .missed: .heavySymbol("xmark")
         }
     }
 

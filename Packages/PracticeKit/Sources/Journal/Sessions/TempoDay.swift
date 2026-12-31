@@ -14,6 +14,9 @@ public struct TempoDay: Equatable, Sendable {
     public let fastestBPM: Int?
     /// Whose line it is, and what else it says that day.
     public let line: Line
+    /// The song's full speed, which a cold run with the guitar off has to
+    /// reach to count toward playing it alone; nil where none is known.
+    public let fullSpeedBPM: Int?
 
     /// Whose line a day is on.
     public enum Line: Equatable, Sendable {
@@ -36,12 +39,16 @@ public struct TempoDay: Equatable, Sendable {
     }
 
     /// A day on `line`, held for `inARow` clean runs at `heldBPM`, with
-    /// its fastest clean run alone at `fastestBPM`.
-    public init(inARow: Int, heldBPM: Int?, fastestBPM: Int?, line: Line) {
+    /// its fastest clean run alone at `fastestBPM`, of a song whose full
+    /// speed is `fullSpeedBPM`.
+    public init(
+        inARow: Int, heldBPM: Int?, fastestBPM: Int?, line: Line, fullSpeedBPM: Int? = nil
+    ) {
         self.inARow = inARow
         self.heldBPM = heldBPM
         self.fastestBPM = fastestBPM
         self.line = line
+        self.fullSpeedBPM = fullSpeedBPM
     }
 
     /// Every number of the day, named, as a sentence; a fastest run no
@@ -65,7 +72,17 @@ public struct TempoDay: Equatable, Sendable {
         case .wholeSong(.played(let point)):
             "cold run \(point.isClean ? "clean" : "not clean") at \(point.bpm) BPM"
                 + (point.guitar == .silent ? ", with the song's guitar off" : "")
+                + (whyItDoesntCount(point).map { "; \($0)" } ?? "")
         case .section(let wholeSongBPM): wholeSongBPM.map { "the whole song at \($0) BPM" }
         }
+    }
+
+    /// Why a clean cold run with the guitar off, drawn as one that counts
+    /// toward playing the song alone is, doesn't (``PlayingAlone``); nil
+    /// for one that does, or any other.
+    private func whyItDoesntCount(_ point: ColdRunPoint) -> String? {
+        guard point.isClean, point.guitar == .silent, let fullSpeedBPM else { return nil }
+        if point.bpm < fullSpeedBPM { return "doesn't count yet: under full speed" }
+        return point.keyShifted ? "doesn't count: Key moved off the band's key" : nil
     }
 }

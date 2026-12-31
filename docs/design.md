@@ -4566,11 +4566,17 @@ suggestion the user takes is recorded.
   without one. A day whose cold run was played over a section or a loop
   has no point, as it isn't the song's, but its hover and the values
   under the chart say "cold run played over part of the song" (a loop
-  or a section alike). Its legend names each kind charted in the primary color
+  or a section alike). Its legend, under the plot, on one line where it
+  fits and one entry a line where it doesn't, names each kind charted in
+  the primary color, each mark drawn as the plot draws it (the miss's
+  cross heavy, the full speed a dashed rule)
   ("Clean cold run", "Clean cold run, song's guitar off", "Cold run, not
   clean"); hovering a day, and its values, name every number ("Dec 3: 5
   clean runs in a row at 92 BPM; fastest clean run at 96 BPM; cold run
-  clean at 80 BPM, with the song's guitar off"), and a whole song's day
+  clean at 80 BPM, with the song's guitar off"), a clean cold run with
+  the guitar off that doesn't count saying why ("…; doesn't count yet:
+  under full speed", "…; doesn't count: Key moved off the band's key"),
+  as its square is drawn alike, and a whole song's day
   without a cold run says "no cold run"; the goal line, gray as a
   reference, is named with its tempo in the legend ("Full speed, 76
   BPM", "Full speed, about 76 BPM" while the song's tempo is estimated,

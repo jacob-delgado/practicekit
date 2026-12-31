@@ -89,17 +89,51 @@ private struct ChartNotYet: View {
 /// in the primary color, where the chart's own legend draws names in a
 /// gray too faint at its size.
 struct LegendEntry: View {
+    /// How an entry draws its mark, as the chart draws it.
+    enum Mark {
+        /// An SF Symbol.
+        case symbol(String)
+        /// An SF Symbol drawn heavy, as a cross the chart draws heavy is.
+        case heavySymbol(String)
+        /// A short dashed rule, as a reference line the chart dashes.
+        case dashedRule
+    }
+
     let name: String
-    let symbol: String
+    let mark: Mark
     let color: Color
+
+    init(name: String, mark: Mark, color: Color) {
+        self.name = name
+        self.mark = mark
+        self.color = color
+    }
+
+    init(name: String, symbol: String, color: Color) {
+        self.init(name: name, mark: .symbol(symbol), color: color)
+    }
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+            markDrawn.foregroundStyle(color).accessibilityHidden(true)
             // The chart tints its legend; the words stay primary.
             Text(name).foregroundStyle(Color.primary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var markDrawn: some View {
+        switch mark {
+        case .symbol(let name): Image(systemName: name)
+        case .heavySymbol(let name): Image(systemName: name).fontWeight(.heavy)
+        case .dashedRule:
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 1))
+                path.addLine(to: CGPoint(x: 18, y: 1))
+            }
+            .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .frame(width: 18, height: 2)
+        }
     }
 }
 
