@@ -1,7 +1,8 @@
 import Foundation
 
-/// How a frame's pixels read as the marks drawn on its ground: which
-/// colors are a mark's or its edges', and which a fainter run's.
+/// How a frame's pixels read as its ground and the marks drawn on it:
+/// which colors are the ground, which are a mark's or its edges', and
+/// which a fainter run's.
 extension WindowPicture {
     /// The most marks a frame is read as: a text, a fainter run beside it
     /// and an icon. A frame of more is a picture, a cover, say, and isn't
@@ -13,15 +14,35 @@ extension WindowPicture {
     private static let readable = 4.5
 
     /// How many pixels show each color of `colors`.
-    static func counts(of colors: some Sequence<UInt32>) -> [UInt32: Int] {
+    private static func counts(of colors: some Sequence<UInt32>) -> [UInt32: Int] {
         colors.reduce(into: [UInt32: Int]()) { $0[$1, default: 0] += 1 }
     }
 
     /// The color most pixels show, by `counts`, the higher of two that
     /// tie, so a frame measures alike every time: a dictionary's order
     /// changes with each process.
-    static func commonest(in counts: [UInt32: Int]) -> UInt32? {
+    private static func commonest(in counts: [UInt32: Int]) -> UInt32? {
         counts.max { ($0.value, $0.key) < ($1.value, $1.key) }?.key
+    }
+
+    /// How many of the colors most pixels show may be a frame's ground: a
+    /// material dithers its ground over a few.
+    private static let groundCandidates = 8
+
+    /// The ground of a frame whose pixels show `colors`: of the colors
+    /// most pixels show, the one with the most pixels like it, within
+    /// ``groundLike``, as a material dithers its ground over colors a
+    /// level apart, each of which heavy figures can outnumber; then the
+    /// commonest, then the higher (``commonest(in:)``).
+    static func ground(of colors: [UInt32]) -> UInt32? {
+        let counts = counts(of: colors)
+        let candidates = counts.sorted { ($0.value, $0.key) > ($1.value, $1.key) }
+            .prefix(groundCandidates)
+        let alike = { (color: UInt32) in
+            counts.reduce(0) { $0 + (contrast($1.key, color) < groundLike ? $1.value : 0) }
+        }
+        return candidates.map { (color: $0.key, count: $0.value, alike: alike($0.key)) }
+            .max { ($0.alike, $0.count, $0.color) < ($1.alike, $1.count, $1.color) }?.color
     }
 
     /// The marks `pixels` draws on `ground`, the commonest first: the

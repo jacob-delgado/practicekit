@@ -809,13 +809,15 @@ The root's binding references apply; these are the decisions already made:
   tells where it errs, so the filter judges every text it fails by the
   audited window's picture instead (`WindowPicture`): the color most
   of its frame shows, its ground, against the color most of its glyphs
-  show, kept as a failure under 4.5:1. The picture reads a frame as
-  marks: the commonest color drawn, with its mixes with the ground, its
-  glyphs' edges; then the commonest of what is left, and so on, up to
-  three. A run drawn solid in one of those mixes is a mark of its own,
-  a fainter text of the same hue beside the first: each pixel of an
-  edge has one beside it standing further from the ground, a run's
-  have none.
+  show, kept as a failure under 4.5:1. The picture reads a frame's
+  ground as the color with the most pixels like it, a material's dither
+  a level apart counted together, which heavy figures outnumber level by
+  level; and its marks: the commonest color drawn, with its mixes with
+  the ground, its glyphs' edges; then the commonest of what is left,
+  and so on, up to three. A run drawn solid in one of those mixes is a
+  mark of its own, a fainter text of the same hue beside the first:
+  each pixel of an edge has one beside it standing further from the
+  ground, a run's have none.
   A text is measured only when its frame is one mark; an icon, a cover,
   a badge or a faint run beside a readable name would otherwise be
   measured for it. So a faint text still fails, and so does one the

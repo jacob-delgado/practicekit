@@ -269,4 +269,41 @@ final class ContrastInPictureUITests: UITestCase {
         // Assert
         XCTAssertFalse(isMisjudged, "the square's 12.8:1 isn't the faint text's")
     }
+
+    /// A text's frame in a window 20 points square: pixels 4 to 35
+    /// across, 8 to 27 down.
+    private let wideFrame = CGRect(x: 102, y: 104, width: 16, height: 10)
+
+    /// The sidebar's material, dithered a level apart pixel by pixel.
+    private let dither: [UInt32] = [0x24282A, 0x25292B]
+
+    /// Heavy white figures, two columns in three, which outnumber each
+    /// level of the ground's dither though not the two together, and
+    /// after them a faint run, #4A4E50, 1.8:1, as " bpm" after a tempo:
+    /// the dither is the ground, so the run is measured against it, and
+    /// the text kept. The figures' white was taken for the ground.
+    func testHeavyFiguresOutnumberingEachLevelOfADitherAreNotTheGround() throws {
+        // Arrange
+        let tempo = try WindowPicture.drawn(
+            (0..<1_600).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                let ground = dither[(row + column) % 2]
+                guard (10...25).contains(row) else { return ground }
+                if (4...25).contains(column), column % 3 != 2 { return 0xFFFFFF }
+                if (29...33).contains(column), (14...21).contains(row), column % 2 == 1 {
+                    return 0x4A4E50
+                }
+                return ground
+            },
+            width: 40)
+
+        // Act
+        let reading = tempo.reading(of: wideFrame)
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: wideFrame, in: tempo)
+
+        // Assert
+        XCTAssertFalse(reading.hasPrefix("on #FFFFFF"), "the ground isn't white: \(reading)")
+        XCTAssertFalse(isMisjudged, "a faint run after heavy figures is kept")
+    }
 }
