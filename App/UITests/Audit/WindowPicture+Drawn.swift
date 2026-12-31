@@ -14,8 +14,12 @@ extension WindowPicture {
     }
 
     /// A window at (100, 100) drawn at 2x, `width` pixels wide, its
-    /// pixels `colors`, 0xRRGGBB in sRGB, row by row from the top.
-    static func drawn(_ colors: [UInt32], width: Int) throws -> WindowPicture {
+    /// pixels `colors`, 0xRRGGBB in sRGB, row by row from the top; or
+    /// the picture of part of `window`, where given, as a window partly
+    /// off its display could be pictured.
+    static func drawn(
+        _ colors: [UInt32], width: Int, of window: CGRect? = nil
+    ) throws -> WindowPicture {
         var bytes = colors.flatMap { color -> [UInt8] in
             [UInt8(color >> 16 & 0xFF), UInt8(color >> 8 & 0xFF), UInt8(color & 0xFF), 0xFF]
         }
@@ -31,7 +35,8 @@ extension WindowPicture {
         }
         return WindowPicture(
             image: image,
-            window: CGRect(x: 100, y: 100, width: Double(width) / 2, height: Double(height) / 2))
+            window: window
+                ?? CGRect(x: 100, y: 100, width: Double(width) / 2, height: Double(height) / 2))
     }
     /// A window of `ground`, white unless given, and in the text's `frame`
     /// (`offAWholePoint`, pixels 10 to 29 across and 5 to 12 down;

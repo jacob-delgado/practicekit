@@ -41,9 +41,17 @@ struct WindowPicture {
     /// on Retina: the picture's pixels against the points of the window's
     /// frame. Not the size of XCTest's image of it, which macOS 27.3 gives
     /// in pixels too: that read 1 on Retina, and the filter dropped every
-    /// contrast issue everywhere (found 2026-12-23).
+    /// contrast issue everywhere (found 2026-12-23). 0 where the picture
+    /// isn't the whole window at a whole scale, within a pixel each way,
+    /// as a window partly off its display could be pictured: every frame
+    /// would be measured in another's pixels.
     var scale: Double {
-        window.width > 0 ? (Double(image.width) / window.width).rounded() : 0
+        guard window.width > 0, window.height > 0 else { return 0 }
+        let scale = (Double(image.width) / window.width).rounded()
+        let isWhole =
+            abs(Double(image.width) - window.width * scale) <= 1
+            && abs(Double(image.height) - window.height * scale) <= 1
+        return isWhole ? scale : 0
     }
 
     /// What a frame draws: its ground, and the marks on it.
