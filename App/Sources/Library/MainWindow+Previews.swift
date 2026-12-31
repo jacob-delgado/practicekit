@@ -1,27 +1,16 @@
 import Library
 import SwiftUI
 
-// The main window's previews: empty, with songs, at its smallest and
-// with a save that failed. MainWindow.swift keeps the window.
+// The main window at its smallest, and in the states a person reaches
+// less often: no song chosen, a song that can't play, a save that
+// failed. MainWindow.swift keeps the window's first previews, empty and
+// with songs.
 //
 // Debug only, as `OpenLibrary.empty()` is: Swift type-checks a preview in
 // every build.
 #if DEBUG
-    #Preview("Empty library") {
-        mainWindowPreview()
-    }
-
-    #Preview("Empty library, dark") {
-        mainWindowPreview()
-            .preferredColorScheme(.dark)
-    }
-
     #Preview("Empty library, the smallest window") {
         mainWindowPreview(width: 760, height: 560)
-    }
-
-    #Preview("A library of songs") {
-        mainWindowPreview(songs: PreviewLibrary.songs)
     }
 
     #Preview("A library of songs, the smallest window") {

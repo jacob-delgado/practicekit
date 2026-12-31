@@ -296,6 +296,24 @@ struct MainWindow: View {
     }
 }
 
+// The window's first previews, empty and with songs; the rest are in
+// MainWindow+Previews.swift. Debug only, as `OpenLibrary.empty()` is:
+// Swift type-checks a preview in every build.
+#if DEBUG
+    #Preview("Empty library") {
+        mainWindowPreview()
+    }
+
+    #Preview("Empty library, dark") {
+        mainWindowPreview()
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("A library of songs") {
+        mainWindowPreview(songs: PreviewLibrary.songs)
+    }
+#endif
+
 /// The sidebar (``LibrarySidebar``), on the window's library and models.
 extension MainWindow {
     private var sidebar: some View {
