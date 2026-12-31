@@ -296,10 +296,11 @@ final class ContrastInPictureUITests: UITestCase {
 
     /// Graphite's Journal row in Dark Mode: an icon in a gray that lies
     /// between the sidebar and white, #8C8D8E, seven pixels wide and
-    /// sixteen tall, then more pixels of words in white, shorter. The icon's pixels by the
-    /// ground are white's edges and drawn solid, a mark of its own; those
-    /// further in are that mark's too, not a second mark of the same
-    /// gray, which, drawn on the first, was measured against it at 1:1.
+    /// sixteen tall, then more pixels of words in white, shorter. The
+    /// icon's pixels by the ground are white's edges and drawn solid, a
+    /// mark of its own; those further in are that mark's too, not a
+    /// second mark of the same gray, which, drawn on the first, was
+    /// measured against it at 1:1.
     /// So the icon, at 4.4:1, is the row's, and the row is left out: the
     /// audit failed it in Tab and Modes, where it reads well (2026-12-30).
     func testAGrayIconWiderThanItsEdgesIsOneMark() throws {
