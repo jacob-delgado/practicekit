@@ -859,15 +859,16 @@ The root's binding references apply; these are the decisions already made:
   name's edges pass through every gray between it and the sidebar. The
   icon is the first mark, no wider than the row is tall, the others
   drawn two points or more past it but for what is drawn on it (a song's
-  cover and its note), and is held to a graphic's 3:1; every other mark
-  to the text's 4.5:1. A first mark as wide as the label's first word,
-  before a rest too narrow to hold the whole label, is that word, not an
-  icon, and is held to 4.5:1 too (`LabelWidths`, measured in the system
-  font, the words its label's, or its value's where the label is empty,
-  as the system's rows give theirs). The audit raised no issue for such
-  a text, a short first word at 3.2:1 before words that read, in either
-  appearance (2026-12-30), so no canary shows it:
-  `SidebarContrastUITests`' pictures hold the rule.
+  cover and its note), and is held to a graphic's 3:1, and what is
+  drawn on it to 3:1 against it; every other mark to the text's 4.5:1.
+  A first mark as wide as the label's first word, before a rest too
+  narrow to hold the whole label, is that word, not an icon, and is held
+  to 4.5:1 too (`LabelWidths`, measured in the system font, the words
+  its label's, or its value's where the label is empty, as the system's
+  rows give theirs). The audit raised no issue for such a text, a short
+  first word at 3.2:1 before words that read, in either appearance
+  (2026-12-30), so no canary shows it: `SidebarContrastUITests`'
+  pictures hold the rule.
   The system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
   Mode; what the app adds there, a badge, a count, a caption or a faint
   start, is measured with them, and a cover, of more than three marks,
