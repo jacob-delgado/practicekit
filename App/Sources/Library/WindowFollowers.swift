@@ -108,6 +108,28 @@ struct SidebarGivesWay: ViewModifier {
     }
 }
 
+/// The window kept wide enough, while the session's screen shows its
+/// mixer, for the steps' panel, the player at its floor
+/// (``PlayerView/minimumWidth``) and the mixer as it opens, side by
+/// side: the window grows as the mixer opens in one narrower, as an
+/// inspector's column is never laid over the content. Elsewhere the
+/// window's own minimum holds.
+struct RoomForTheSessionsMixer: ViewModifier {
+    let session: SessionModel?
+    /// Whether the window shows the session's screen, Today.
+    let onTheSessionsScreen: Bool
+
+    /// The steps' panel (300, `SessionView`) and its divider, the player
+    /// at its floor and the mixer as it opens.
+    static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.idealWidth
+
+    func body(content: Content) -> some View {
+        content.frame(minWidth: showsMixer ? Self.width : nil)
+    }
+
+    private var showsMixer: Bool { onTheSessionsScreen && session?.showsMixer == true }
+}
+
 /// The split view's columns with the sidebar put away, for the session's
 /// hold on it. Retroactive, safely: the protocol is the package's own,
 /// which SwiftUI can't know, so no conformance of its own can clash.
