@@ -18,7 +18,8 @@
         static let words = "Text too faint to read"
         /// What the line in the bottom bar says.
         static let wordsInTheBar = "Text too faint to read, in the bar"
-        /// What the line whose top is off a whole point says.
+        /// What the line whose top is off a whole point says: its frame's
+        /// half point the picture rounds out to whole pixels.
         static let wordsOffAWholePoint = "Text too faint to read, off a whole point"
         /// What the line in the mixer, on the inspector's material, says.
         static let wordsInTheInspector = "Text too faint to read, in the inspector"

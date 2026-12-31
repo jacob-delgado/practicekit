@@ -28,7 +28,8 @@ final class AccessibilityAuditUITests: UITestCase {
     /// as the filter read their scale as 1 (found 2026-12-23). And it
     /// fails one in the bottom bar, outside the bar's display, the one
     /// part of the bar left out of contrast; one whose top is off a whole
-    /// point; one in the mixer, on the inspector's material; and in the
+    /// point, its frame's half point rounded out to whole pixels in the
+    /// picture; one in the mixer, on the inspector's material; and in the
     /// sidebar, on its material, a line of its own, one all but unseen,
     /// which the picture reads as nothing drawn, a row's words past its
     /// icon, a faint word before a readable count in one text, and

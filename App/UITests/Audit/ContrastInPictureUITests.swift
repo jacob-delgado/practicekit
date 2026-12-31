@@ -9,7 +9,9 @@ import XCTest
 final class ContrastInPictureUITests: UITestCase {
 
     /// A text's frame, its top off a whole point, as the step's countdown's
-    /// sat where the audit failed it.
+    /// sat where the audit failed it: the picture takes in the whole
+    /// pixels a half point touches (`pixels(in:)`), as every text the
+    /// audit fails is judged alike, on a whole point or off one.
     private let offAWholePoint = CGRect(x: 105, y: 102.5, width: 10, height: 4)
 
     /// The step's countdown as the audit failed it at a half point: its
