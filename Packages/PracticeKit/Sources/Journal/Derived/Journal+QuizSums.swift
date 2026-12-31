@@ -60,13 +60,14 @@ extension Journal {
     /// `person`'s quizzes from `first` on summed up: their ratings, as
     /// ``quizRatings(of:from:daysASlice:between:)`` reads them, and each
     /// of those days' scores, as each ended day keeps it, a row a day,
-    /// never its answers. A day under way keeps nothing, so it and the days after
-    /// it are folded from their answers, in the order taken, as the quiz
-    /// rates them: only today's, but for a day left under way before a
-    /// flight west. Read in a throwaway context and returned as values;
-    /// the scores before `first`, a decade of them, are read a slice at a
-    /// time (``quizScores(of:before:daysASlice:between:)``). Throws
-    /// ``Failure/derivedFactsUpdating`` while what it reads is rebuilt.
+    /// never its answers. A day under way keeps nothing, so it and the
+    /// days after it are folded from their answers, in the order taken,
+    /// as the quiz rates them: only today's, but for a day left under way
+    /// before a flight west. Read in a throwaway context and returned as
+    /// values; the scores before `first`, a decade of them, are read a
+    /// slice at a time (``quizScores(of:before:daysASlice:between:)``).
+    /// Throws ``Failure/derivedFactsUpdating`` while what it reads is
+    /// rebuilt.
     public func quizSums(of person: Person, from first: DayNumber) throws -> QuizSums {
         try checkDerivedFactsCurrent(of: person)
         let reading = readingContext()
