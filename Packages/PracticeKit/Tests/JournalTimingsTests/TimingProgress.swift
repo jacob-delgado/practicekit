@@ -9,8 +9,8 @@ import PracticeVocabulary
 /// sessions' long read a slice a turn, the practice days' and the tempo
 /// chart's the same; the song places, scales and card boxes; the card
 /// answers and the quiz's days a span of days a turn; the changes; then
-/// the measures of getting better, each span's card answers a slice a
-/// turn.
+/// the measures of getting better, each span's sessions and card
+/// answers a slice a turn.
 extension TimingScreens {
     func progress(lastDays: Int?) async throws -> Turns {
         let start =
@@ -47,13 +47,15 @@ extension TimingScreens {
             of: person, from: start, canPlay: [:], asOf: now,
             coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar,
             between: between)
-        try await figures(in: span, between: between)
+        try await figures(in: span, between: between, endingSlicesWith: endTurn)
         endTurn()
         return turns
     }
 
     /// Everything after the long reads, in the order the app reads it.
-    private func figures(in span: DateInterval, between: () async -> Void) async throws {
+    private func figures(
+        in span: DateInterval, between: () async -> Void, endingSlicesWith endTurn: () -> Void
+    ) async throws {
         try scaleFacts()
         let boxes = try journal.cardBoxes(for: person)
         _ = try journal.cardAnswerCount(for: person, ofCards: Set(boxes.keys))
@@ -65,20 +67,27 @@ extension TimingScreens {
         _ = try journal.changeHistory(for: person, in: span)
         _ = try journal.hasDrilledAChange(for: person, before: now)
         await between()
-        try await measuresOfGettingBetter(between: between)
+        try await measuresOfGettingBetter(between: between, endingSlicesWith: endTurn)
         _ = try journal.helpTaken(for: person, in: span)
     }
 
     /// The last 7 days against the 30 before them
     /// (`ProgressModel+GettingBetter.swift`).
-    private func measuresOfGettingBetter(between: () async -> Void) async throws {
+    private func measuresOfGettingBetter(
+        between: () async -> Void, endingSlicesWith endTurn: () -> Void
+    ) async throws {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return }
-        try journal.withSessions(for: person, in: spans) { recent, before in
-            for session in recent + before {
-                for (_, reps) in journal.itemReps(of: session) {
-                    _ = Journal.heldTempoEachDay(of: reps, inARow: Self.inARow)
-                }
-            }
+        for span in [spans.recent, spans.before] {
+            try await journal.readSliceBySlice(
+                of: person, in: span, calendar: calendar,
+                each: { [journal] sessions in
+                    for session in sessions {
+                        for (_, reps) in journal.itemReps(of: session) {
+                            _ = Journal.heldTempoEachDay(of: reps, inARow: Self.inARow)
+                        }
+                    }
+                    endTurn()
+                }, sessionsRead: { _ in })
         }
         for span in [spans.recent, spans.before] {
             _ = try journal.changeHistory(for: person, in: span)

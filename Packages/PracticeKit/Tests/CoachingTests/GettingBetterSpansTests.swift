@@ -38,7 +38,22 @@ struct GettingBetterSpansTests {
         return (journal, sam)
     }
 
-    @Test func aSessionPastMidnightIsComparedOnItsDay() throws {
+    /// The start of every session on the days of each of `spans`, read
+    /// as Progress reads them, a slice at a time.
+    private static func starts(
+        of person: Person, in spans: GettingBetterSpans, from journal: Journal
+    ) async throws -> (recent: [Date], before: [Date]) {
+        func starts(in span: DateInterval) async throws -> [Date] {
+            var starts: [Date] = []
+            try await journal.readSliceBySlice(
+                of: person, in: span, calendar: spans.calendar,
+                each: { starts += $0.map(\.startedAt) }, sessionsRead: { _ in })
+            return starts
+        }
+        return (try await starts(in: spans.recent), try await starts(in: spans.before))
+    }
+
+    @Test func aSessionPastMidnightIsComparedOnItsDay() async throws {
         // Arrange: a session begun at 11:40 PM in Los Angeles on Tuesday,
         // December 8, a week back: 2:40 AM Wednesday in New York
         let late = Self.today - 6 * Self.day + (2 * 60 + 40) * 60
@@ -47,16 +62,14 @@ struct GettingBetterSpansTests {
         let spans = try #require(GettingBetterSpans(endingOn: Self.now, calendar: Self.newYork))
 
         // Act
-        let starts = try journal.withSessions(for: sam, in: spans) {
-            ($0.map(\.startedAt), $1.map(\.startedAt))
-        }
+        let starts = try await Self.starts(of: sam, in: spans, from: journal)
 
         // Assert: Tuesday's, in the 30 days before the last 7
-        #expect(starts.0.isEmpty)
-        #expect(starts.1 == [late])
+        #expect(starts.recent.isEmpty)
+        #expect(starts.before == [late])
     }
 
-    @Test func eachSpanHoldsWholeDays() throws {
+    @Test func eachSpanHoldsWholeDays() async throws {
         // Arrange: sessions in New York on the day before the 30 days, at
         // 11 AM; on their first day, at 9 AM; on the day a week back, at
         // 9 AM and 11 AM, either side of 10 AM now; on the first of the
@@ -68,9 +81,7 @@ struct GettingBetterSpansTests {
         let spans = try #require(GettingBetterSpans(endingOn: Self.now, calendar: Self.newYork))
 
         // Act
-        let sessions = try journal.withSessions(for: sam, in: spans) {
-            (recent: $0.map(\.startedAt), before: $1.map(\.startedAt))
-        }
+        let sessions = try await Self.starts(of: sam, in: spans, from: journal)
 
         // Assert: December 9 through today, and the 30 days before,
         // November 9 through December 8
