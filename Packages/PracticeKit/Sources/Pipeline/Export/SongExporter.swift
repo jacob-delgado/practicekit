@@ -358,7 +358,13 @@ extension SongExporter {
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
-                plan.add(renamed: try songOptions.retagged(for: song).count)
+                let renamed = try songOptions.retagged(for: song)
+                plan.add(
+                    renamed: renamed.count,
+                    untimed: renamed.count {
+                        $0.variant.namesTempo(
+                            nil, in: $0.file, fileExtension: songOptions.format.fileExtension)
+                    })
                 let saved = song.withCoverAsSaved()
                 plan.addArtwork(
                     of: saved, toMixes: try songOptions.madeBeforeTheArtwork(of: saved).count)
@@ -396,12 +402,13 @@ extension SongExporter.Options {
         .sorted()
     }
 
-    /// The mixes of `song` made for a tempo it no longer has, by variant,
-    /// each a file's name in its mixes folder: counted as made, to be
-    /// renamed and retagged, never made again. None where these options
-    /// make every mix again, or where the variant has its mix at the
-    /// song's tempo already. Throws ``SongExporter/Failure/mixesNotRead``
-    /// when the song's mixes folder can't be read.
+    /// The mixes of `song` made for a tempo it no longer has, or before
+    /// it had one, by variant, each a file's name in its mixes folder:
+    /// counted as made, to be renamed and retagged, never made again.
+    /// None where these options make every mix again, or where the
+    /// variant has its mix at the song's tempo already. Throws
+    /// ``SongExporter/Failure/mixesNotRead`` when the song's mixes folder
+    /// can't be read.
     func retagged(for song: Song) throws -> [(variant: ExportVariant, file: String)] {
         guard !replacesExisting else { return [] }
         let existing = try SongExporter.existingFiles(in: song)
