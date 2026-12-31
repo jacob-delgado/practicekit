@@ -436,9 +436,10 @@ public enum Noticed {
 }
 
 /// What `read` says of a time in a calendar, read once a span of
-/// `component` of times in a row (an hour, a day), as it says the same of
-/// every time in one: read for each of a decade's reps or answers, the
-/// calendar took the main actor tens of milliseconds.
+/// `component` of times in a row (an hour, a day) and between the zone's
+/// changes of offset, where it says the same of every time: read for
+/// each of a decade's reps or answers, the calendar took the main actor
+/// tens of milliseconds.
 private struct OncePer<Value> {
     private let component: Calendar.Component
     private let calendar: Calendar
@@ -457,7 +458,22 @@ private struct OncePer<Value> {
     mutating func value(at date: Date) -> Value {
         if let last, date >= last.span.start, date < last.span.end { return last.value }
         let value = read(date)
-        last = calendar.dateInterval(of: component, for: date).map { ($0, value) }
+        last = calendar.dateInterval(of: component, for: date).map {
+            (clipped($0, at: date), value)
+        }
         return value
+    }
+
+    /// `span` cut at a change of the zone's offset inside it, to the side
+    /// `date` is on: the calendar's hour runs an hour on from the hour's
+    /// start, past a change off the hour (Pyongyang's half hour in 2018),
+    /// after which the calendar says another hour, or day.
+    private func clipped(_ span: DateInterval, at date: Date) -> DateInterval {
+        guard let change = calendar.timeZone.nextDaylightSavingTimeTransition(after: span.start),
+            change < span.end
+        else { return span }
+        return change > date
+            ? DateInterval(start: span.start, end: change)
+            : DateInterval(start: change, end: span.end)
     }
 }

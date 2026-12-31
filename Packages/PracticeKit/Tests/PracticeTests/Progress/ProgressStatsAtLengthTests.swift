@@ -147,6 +147,27 @@ struct ProgressStatsAtLengthTests {
 }
 
 extension ProgressStatsAtLengthTests {
+    /// Pyongyang put its clocks on half an hour at 11:30 PM on Friday,
+    /// May 4, 2018: from then its reps are Saturday's, past midnight.
+    @Test func aChangeOfTheClocksOffTheHourStartsItsHourThere() {
+        // Arrange: a rep every 97 seconds from 9 PM to 2 AM, there
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Pyongyang") ?? .gmt
+        let ninePM = Date(timeIntervalSince1970: 1_525_437_000)
+        let reps: [(item: PracticeItem?, rep: BestTimes.Rep)] = (0..<167).map { index in
+            (nil, BestTimes.Rep(at: ninePM + Double(index) * 97, isClean: index % 3 != 0))
+        }
+
+        // Act
+        let grid = BestTimes.grid([nil: reps.map(\.rep)], calendar: calendar)
+
+        // Assert
+        let expected = RepByRep.grid(reps, calendar: calendar)
+        #expect(
+            grid.mapValues { $0.mapValues(\.reps) } == expected.mapValues { $0.mapValues(\.reps) })
+        #expect(grid[7]?[.lateNight] != nil)
+    }
+
     /// A rep on the hour is that hour's, though one a second before it
     /// was the hour before's.
     @Test func aRepOnTheHourIsTheHoursItBegins() {
