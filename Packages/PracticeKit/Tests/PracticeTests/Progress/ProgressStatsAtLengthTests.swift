@@ -26,7 +26,13 @@ struct ProgressStatsAtLengthTests {
     /// A seeded history over 120 days.
     private struct History {
         var reps: [Noticed.Rep] = []
-        var itemReps: [BestTimes.Rep] = []
+        /// Each warm rep and what it was of, in the order played.
+        var itemReps: [(item: PracticeItem?, rep: BestTimes.Rep)] = []
+
+        /// The warm reps by item, as the grid takes them.
+        var repsByItem: [PracticeItem?: [BestTimes.Rep]] {
+            Dictionary(grouping: itemReps, by: \.item).mapValues { $0.map(\.rep) }
+        }
         var slowDowns: [Date] = []
         var lessonDays: [DayNumber] = []
         var answers: [GettingBetter.Answer] = []
@@ -68,7 +74,7 @@ struct ProgressStatsAtLengthTests {
                 history.reps.append(
                     Noticed.Rep(at: at, day: day, isClean: isClean, isColdRun: index == 0))
                 if index > 0 {
-                    history.itemReps.append(BestTimes.Rep(at: at, isClean: isClean, item: item))
+                    history.itemReps.append((item, BestTimes.Rep(at: at, isClean: isClean)))
                 }
                 at += Double.random(in: 5...60, using: &random)
             }
@@ -123,7 +129,7 @@ struct ProgressStatsAtLengthTests {
         let history = Self.history(seed: seed)
 
         // Act
-        let grid = BestTimes.grid(history.itemReps, calendar: Self.calendar)
+        let grid = BestTimes.grid(history.repsByItem, calendar: Self.calendar)
 
         // Assert
         let expected = RepByRep.grid(history.itemReps, calendar: Self.calendar)
@@ -240,20 +246,20 @@ private enum RepByRep {
     }
 
     static func grid(
-        _ reps: [BestTimes.Rep], calendar: Calendar
+        _ itemReps: [(item: PracticeItem?, rep: BestTimes.Rep)], calendar: Calendar
     ) -> [Int: [BestTimes.PartOfDay: BestTimes.Slot]] {
-        guard !reps.isEmpty else { return [:] }
+        guard !itemReps.isEmpty else { return [:] }
         let share = { (reps: [BestTimes.Rep]) in
             Double(reps.filter(\.isClean).count) / Double(reps.count)
         }
-        let usual = Dictionary(grouping: reps, by: \.item).mapValues(share)
-        let overall = share(reps)
+        let usual = Dictionary(grouping: itemReps, by: \.item).mapValues { share($0.map(\.rep)) }
+        let overall = share(itemReps.map(\.rep))
         var slots: [Int: [BestTimes.PartOfDay: [Double]]] = [:]
-        for rep in reps {
+        for (item, rep) in itemReps {
             let weekday = calendar.component(.weekday, from: rep.at)
             let part = BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
             slots[weekday, default: [:]][part, default: []].append(
-                (rep.isClean ? 1 : 0) - (usual[rep.item] ?? overall))
+                (rep.isClean ? 1 : 0) - (usual[item] ?? overall))
         }
         return slots.mapValues { parts in
             parts.mapValues { differences in

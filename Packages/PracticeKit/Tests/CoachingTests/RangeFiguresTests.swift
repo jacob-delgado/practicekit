@@ -93,8 +93,7 @@ struct RangeFiguresTests {
         #expect(figures.days.count == 2)
         #expect(figures.reps.count == 7)
         #expect(figures.reps.filter(\.isColdRun).count == 2)
-        #expect(figures.itemReps.count == 5)
-        #expect(figures.itemReps.allSatisfy { $0.item == .song(ana.song) })
+        #expect(figures.itemReps.mapValues(\.count) == [.song(ana.song): 5])
         #expect(figures.paced.count == 2)
     }
 
@@ -150,8 +149,9 @@ struct RangeFiguresTests {
         #expect(figures.reps.map(\.isClean) == [false, true, false, true, true, false])
         #expect(figures.reps.map(\.isColdRun) == [true, false, false, false, false, false])
         #expect(figures.clean.map(\.share) == [0.6])
-        #expect(figures.itemReps.map(\.at) == [at[1], at[3], at[4], at[5]])
-        #expect(figures.itemReps.map(\.item) == [.song(ana.song), .song(ana.song), nil, nil])
+        #expect(figures.itemReps[.song(ana.song)]?.map(\.at) == [at[1], at[3]])
+        #expect(figures.itemReps[nil]?.map(\.at) == [at[4], at[5]])
+        #expect(figures.itemReps.count == 2)
     }
 
     @Test func aSessionPastMidnightCountsOnTheDayItBegan() throws {
