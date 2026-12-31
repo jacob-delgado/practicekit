@@ -840,9 +840,11 @@ The root's binding references apply; these are the decisions already made:
   apart (more than three, a cover's), or that holds a mark too small to
   count of a color no mix of the others explains (a faint dot of another
   hue after a text), or a frame of no place, or a picture of part of the
-  window, whose scale reads 0 and fails the audit. A new rule leaves out
-  only what its picture tests show reads well, each with a test that
-  keeps the issue where it doesn't.
+  window, whose scale reads 0 and fails the audit. A rule needing a fact
+  the filter lacks takes the stricter reading: a first mark whose label
+  isn't known is a word, held to 4.5:1. A new rule leaves out only what
+  its picture tests show reads well, each with a test that keeps the
+  issue where it doesn't.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what
@@ -861,14 +863,16 @@ The root's binding references apply; these are the decisions already made:
   drawn two points or more past it but for what is drawn on it (a song's
   cover and its note), and is held to a graphic's 3:1, and what is
   drawn on it to 3:1 against it; every other mark to the text's 4.5:1.
-  A first mark as wide as the label's first word, before a rest too
-  narrow to hold the whole label, is that word, not an icon, and is held
-  to 4.5:1 too (`LabelWidths`, measured in the system font, the words
-  its label's, or its value's where the label is empty, as the system's
-  rows give theirs). The audit raised no issue for such a text, a short
-  first word at 3.2:1 before words that read, in either appearance
-  (2026-12-30), so no canary shows it: `SidebarContrastUITests`'
-  pictures hold the rule.
+  The first mark is an icon only where the marks after it hold the whole
+  label (`LabelWidths`, measured in the system font, the words its
+  label's, or its value's where the label is empty, as the system's rows
+  give theirs, or, for a row and its cell, which give neither, their
+  text's). Where the label is empty, says more than is drawn, or is
+  drawn smaller, as in a sidebar set to Small, nothing shows the first
+  mark isn't a short first word, and it is held to 4.5:1. The audit
+  raised no issue for such a text, a short first word at 3.2:1 before
+  words that read, in either appearance (2026-12-30), so no canary
+  shows it: `SidebarContrastUITests`' pictures hold the rule.
   The system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
   Mode; what the app adds there, a badge, a count, a caption or a faint
   start, is measured with them, and a cover, of more than three marks,
