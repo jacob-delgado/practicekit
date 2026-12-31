@@ -314,4 +314,65 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertNil(AuditedElement(describedAs: "\"Song A\" SomethingNew"))
         XCTAssertNil(AuditedElement(describedAs: "\"Song A\""))
     }
+
+    /// A window of the pictures `WindowPicture.dotted` draws, at (100,
+    /// 100), 20 by 10 points, holding `children`, and a sidebar's outline
+    /// whose frame runs past the window's bottom, as the outline's does
+    /// under the bar or past its last row, holding `inOutline`.
+    @MainActor
+    private func window(
+        holding children: [any XCUIElementSnapshot],
+        outlineHolding inOutline: [any XCUIElementSnapshot] = []
+    ) -> ElementSnapshotDouble {
+        let outline = ElementSnapshotDouble(
+            .outline, label: "Songs", frame: CGRect(x: 100, y: 100, width: 20, height: 30),
+            children: inOutline)
+        return ElementSnapshotDouble(
+            .window, frame: CGRect(x: 100, y: 100, width: 20, height: 10),
+            children: [outline] + children)
+    }
+
+    /// A symbol drawn at 3.3:1, #787878 on the sidebar's material, and
+    /// the filter of the window `placing` puts it in.
+    @MainActor
+    private func symbolAtThreeToOne(
+        placedBy placing: (ElementSnapshotDouble) -> ElementSnapshotDouble
+    ) throws -> (XCUIApplication.AuditFilter, ElementSnapshotDouble) {
+        let symbol = ElementSnapshotDouble(
+            .image, label: "Symbol", frame: CGRect(x: 105, y: 102, width: 10, height: 4))
+        let picture = try WindowPicture.dotted(ground: [0x24282A, 0x25292B], glyph: 0x787878)
+        let filter = XCUIApplication.AuditFilter(
+            windows: [placing(symbol)], lowResolution: false, picture: picture)
+        return (filter, symbol)
+    }
+
+    /// A symbol at 3.3:1 in the sidebar's outline: a graphic there is held
+    /// to 3:1, so left out.
+    @MainActor
+    func testASymbolInTheSidebarsOutlineIsJudgedAsTheSidebars() throws {
+        // Arrange
+        let (filter, symbol) = try symbolAtThreeToOne { window(holding: [], outlineHolding: [$0]) }
+
+        // Act
+        let isLeftOut = filter.leavesOutContrast(on: symbol)
+
+        // Assert
+        XCTAssertTrue(isLeftOut, "a symbol at 3.3:1 in the sidebar is left out")
+    }
+
+    /// The same symbol inside the outline's frame, which runs past the
+    /// window, but not in the outline: in the bottom bar under the
+    /// sidebar's column, or the title bar over it. It is the window's,
+    /// judged as any graphic there, and kept.
+    @MainActor
+    func testASymbolInTheSidebarsFrameButNotItsOutlineIsntTheSidebars() throws {
+        // Arrange
+        let (filter, symbol) = try symbolAtThreeToOne { window(holding: [$0]) }
+
+        // Act
+        let isLeftOut = filter.leavesOutContrast(on: symbol)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a symbol outside the outline isn't judged as the sidebar's")
+    }
 }
