@@ -2,7 +2,7 @@ import Foundation
 
 /// How a frame's pixels read as its ground and the marks drawn on it:
 /// which colors are the ground, which are a mark's or its edges', and
-/// which a fainter run's.
+/// what no mark explains, where the picture measures nothing.
 extension WindowPicture {
     /// The most marks a frame is read as: a text, a fainter run beside it
     /// and an icon. A frame of more is a picture, a cover, say, and isn't
@@ -59,7 +59,8 @@ extension WindowPicture {
     /// the rest being where two marks' edges meet. A run drawn solid in
     /// one of a mark's mixes, which no edge is, is a mark of its own
     /// (``fainterRun(among:in:ground:mark:)``). None where nothing but the
-    /// ground is drawn. Nil past ``mostMarks``.
+    /// ground is drawn. Nil past ``mostMarks``, or where what is left
+    /// holds a mark too small to count (``holdsAnUnexplainedMark(_:in:among:)``).
     static func marks(in pixels: Pixels, on ground: UInt32) -> [UInt32]? {
         let colors = pixels.colors
         let isGroundLike = colors.map { contrast($0, ground) < groundLike }
@@ -81,7 +82,27 @@ extension WindowPicture {
             }
             left.subtract(edges)
         }
-        return marks.count <= mostMarks ? marks : nil
+        guard marks.count <= mostMarks,
+            !holdsAnUnexplainedMark(left, in: pixels, among: [ground] + marks)
+        else { return nil }
+        return marks
+    }
+
+    /// Whether `left`, drawn pixels no mark's edges hold, holds two or more
+    /// beside one another that are a mix of no two of `colors`, the
+    /// ground and the marks: a mark too small to count, as a faint dot of
+    /// another hue after a text, which nothing would measure. One alone
+    /// is where three colors meet, as at the corner of two marks' edges.
+    private static func holdsAnUnexplainedMark(
+        _ left: Set<Int>, in pixels: Pixels, among colors: [UInt32]
+    ) -> Bool {
+        let pairs = colors.indices.flatMap { first in
+            colors.indices.dropFirst(first + 1).map { (colors[first], colors[$0]) }
+        }
+        let unexplained = left.filter { index in
+            !pairs.contains { isMix(pixels.colors[index], of: $0.0, and: $0.1) }
+        }
+        return pixels.groups(of: unexplained).contains { $0.count >= 2 }
     }
 
     /// The color of a run drawn solid in one of `mark`'s mixes with

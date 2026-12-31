@@ -837,9 +837,11 @@ The root's binding references apply; these are the decisions already made:
   nothing but its ground, as words all but unseen draw, is kept, not
   taken for words that all read (the canary's unseen line, which the
   sidebar's rule left out); so is one whose marks the picture can't tell
-  apart (more than three, a cover's). A new rule leaves out only what
-  its picture tests show reads well, each with a test that keeps the
-  issue where it doesn't.
+  apart (more than three, a cover's), or that holds a mark too small to
+  count of a color no mix of the others explains (a faint dot of another
+  hue after a text). A new rule leaves out only what its picture tests
+  show reads well, each with a test that keeps the issue where it
+  doesn't.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what

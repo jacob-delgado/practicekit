@@ -106,7 +106,9 @@ struct WindowPicture {
     /// What `frame`, on the screen, draws: its ground (``ground(of:)``),
     /// and the marks on it (``marks(in:on:)``), none where it draws
     /// nothing but the ground. Nil when the frame isn't all in the
-    /// picture, or draws more than three marks, as a cover does.
+    /// picture, or the picture can't tell its marks apart: more than
+    /// three, as a cover draws, or a mark too small to count of a color
+    /// no mix of the others explains.
     func drawing(in frame: CGRect) -> Drawing? {
         guard let pixels = pixels(in: frame),
             let ground = Self.ground(of: pixels.colors),
