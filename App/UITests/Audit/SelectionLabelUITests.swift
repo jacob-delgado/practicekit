@@ -219,8 +219,28 @@ final class SelectionLabelUITests: UITestCase {
             framed: acrossTheRow, in: row, sidebar: tallWindow)
 
         // Assert
-        XCTAssertTrue(
-            isLabel, "the system's label with its edges: \(row.reading(of: acrossTheRow))")
+        XCTAssertTrue(isLabel, "the system's label with its edges: \(reading(row))")
+    }
+
+    /// What a failure's report shows of a frame on the selection is what
+    /// the selection label's rule reads there: the label alone, its edges
+    /// white's. Read straight, the edges are a second mark the rule never
+    /// saw, #FFDE99, which sent anyone chasing a kept issue to the wrong
+    /// mark.
+    func testTheSelectionsReportReadsAsItsRuleDoes() throws {
+        // Arrange
+        let row = try yellowSelectedRow()
+
+        // Act
+        let report = reading(row)
+
+        // Assert
+        XCTAssertEqual(report, "on #FFC600: #FFFFFF at 1.58:1", "the label alone")
+    }
+
+    /// What `row` draws across it as the selection label's rule reads it.
+    private func reading(_ row: WindowPicture) -> String {
+        XCUIApplication.AuditFilter.selectionLabelReading(framed: acrossTheRow, in: row)
     }
 
     /// A text the app draws on the yellow selection in white at 55 in
@@ -241,10 +261,8 @@ final class SelectionLabelUITests: UITestCase {
 
         // Assert
         XCTAssertFalse(
-            isLabelWithCaption,
-            "a half-white caption is the app's: \(withCaption.reading(of: acrossTheRow))")
+            isLabelWithCaption, "a half-white caption is the app's: \(reading(withCaption))")
         XCTAssertFalse(
-            isHalfWhiteLabel,
-            "a half-white name is the app's: \(halfWhiteName.reading(of: acrossTheRow))")
+            isHalfWhiteLabel, "a half-white name is the app's: \(reading(halfWhiteName))")
     }
 }

@@ -427,16 +427,24 @@ extension XCUIApplication {
 
         /// Names the element of an issue that fails the test, and what the
         /// window's picture draws in its frame, as text in the results: the
-        /// audit's own report shows it only in a screenshot.
+        /// audit's own report shows it only in a screenshot. On the selected
+        /// row it adds the frame as the selection label's rule reads it,
+        /// edges as the Mac blends text, so the report shows the marks
+        /// that rule judged as well as the marks every other rule did.
         @MainActor
         private func name(
             _ issue: XCUIAccessibilityAuditIssue, on element: any XCUIElementSnapshot
         ) {
+            let asTheLabel =
+                onSelection.contains(Identity(element))
+                ? "; as the selection's label, "
+                    + Self.selectionLabelReading(framed: element.frame, in: picture)
+                : ""
             XCTContext.runActivity(
                 named: "Audit issue \"\(issue.compactDescription)\" on element type "
                     + "\(element.elementType.rawValue), label \"\(element.label)\", identifier "
                     + "\"\(element.identifier)\", value \"\(element.value ?? "")\", at \(element.frame), "
-                    + "drawn \(picture.reading(of: element.frame))"
+                    + "drawn \(picture.reading(of: element.frame))\(asTheLabel)"
             ) { _ in }
         }
 

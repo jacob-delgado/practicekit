@@ -298,12 +298,13 @@ struct WindowPicture {
     /// Whether `frame` draws marks, all of them in `color`, on a ground
     /// other than `place`'s in the window: as the system draws its
     /// selected row's label in the sidebar, white on the selection's
-    /// highlight. The sidebar's outline runs past the window, so its
-    /// ground is read from the part the window draws. Its edges are read
-    /// as the Mac blends text (``EdgeBlend/text``), as the system's label
-    /// on the yellow selection draws them off the straight line.
-    func drawsOnly(_ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect) -> Bool {
-        guard let drawing = measured(frame, blend: .text)?.drawing, !drawing.marks.isEmpty,
+    /// highlight, its edges read as `edges` gives. The sidebar's outline
+    /// runs past the window, so its ground is read from the part the
+    /// window draws.
+    func drawsOnly(
+        _ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect, edges: EdgeBlend
+    ) -> Bool {
+        guard let drawing = measured(frame, blend: edges)?.drawing, !drawing.marks.isEmpty,
             let pixels = pixels(in: place.intersection(window)),
             let placeGround = Self.ground(of: pixels.colors)
         else { return false }
@@ -312,9 +313,10 @@ struct WindowPicture {
     }
 
     /// What `frame` draws, in words, for a failure's report: its ground
-    /// and each mark's color and contrast, or that it isn't measured.
-    func reading(of frame: CGRect) -> String {
-        guard let drawing = drawing(in: frame) else { return "not measured" }
+    /// and each mark's color and contrast, or that it isn't measured, its
+    /// edges read as `edges` gives, straight unless given.
+    func reading(of frame: CGRect, edges: EdgeBlend = .straight) -> String {
+        guard let drawing = measured(frame, blend: edges)?.drawing else { return "not measured" }
         let marks = zip(drawing.marks, drawing.contrasts).map { mark, contrast in
             "\(Self.hex(mark)) at \(String(format: "%.2f", contrast)):1"
         }
