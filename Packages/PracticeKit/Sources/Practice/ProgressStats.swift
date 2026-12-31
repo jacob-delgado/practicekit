@@ -83,7 +83,8 @@ public enum GettingBetter {
     /// Each day's share of cards right the first time they came up that
     /// day, oldest day first; a card's later tries that day don't count.
     public static func rightFirstTime(_ answers: [Answer], calendar: Calendar) -> [Double] {
-        let byDay = Dictionary(grouping: answers) { calendar.startOfDay(for: $0.at) }
+        var days = OncePer(.day, in: calendar) { calendar.startOfDay(for: $0) }
+        let byDay = Dictionary(grouping: answers) { days.value(at: $0.at) }
         return byDay.keys.sorted().compactMap { day in
             var seen = Set<String>()
             let firsts = (byDay[day] ?? []).sorted { $0.at < $1.at }.filter {
@@ -192,14 +193,18 @@ public enum BestTimes {
         _ reps: [Rep], calendar: Calendar = .current
     ) -> [Int: [PartOfDay: Slot]] {
         guard !reps.isEmpty else { return [:] }
-        let usual = Dictionary(grouping: reps, by: \.item).mapValues(cleanShare)
+        let items = RepItems(reps)
         let overall = cleanShare(reps)
         var slots: [Int: [PartOfDay: [Double]]] = [:]
-        var hours = LocalHours(calendar: calendar)
-        for rep in reps {
-            let (weekday, hour) = hours.weekdayAndHour(of: rep.at)
-            let part = PartOfDay.of(hour: hour)
-            let difference = (rep.isClean ? 1 : 0) - (usual[rep.item] ?? overall)
+        var slotOf = OncePer(.hour, in: calendar) { date in
+            (
+                calendar.component(.weekday, from: date),
+                PartOfDay.of(hour: calendar.component(.hour, from: date))
+            )
+        }
+        for (rep, item) in zip(reps, items.ofEachRep) {
+            let (weekday, part) = slotOf.value(at: rep.at)
+            let difference = (rep.isClean ? 1 : 0) - items.cleanShares[item]
             slots[weekday, default: [:]][part, default: []].append(difference)
         }
         return slots.mapValues { parts in
@@ -219,6 +224,43 @@ public enum BestTimes {
 
     private static func cleanShare(_ reps: [Rep]) -> Double {
         Double(reps.filter(\.isClean).count) / Double(reps.count)
+    }
+
+    /// Each rep's item as a number, and each item's share of its reps
+    /// clean. An item is hashed once a run of reps of it in a row:
+    /// hashed for each of a decade's reps, twice, they took the main
+    /// actor most of a tenth of a second.
+    private struct RepItems {
+        /// Each rep's item, an index into ``cleanShares``.
+        let ofEachRep: [Int]
+        /// Each item's share of its reps clean, 0 to 1.
+        let cleanShares: [Double]
+
+        init(_ reps: [Rep]) {
+            var numbers: [PracticeItem?: Int] = [:]
+            var tallies: [(reps: Int, clean: Int)] = []
+            var last: (item: PracticeItem?, number: Int)?
+            var ofEachRep: [Int] = []
+            ofEachRep.reserveCapacity(reps.count)
+            for rep in reps {
+                let number: Int
+                if let last, last.item == rep.item {
+                    number = last.number
+                } else if let known = numbers[rep.item] {
+                    number = known
+                } else {
+                    number = tallies.count
+                    numbers[rep.item] = number
+                    tallies.append((0, 0))
+                }
+                last = (rep.item, number)
+                tallies[number].reps += 1
+                if rep.isClean { tallies[number].clean += 1 }
+                ofEachRep.append(number)
+            }
+            self.ofEachRep = ofEachRep
+            cleanShares = tallies.map { Double($0.clean) / Double($0.reps) }
+        }
     }
 }
 
@@ -266,11 +308,13 @@ public enum Noticed {
 
     /// Late at night (10 PM to 5 AM) against the rest of the day.
     public static func lateNights(_ reps: [Rep], calendar: Calendar = .current) -> String? {
-        var hours = LocalHours(calendar: calendar)
+        var partOf = OncePer(.hour, in: calendar) {
+            BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: $0))
+        }
         var late = Tally()
         var rest = Tally()
         for rep in reps where !rep.isColdRun {
-            if BestTimes.PartOfDay.of(hour: hours.weekdayAndHour(of: rep.at).hour) == .lateNight {
+            if partOf.value(at: rep.at) == .lateNight {
                 late.add(rep)
             } else {
                 rest.add(rep)
@@ -422,25 +466,29 @@ public enum Noticed {
     }
 }
 
-/// The weekday and hour of the day of a time in `calendar`, read from the
-/// calendar once an hour of times in a row: read for each of a decade's
-/// reps, they took the main actor a tenth of a second.
-private struct LocalHours {
-    let calendar: Calendar
-    /// The hour the last time read was in, and its weekday and hour of
-    /// the day.
-    private var hour: DateInterval?
-    private var last = (weekday: 1, hour: 0)
+/// What `read` says of a time in a calendar, read once a span of
+/// `component` of times in a row (an hour, a day), as it says the same of
+/// every time in one: read for each of a decade's reps or answers, the
+/// calendar took the main actor tens of milliseconds.
+private struct OncePer<Value> {
+    private let component: Calendar.Component
+    private let calendar: Calendar
+    private let read: (Date) -> Value
+    /// The span the last time read was in, and what `read` said of it.
+    private var last: (span: DateInterval, value: Value)?
 
-    init(calendar: Calendar) {
+    /// `read`, once a span of `component` in `calendar`.
+    init(_ component: Calendar.Component, in calendar: Calendar, read: @escaping (Date) -> Value) {
+        self.component = component
         self.calendar = calendar
+        self.read = read
     }
 
-    /// `date`'s weekday (1 is Sunday) and hour of the day.
-    mutating func weekdayAndHour(of date: Date) -> (weekday: Int, hour: Int) {
-        if let hour, date >= hour.start, date < hour.end { return last }
-        last = (calendar.component(.weekday, from: date), calendar.component(.hour, from: date))
-        hour = calendar.dateInterval(of: .hour, for: date)
-        return last
+    /// What `read` says of `date`.
+    mutating func value(at date: Date) -> Value {
+        if let last, date >= last.span.start, date < last.span.end { return last.value }
+        let value = read(date)
+        last = calendar.dateInterval(of: component, for: date).map { ($0, value) }
+        return value
     }
 }
