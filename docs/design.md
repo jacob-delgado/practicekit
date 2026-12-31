@@ -4382,8 +4382,9 @@ suggestion the user takes is recorded.
   finished in the last 7 days.", "No practice in the last 30 days.",
   "No sessions said how they felt in the last 12 weeks."): explaining a
   chart to someone who has used it for years reads as a history lost.
-- Filters: time range (week, 30 days, 12-week block, all; each that
-  many whole days, today among them), at the head
+- Filters: time range (Last 7 Days, Last 30 Days, Last 12 Weeks, All;
+  each but All that many whole days, today among them, never a calendar
+  week, which on the week's first day would be one day), at the head
   of the totals and charts it governs, below *Are you getting better?*,
   whose window is fixed and says so. The tempo chart reads the range's
   day summaries, a row a song or section a day, and for each song the
