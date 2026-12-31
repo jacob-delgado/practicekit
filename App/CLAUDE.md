@@ -942,11 +942,16 @@ The root's binding references apply; these are the decisions already made:
   eight levels off the straight line every other rule reads edges on,
   and only in the row and its cell: a text the app colors there,
   darker or fainter, as forcing a name's color did (`SongRow`), or
-  puts in a group of its own, is judged as the rest of the sidebar is. It is left out whatever the highlight's
-  contrast, in every accent: the highlight is the person's accent, the
-  white on it the system's drawing of it, as for every app, white on
-  yellow at 1.6:1 and on graphite at 2.9:1 in Light Mode
-  (`SelectionLabelUITests`).
+  puts in a group of its own, is judged as the rest of the sidebar
+  is. On the yellow selection, though, a text within about 1.2:1 of
+  the highlight is taken for its ground, and one within 1.1:1 of
+  white for white, so either, in the label's own frame, is left out
+  with it: there a fainter text is judged only from about two fifths
+  to three quarters of the way from the highlight to white. The label
+  is left out whatever the highlight's contrast, in every accent: the
+  highlight is the person's accent, the white on it the system's
+  drawing of it, as for every app, white on yellow at 1.6:1 and on
+  graphite at 2.9:1 in Light Mode (`SelectionLabelUITests`).
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
