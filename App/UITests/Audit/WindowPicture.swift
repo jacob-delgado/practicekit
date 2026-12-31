@@ -3,12 +3,13 @@ import Foundation
 import ImageIO
 
 /// A picture of the audited window, in which what a frame draws is
-/// measured as drawn: the color most of it shows, its ground, and the
-/// marks on it, each in a color of its own, its edges blending into the
-/// ground (``drawing(in:)``). The filter judges by it a text Apple's
-/// audit fails (`AuditFilter.isMisjudgedText(framed:in:)`), and what the
-/// app draws on a material of the system's. Where it can't tell what a
-/// frame draws, it measures nothing, and the audit's verdict stands.
+/// measured as drawn: the color most of it shows, with the colors like
+/// it, its ground, and the marks on it, each in a color of its own, its
+/// edges blending into the ground (``drawing(in:)``). The filter judges
+/// by it a text Apple's audit fails (`AuditFilter.isMisjudgedText(framed:in:)`),
+/// and what the app draws on a material of the system's. Where it can't
+/// tell what a frame draws, it measures nothing, and the audit's verdict
+/// stands.
 struct WindowPicture {
     /// Pixels closer to the ground than this are the ground: a material's
     /// dither and the faintest edges of the glyphs.
@@ -47,7 +48,8 @@ struct WindowPicture {
 
     /// What a frame draws: its ground, and the marks on it.
     struct Drawing {
-        /// The color most of the frame's pixels show.
+        /// The color most of the frame's pixels show, with the colors
+        /// like it (``ground(of:)``).
         let ground: UInt32
         /// Each mark's color, the commonest first.
         let marks: [UInt32]
@@ -101,14 +103,13 @@ struct WindowPicture {
         let words: [Double]
     }
 
-    /// What `frame`, on the screen, draws: its ground, the color most of
-    /// its pixels show, and the marks on it (``marks(in:on:)``), none
-    /// where it draws nothing but the ground. Nil when the frame isn't
-    /// all in the picture, or draws more than three marks, as a cover
-    /// does.
+    /// What `frame`, on the screen, draws: its ground (``ground(of:)``),
+    /// and the marks on it (``marks(in:on:)``), none where it draws
+    /// nothing but the ground. Nil when the frame isn't all in the
+    /// picture, or draws more than three marks, as a cover does.
     func drawing(in frame: CGRect) -> Drawing? {
         guard let pixels = pixels(in: frame),
-            let ground = Self.commonest(in: Self.counts(of: pixels.colors)),
+            let ground = Self.ground(of: pixels.colors),
             let marks = Self.marks(in: pixels, on: ground)
         else { return nil }
         let columns = marks.map { Self.columns(drawnSolidIn: $0, in: pixels, on: ground) }
@@ -183,14 +184,14 @@ struct WindowPicture {
     }
 
     /// Whether `frame` draws marks, all of them in `color`, on a ground
-    /// other than the one most of `place` shows in the window: as the
-    /// system draws its selected row's label in the sidebar, white on
-    /// the selection's highlight. The sidebar's outline runs past the
-    /// window, so its ground is read from the part the window draws.
+    /// other than `place`'s in the window: as the system draws its
+    /// selected row's label in the sidebar, white on the selection's
+    /// highlight. The sidebar's outline runs past the window, so its
+    /// ground is read from the part the window draws.
     func drawsOnly(_ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect) -> Bool {
         guard let drawing = drawing(in: frame), !drawing.marks.isEmpty,
             let pixels = pixels(in: place.intersection(window)),
-            let placeGround = Self.commonest(in: Self.counts(of: pixels.colors))
+            let placeGround = Self.ground(of: pixels.colors)
         else { return false }
         return Self.contrast(drawing.ground, placeGround) >= Self.groundLike
             && drawing.marks.allSatisfy { Self.contrast($0, color) < Self.groundLike }
