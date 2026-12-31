@@ -4040,8 +4040,8 @@ suggestion the user takes is recorded.
   until a scroll; the last count stays as the next is made, never
   blanking (the format stays radio buttons, as a pop-up has no press
   action the accessibility audit finds). At its
-  bottom left, where a Mac dialog keeps its help, *What the file names
-  mean* opens a popover (Escape closes it, never the sheet behind) on
+  bottom left, where a Mac dialog keeps its help, *What the File Names
+  Mean* (title case, as a Mac button is) opens a popover (Escape closes it, never the sheet behind) on
   what the files' names say that isn't plain
   words (the names keep their short forms), a sentence a line, in
   smaller text, as the people who read the names mostly never see the
@@ -4055,7 +4055,11 @@ suggestion the user takes is recorded.
   never a tape's slowdown), and, with such a song, its own bracket, a
   semitone a fret: "“[-2 semitones]” means the mix was moved down 2
   semitones (2 frets), for a guitar in standard tuning without a
-  capo." Every mix
+  capo."; and, for the first song with a tempo, what the BPM is: "“69
+  BPM” is the mix's own tempo, at its speed: the 75% mixes of a 92 BPM
+  song say 69 BPM." ("“92 BPM” is the song's tempo." with no slower
+  mixes), with "The BPM in a name is an estimate until you confirm the
+  song's tempo in Song › Song Tempo… (⌥⌘B)." while one isn't. Every mix
   already made says where they are and how to make them again ("Every
   mix of Harbor Road is already made, in “mixes” in the song's folder in
   your library. To make them again, turn on “Replace mixes already

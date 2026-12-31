@@ -452,4 +452,43 @@ extension ExportPlanTests {
                 " doesn't change. To make every mix again, turn on “Replace mixes already "
                     + "made”."), "\(plan.sentence)")
     }
+
+    struct TempoNamed: Sendable {
+        let tempo: SongTempo
+        let speeds: [Double]
+        let said: [String]
+    }
+
+    static let tempoNamed: [TempoNamed] = [
+        TempoNamed(
+            tempo: SongTempo(confirmedBPM: 92), speeds: [0.75],
+            said: [
+                "“69 BPM” is the mix's own tempo, at its speed: the 75% mixes of a 92 BPM song "
+                    + "say 69 BPM."
+            ]),
+        TempoNamed(
+            tempo: SongTempo(confirmedBPM: 92), speeds: [],
+            said: ["“92 BPM” is the song's tempo."]),
+        TempoNamed(
+            tempo: SongTempo(foundBPM: 92), speeds: [],
+            said: [
+                "“92 BPM” is the song's tempo.",
+                "The BPM in a name is an estimate until you confirm the song's tempo in Song › "
+                    + "Song Tempo… (⌥⌘B).",
+            ]),
+        TempoNamed(tempo: SongTempo(), speeds: [0.75], said: []),
+    ]
+
+    /// What the files' names say of a tempo: the mix's own, at its
+    /// speed, and that one not confirmed is an estimate.
+    @Test(arguments: tempoNamed)
+    func theFilesNamesSayWhatTheirTempoIs(_ named: TempoNamed) {
+        // Act
+        let plan = ExportPlan(
+            songs: .chosen(Self.song("Morning Tone", at: named.tempo)),
+            slowerSpeeds: named.speeds, toMake: 12)
+
+        // Assert
+        #expect(plan.fileNames.filter { $0.contains("BPM") } == named.said)
+    }
 }

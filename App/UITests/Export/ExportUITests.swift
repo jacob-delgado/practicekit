@@ -49,7 +49,7 @@ final class ExportUITests: UITestCase {
         XCTAssertFalse(quieter.exists, "the file names' key starts closed")
 
         // Act: what the file names mean
-        app.sheets.buttons["What the file names mean"].click()
+        app.sheets.buttons["What the File Names Mean"].click()
 
         // Assert: then put away
         XCTAssertTrue(quieter.appears(within: 5))
@@ -80,7 +80,7 @@ final class ExportUITests: UITestCase {
         app.typeKey("e", modifierFlags: .command)
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Export Practice Mixes"].appears(within: 10))
-        let key = sheet.buttons["What the file names mean"]
+        let key = sheet.buttons["What the File Names Mean"]
         XCTAssertTrue(key.appears(within: 10))
         let replace = sheet.checkBoxes["Replace mixes already made"]
         let (sheetBefore, replaceBefore) = (sheet.frame, replace.frame)

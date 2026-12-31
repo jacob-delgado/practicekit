@@ -228,9 +228,32 @@ public struct ExportPlan: Equatable, Sendable {
         let guitar =
             "“Guitar” in these names means the Guitar & Other track, so keys, horns, strings and "
             + "anything else that isn't drums, bass or vocals come and go with the guitar"
-        var sentences = [guitar] + MixRecipe.all.compactMap(\.nameMeans) + speeds
+        var sentences = [guitar] + MixRecipe.all.compactMap(\.nameMeans) + speeds + tempoMeans
         if let retuning = retunings.first { sentences.append(retuning.bracketMeans) }
         return sentences.map { "\($0)." }
+    }
+
+    /// What a tempo in the names means, for the first song with one: the
+    /// mix's own, at its speed, a slowed mix's worked out; and that one
+    /// not confirmed is an estimate. None with no tempo.
+    private var tempoMeans: [String] {
+        guard let tempo = songs.all.lazy.map(\.tempo).first(where: { $0.fullSpeedBPM != nil }),
+            let full = tempo.fullSpeedBPM
+        else { return [] }
+        var means = ["“\(full) BPM” is the song's tempo"]
+        if let speed = slowerSpeeds.first(where: { $0 < 1 }), let slowed = tempo.bpm(atSpeed: speed)
+        {
+            means = [
+                "“\(slowed) BPM” is the mix's own tempo, at its speed: the \(Self.percent(speed)) "
+                    + "mixes of a \(full) BPM song say \(slowed) BPM"
+            ]
+        }
+        if songs.all.contains(where: { $0.tempo.fullSpeedBPM != nil && !$0.tempo.isConfirmed }) {
+            means.append(
+                "The BPM in a name is an estimate until you confirm the song's tempo in Song › "
+                    + "Song Tempo… (⌥⌘B)")
+        }
+        return means
     }
 
     /// The mixes it gives their song's new artwork, said apart from those
