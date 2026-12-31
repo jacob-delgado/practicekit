@@ -69,7 +69,10 @@ extension WindowPicture {
     /// along it, so no step enters a mark. Its shades are the darkest and
     /// the lightest so reached; a pixel within them that nothing reaches,
     /// as the ground inside a glyph's counter, is the ground's as well.
-    static func ground(in pixels: Pixels, colored color: UInt32) -> Ground {
+    /// Nil where such a ground holds a run unlike the ground nearest it
+    /// (``holdsARunUnlikeTheGround(_:in:smooth:)``), which the picture
+    /// can't tell from the ground.
+    static func ground(in pixels: Pixels, colored color: UInt32) -> Ground? {
         let colors = pixels.colors
         let standing = colors.map { luminance($0) + 0.05 }
         let groundStanding = luminance(color) + 0.05
@@ -92,10 +95,48 @@ extension WindowPicture {
         else { return Ground(color: color, pixels: isGround, shades: [color]) }
         let within =
             min(standing[darkest], groundStanding)...max(standing[lightest], groundStanding)
+        let isTheGrounds = isGround.indices.map { isGround[$0] || within.contains(standing[$0]) }
+        guard !holdsARunUnlikeTheGround(isTheGrounds, in: pixels, smooth: isSmooth) else {
+            return nil
+        }
         return Ground(
-            color: color,
-            pixels: isGround.indices.map { isGround[$0] || within.contains(standing[$0]) },
-            shades: [color, colors[darkest], colors[lightest]])
+            color: color, pixels: isTheGrounds, shades: [color, colors[darkest], colors[lightest]])
+    }
+
+    /// How far, in pixels, the ground nearest a pixel is looked for
+    /// around it: four points at 2x.
+    private static let nearestReach = 8
+
+    /// Whether a ground that shades, `isGround`, holds three or more
+    /// pixels beside one another, drawn solid, that its colors take in
+    /// but that aren't settled in it, within a few levels of every pixel
+    /// beside them (`smooth`), and that are unlike the settled ground
+    /// nearest them, past ``groundLike``, both in their row and around
+    /// them: a faint run like the ground's color, or like a shade it
+    /// takes elsewhere in the frame, but not like the ground beside it. A
+    /// pixel beside what is drawn isn't asked, as glass darkens the
+    /// ground beside a glyph, as its shadow, past the ground a few pixels
+    /// away (DrillStep's chords, 2026-12-30).
+    private static func holdsARunUnlikeTheGround(
+        _ isGround: [Bool], in pixels: Pixels, smooth isSmooth: [Bool]
+    ) -> Bool {
+        let colors = pixels.colors
+        let isSettled = isGround.indices.map { isGround[$0] && isSmooth[$0] }
+        let isLike = { (index: Int, nearest: [Int]) in
+            !nearest.isEmpty
+                && nearest.allSatisfy { contrast(colors[$0], colors[index]) < groundLike }
+        }
+        let unlike = isGround.indices.filter { index in
+            isGround[index] && !isSettled[index]
+                && pixels.neighbors(of: index).allSatisfy { isGround[$0] }
+                && !isLike(index, pixels.nearestInItsRow(to: index, among: isSettled))
+                && !isLike(index, pixels.nearest(to: index, among: isSettled))
+        }
+        return pixels.groups(of: Set(unlike)).contains { group in
+            let run = group.map { colors[$0] }
+            guard let most = commonest(in: counts(of: run)) else { return false }
+            return run.filter { contrast($0, most) < sameStanding }.count >= 3
+        }
     }
 
     /// How many sRGB levels a material's shading, with its dither, moves a
@@ -312,6 +353,34 @@ extension WindowPicture {
                 }
             }
             return isSmooth
+        }
+
+        /// The pixels nearest the one at `index` in its row, left and
+        /// right, of those `marked` says are so.
+        func nearestInItsRow(to index: Int, among marked: [Bool]) -> [Int] {
+            let start = index - index % width
+            let left = (start..<index).last { marked[$0] }
+            let right = ((index + 1)..<(start + width)).first { marked[$0] }
+            return [left, right].compactMap { $0 }
+        }
+
+        /// The pixels nearest the one at `index` of those `marked` says
+        /// are so: all those the least reach away, across, down or corner
+        /// to corner, up to ``WindowPicture/nearestReach``, none further.
+        func nearest(to index: Int, among marked: [Bool]) -> [Int] {
+            let height = colors.count / width
+            let (row, column) = index.quotientAndRemainder(dividingBy: width)
+            for reach in 1...WindowPicture.nearestReach {
+                let rows = max(row - reach, 0)...min(row + reach, height - 1)
+                let columns = max(column - reach, 0)...min(column + reach, width - 1)
+                let ring = rows.flatMap { other in
+                    columns.filter { max(abs(other - row), abs($0 - column)) == reach }
+                        .map { other * width + $0 }
+                }
+                let found = ring.filter { marked[$0] }
+                if !found.isEmpty { return found }
+            }
+            return []
         }
 
         /// `indices` in groups of pixels beside one another.

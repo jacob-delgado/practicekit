@@ -142,8 +142,9 @@ struct WindowPicture {
     /// and the marks on it (``marks(in:on:)``), none where it draws
     /// nothing but the ground. Nil when the frame isn't all in the
     /// picture, or the picture can't tell its marks apart: more than
-    /// three, as a cover draws, or a mark too small to count of a color
-    /// no mix of the others explains.
+    /// three, as a cover draws, a mark too small to count of a color no
+    /// mix of the others explains, or a faint run on a ground that
+    /// shades, like the ground elsewhere in the frame but not beside it.
     func drawing(in frame: CGRect) -> Drawing? {
         measured(frame)?.drawing
     }
@@ -151,10 +152,10 @@ struct WindowPicture {
     /// What `frame` draws (``drawing(in:)``), and its pixels.
     private func measured(_ frame: CGRect) -> (drawing: Drawing, pixels: Pixels)? {
         guard let pixels = pixels(in: frame),
-            let color = Self.ground(of: pixels.colors)
+            let color = Self.ground(of: pixels.colors),
+            let ground = Self.ground(in: pixels, colored: color),
+            let marks = Self.marks(in: pixels, on: ground)
         else { return nil }
-        let ground = Self.ground(in: pixels, colored: color)
-        guard let marks = Self.marks(in: pixels, on: ground) else { return nil }
         return (Drawing(ground: color, shades: ground.shades, marks: marks), pixels)
     }
 
