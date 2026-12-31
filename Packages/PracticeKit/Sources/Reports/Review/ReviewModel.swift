@@ -42,15 +42,31 @@ public final class ReviewModel {
     @ObservationIgnored public let url: URL
     @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
     @ObservationIgnored private let drafts: ReplyDrafts?
+    /// The wait before a change is kept.
+    @ObservationIgnored private let waitingToKeep: @Sendable () async throws -> Void
 
     /// The report at `url`, read by `readReport`, its replies kept in
-    /// `drafts`: none in a preview.
-    public init(
+    /// `drafts`: none in a preview. A change is kept half a second after
+    /// the last.
+    public convenience init(
         url: URL, readReport: @escaping (URL) throws -> PracticeReport, drafts: ReplyDrafts?
+    ) {
+        self.init(
+            url: url, readReport: readReport, drafts: drafts,
+            waitingToKeep: { try await Task.sleep(for: .milliseconds(500)) })
+    }
+
+    /// The report at `url`, read by `readReport`, its replies kept in
+    /// `drafts`, a change kept once `waitingToKeep` ends after the last:
+    /// the clock's half second, or a wait a test ends.
+    package init(
+        url: URL, readReport: @escaping (URL) throws -> PracticeReport, drafts: ReplyDrafts?,
+        waitingToKeep: @escaping @Sendable () async throws -> Void
     ) {
         self.url = url
         self.readReport = readReport
         self.drafts = drafts
+        self.waitingToKeep = waitingToKeep
     }
 
     /// What went wrong with this Mac's copy of the reply as sent: the one
@@ -249,11 +265,17 @@ public final class ReviewModel {
         state = .reviewing(report, draft)
     }
 
-    /// Keeps the reply as written half a second after the last change.
+    /// Keeps the reply as written once its wait ends after the last
+    /// change, half a second.
     private func keepWrittenSoon() {
         guard drafts != nil else { return }
-        let keep = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
+        let keep = Task { [weak self, waitingToKeep] in
+            do {
+                try await waitingToKeep()
+            } catch {
+                return  // Called off: a later change waits again, or all was kept.
+            }
+            // Called off as the wait ended, its wake already queued.
             guard !Task.isCancelled else { return }
             self?.keepWritten()
         }

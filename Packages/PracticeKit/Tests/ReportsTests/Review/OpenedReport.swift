@@ -50,11 +50,18 @@ struct OpenedReport {
     }
 
     /// The window on the report, `reviewer` writing the reply: its
-    /// replies kept in `drafts`, or in `reviewer`'s own.
-    func model(reviewer: String = OpenedReport.reviewer) -> ReviewModel {
+    /// replies kept in `reviewer`'s own folder, a change kept once
+    /// `waitingToKeep` ends, half a second unless a test says.
+    func model(
+        reviewer: String = OpenedReport.reviewer,
+        waitingToKeep: @escaping @Sendable () async throws -> Void = {
+            try await Task.sleep(for: .milliseconds(500))
+        }
+    ) -> ReviewModel {
         ReviewModel(
             url: root, readReport: { [report] _ in report },
-            drafts: ReplyDrafts(inLibrary: library, reviewer: reviewer))
+            drafts: ReplyDrafts(inLibrary: library, reviewer: reviewer),
+            waitingToKeep: waitingToKeep)
     }
 
     /// A review window's replies to the report, each reviewer's kept in
