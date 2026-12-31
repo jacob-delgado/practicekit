@@ -240,7 +240,7 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   `LaunchTunerUITests`, the Review window's in `WhoIsPracticingUITests`);
   the hold, the person menu, File › Who's Practicing and a window joining
   and leaving in `WhoIsPracticingUITests`; adding and removing people in
-  `PeopleUITests` and `SettingsUITests`. `PeopleModel`'s own rules
+  `PeopleUITests`. `PeopleModel`'s own rules
   (remove's order, the held sentence, the adding note) have only UI
   tests: the app target has no unit tests, and issue #327 moves them
   into the package.

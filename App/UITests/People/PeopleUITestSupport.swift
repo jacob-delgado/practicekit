@@ -1,7 +1,16 @@
 import XCTest
 
-/// The person menu, a second window and a song's time, as a person uses them.
+/// The person menu, Settings' window, a second window and a song's time,
+/// as a person uses them.
 extension XCTestCase {
+    /// Closes the Settings window with its close button: Command-W could
+    /// close the main window if it became key.
+    @MainActor
+    func closeSettings(in app: XCUIApplication) {
+        let settings = app.windows["com_apple_SwiftUI_Settings_window"]
+        settings.buttons[XCUIIdentifierCloseWindow].click()
+    }
+
     /// The person menu in `element`: the app, or one of its windows.
     @MainActor
     func personMenu(in element: XCUIElement) -> XCUIElement {

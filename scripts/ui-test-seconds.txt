@@ -46,7 +46,7 @@
 10 NavigationUITests
 20 NotesUITests
 106 OnlineLookupsUITests
-57 PeopleUITests
+93 PeopleUITests
 354 PersonSwitchUITests
 246 PlanUITests
 213 PlayerUITests
@@ -71,7 +71,7 @@
 71 SessionSummaryUITests
 181 SessionUITests
 262 SetlistUITests
-137 SettingsUITests
+101 SettingsUITests
 7 SidebarUITests
 104 SongClickUITests
 17 SongKeyUITests

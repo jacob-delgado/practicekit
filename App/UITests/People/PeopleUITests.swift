@@ -1,8 +1,7 @@
 import XCTest
 
-/// People added in Settings, as an open window's person menu shows them;
-/// one added mid-session is
-/// `SettingsUITests.testAPersonAddedMidSessionIsAddedButNotChosen`'s.
+/// People added and removed in Settings, as an open window's person menu
+/// shows them, one added or removed mid-session among them.
 /// Adding from the person menu, and its sheet's audit, are steps of
 /// `WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`.
 /// Every other test that needs people starts with them added
@@ -300,5 +299,113 @@ final class PeopleUITests: UITestCase {
             consequence.appears(within: 5), "the move is asked, saying what goes", file: file,
             line: line)
         return consequence.label + " " + (consequence.value as? String ?? "")
+    }
+}
+
+/// Removing someone in Settings, and adding someone while a session is
+/// on.
+extension PeopleUITests {
+    @MainActor
+    func testRemovingAPersonAsksFirst() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam"]).launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
+        app.toolbars.buttons["People"].click()
+        XCTAssertTrue(app.buttons["Remove Sam"].appears(within: 5))
+
+        // Act
+        app.buttons["Remove Sam"].click()
+        let asked = app.staticTexts["Remove Sam?"].appears(within: 5)
+        app.sheets.buttons["Remove Sam"].firstMatch.click()
+
+        // Assert
+        XCTAssertTrue(asked, "removing asks first")
+        XCTAssertTrue(app.buttons["Edit Sam"].disappears(within: 10))
+    }
+
+    /// The only check that removing the person practicing ends a session
+    /// open in a window (`PeopleModel.remove` calling
+    /// `endSessionsForRemoval`, which reaches `SessionFlow.endForRemoval`),
+    /// whose rule
+    /// `PersonSwitcherTests.aRemovalEndsEverySessionAndHoldsWhoIsPracticingNoMore`
+    /// pins.
+    @MainActor
+    func testRemovingThePersonPracticingEndsTheirSessionSafely() throws {
+        // Arrange: Sam practicing
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
+
+        // The rig plays through it, so ending it starts free play for Sam
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Turn Amp On"].click()
+
+        // Act: Sam is removed in Settings mid-session
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
+        app.toolbars.buttons["People"].click()
+        remove("Sam", in: app)
+        closeSettings(in: app)
+
+        // Assert: the session ended with them, the rig stopped as whoever
+        // is left took over, recording nothing for the removed person, and
+        // the window carries on, free to switch who's practicing again
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Start a Session…"].appears(within: 10))
+        XCTAssertTrue(app.buttons["Turn Amp On"].appears(within: 5))
+        XCTAssertFalse(app.buttons["Count This as Practice"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["Library problem"].exists)
+        waitUntil(personMenu(in: app), saysHeld: nil)
+    }
+
+    /// The only check of the Add sheet's note while a session is on
+    /// (`PeopleModel.addingNote`, shown by Settings' sheet); that Alex
+    /// isn't chosen is pinned by
+    /// `PersonSwitchTests.aChoiceWhileASessionHoldsWhoIsPracticingIsRefused`.
+    /// The note's words are in `PeopleModel`, in the app target, which has
+    /// no unit tests; issue #327 moves them into the package to pin them
+    /// there.
+    @MainActor
+    func testAPersonAddedMidSessionIsAddedButNotChosen() throws {
+        // Arrange: Sam practicing, mid-session
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Sam")
+        app.chooseSong("Song A")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["People"].appears(within: 10))
+
+        // Act: Alex is added in Settings, then the session ends
+        app.toolbars.buttons["People"].click()
+        app.buttons["Add Person…"].click()
+        XCTAssertTrue(app.sheets.textFields.firstMatch.appears(within: 5))
+        app.sheets.textFields.firstMatch.click()
+        app.typeText("Alex")
+        let why = "Sam's session is on, so Alex won't be chosen yet."
+        let said = app.sheets.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", why, why)
+        ).firstMatch.appears(within: 5)
+        app.sheets.buttons["Add"].click()
+        closeSettings(in: app)
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+
+        // Assert: the sheet said so; Sam practices on, with Alex in the menu
+        XCTAssertTrue(said, why)
+        let menu = personMenu(in: app)
+        waitUntil(menu, saysHeld: nil)
+        XCTAssertFalse(app.descendants(matching: .any)["Who's practicing: Alex"].exists)
+        XCTAssertEqual(menu.label, "Who's practicing: Sam")
+        menu.click()
+        XCTAssertTrue(app.popovers.buttons["Alex"].appears(within: 5))
     }
 }
