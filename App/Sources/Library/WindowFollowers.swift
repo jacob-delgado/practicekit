@@ -115,11 +115,12 @@ struct SidebarGivesWay: ViewModifier {
 /// grows as the person opens the mixer, as an inspector's column is never
 /// laid over the content, and holds still from a step with a song to one
 /// without, and neither the sidebar nor the mixer dragged wider squeezes
-/// the player. It grows
-/// right, as windows do, and left for a sidebar coming in, so nothing in
-/// it moves, each only as far as its screen allows
-/// (``SessionRoom/anchorToGrow(_:to:leading:within:)``). Full screen, the
-/// Mac sizes the window; elsewhere its own minimum holds.
+/// the player. It grows right, as windows do, and left for a sidebar
+/// coming in, so nothing in it moves, each only as far as its screen
+/// allows (``SessionRoom/anchorToGrow(_:to:leading:within:)``). As the
+/// mixer closes, or the session ends, it gives back the width it took,
+/// unless the person resized the window meanwhile. Full screen, the Mac
+/// sizes the window; elsewhere its own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
@@ -137,6 +138,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// runs this body then. Nil until the first of those, the window read
     /// as the body runs.
     @State private var space: WindowSpace?
+    @State private var growth = RoomGrowth()
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer at its widest, so dragging it wider leaves the player its
@@ -148,6 +150,16 @@ struct RoomForTheSessionsMixer: ViewModifier {
         let least = leastWidth
         return content.frame(minWidth: least.map { CGFloat($0) })
             .windowResizeAnchor(anchor(growingTo: least))
+            // As the least changes, before the window grows to it.
+            .onChange(of: least) { _, asked in
+                growth.grows(window, to: asked, anchor: anchor(growingTo: asked))
+            }
+            .onInteractiveResizeChange { resizing in
+                if resizing { growth.forget() }
+            }
+            .onChange(of: session?.mixerKeptOpen == true) { _, open in
+                if !open { growth.giveBack(models.window) }
+            }
             .onReceive(windowMoves) { _ in readSpace() }
             .onReceive(screensChange) { _ in readSpace() }
     }
@@ -186,6 +198,9 @@ struct RoomForTheSessionsMixer: ViewModifier {
     private func readSpace() {
         let now = Self.space(of: window)
         if now != space { space = now }
+        // Full screen keeps its own frame, and gives the window's back
+        // as it leaves.
+        if now == .fullScreen { growth.forget() }
     }
 
     /// Any window moved to another screen, or in or out of full screen:
@@ -201,6 +216,50 @@ struct RoomForTheSessionsMixer: ViewModifier {
     private var screensChange: NotificationCenter.Publisher {
         NotificationCenter.default.publisher(
             for: NSApplication.didChangeScreenParametersNotification)
+    }
+}
+
+/// What the session's room grew the window by, to give back as the
+/// mixer closes: its width before the room first grew it, how far it
+/// grew left, and the width it last grew to. Written as the room's least
+/// changes, before the window grows, never by a body, so an object
+/// nothing observes.
+@MainActor
+final class RoomGrowth {
+    private var before: Double?
+    private var left = 0.0
+    private var grownTo: Double?
+
+    /// The room asks `window` for `least`, growing it about `anchor`
+    /// where it's narrower.
+    func grows(_ window: NSWindow?, to least: Double?, anchor: UnitPoint?) {
+        guard let window, let least else { return }
+        let width = Double(window.frame.width)
+        guard least > width + 0.5 else { return }
+        if before == nil { before = width }
+        left += Double(anchor?.x ?? 0) * (least - width)
+        grownTo = least
+    }
+
+    /// Narrows `window` by what the room grew it by, from the sides it
+    /// grew on, unless the person has resized it since.
+    func giveBack(_ window: NSWindow?) {
+        defer { forget() }
+        guard let window, let before, let grownTo,
+            abs(Double(window.frame.width) - grownTo) < 0.5
+        else { return }
+        var frame = window.frame
+        frame.origin.x += left
+        frame.size.width = before
+        window.setFrame(frame, display: true, animate: true)
+    }
+
+    /// Nothing to give back: the person resized the window, or it went
+    /// full screen.
+    func forget() {
+        before = nil
+        left = 0
+        grownTo = nil
     }
 }
 
