@@ -130,4 +130,47 @@ final class GroundInPictureUITests: UITestCase {
         XCTAssertFalse(
             isMisjudged, "a faint wedge beside white is kept: \(picture.reading(of: frame))")
     }
+
+    /// A text's frame in a window 30 points by 20: pixels 4 to 55 across,
+    /// 8 to 31 down.
+    private let frameOnAShadingGround = CGRect(x: 102, y: 104, width: 26, height: 12)
+
+    /// White strokes on a ground that shades a level a row down the
+    /// frame, #2B2B2D to #424244, and beside them a faint run of `color`
+    /// in `rows`, as " bpm" after a tempo.
+    private func faintRun(_ color: UInt32, inRows rows: ClosedRange<Int>) throws -> WindowPicture {
+        try WindowPicture.drawn(
+            (0..<2_400).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 60)
+                let level = UInt32(0x2B + max(row - 8, 0))
+                if (8...31).contains(row), (20...33).contains(column), column % 4 < 2 {
+                    return 0xFFFFFF
+                }
+                if rows.contains(row), [40, 41, 44, 45].contains(column) { return color }
+                return level * 0x01_0100 + level + 2
+            },
+            width: 60)
+    }
+
+    /// A faint run, #38393B, 1.2:1 against the ground beside it, as dark
+    /// as the ground lower down and like the frame's ground color: the
+    /// ground's colors hold it, but not the ground's nearest it, so the
+    /// picture can't tell it from the ground, the frame isn't measured,
+    /// and the text is kept. Any pixel like the ground's color, or within
+    /// its shades, was the ground's anywhere in the frame, and the white,
+    /// read as the frame's one mark, was left out.
+    func testAFaintRunAsDarkAsTheGroundElsewhereIsKept() throws {
+        // Arrange
+        let picture = try faintRun(0x38393B, inRows: 9...14)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: frameOnAShadingGround, in: picture)
+
+        // Assert
+        XCTAssertFalse(
+            isMisjudged,
+            "a faint run on a shading ground is kept: \(picture.reading(of: frameOnAShadingGround))"
+        )
+    }
 }
