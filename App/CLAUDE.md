@@ -665,10 +665,8 @@ The root's binding references apply; these are the decisions already made:
   When you play cleanest. The app has no setting of its own, so a
   person sets it once for every app, and no code names Sunday or
   Monday. A span counted from today is said in days, never as a week
-  (the report sheet's "Last 7 Days"), so it means the same days to
-  whoever reads it, whatever their Mac's first day. One still breaks
-  it: Progress's "Week" range, which is the last 7 days, is renamed
-  "Last 7 Days" in 0.5.1.
+  (the report sheet's and Progress's "Last 7 Days"), so it means the
+  same days to whoever reads it, whatever their Mac's first day.
 - **A disclosure opens from its title too**, as a Mac disclosure's does
   (Finder's Get Info): `Disclosure`, never SwiftUI's `DisclosureGroup`,
   which opens only from its arrow, so a click on the title that looks
