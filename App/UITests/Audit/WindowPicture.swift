@@ -76,12 +76,24 @@ struct WindowPicture {
         }
     }
 
-    /// Where a frame's marks are drawn solid, column by column: what tells
-    /// a row's icon from its words.
-    struct MarkColumns {
+    /// Where a frame's marks are drawn solid, column by column and row by
+    /// row: what tells a row's icon from its words.
+    struct MarkPlaces {
+        /// The pixels each mark is drawn solid in, in the marks' order.
+        let solid: [[Int]]
+        /// The frame's width, in pixels.
+        let width: Int
         /// The columns each mark is drawn solid in, in pixels from the
         /// frame's left, in the marks' order.
         let columns: [IndexSet]
+
+        /// The places of the marks drawn solid in `solid`, each mark's
+        /// pixels in a frame `width` pixels wide, in the marks' order.
+        init(solid: [[Int]], width: Int) {
+            self.solid = solid
+            self.width = width
+            columns = solid.map { IndexSet($0.map { $0 % width }) }
+        }
 
         /// The columns each mark's own color spans, in the marks' order.
         var spans: [ClosedRange<Int>] {
@@ -92,7 +104,8 @@ struct WindowPicture {
         /// mark drawn first, no wider than `widest` pixels, every other
         /// mark drawn `apart` pixels or more past it, as a row's words
         /// stand apart from its icon, but for what is drawn on it, as a
-        /// cover's note is.
+        /// cover's note is, and taller than those others
+        /// (``standsTaller(_:)``).
         func leadingIcon(widest: Int, apart: Int) -> Int? {
             let spans = spans
             guard columns.count > 1,
@@ -105,7 +118,27 @@ struct WindowPicture {
             let standsApart = columns.indices.allSatisfy { mark in
                 mark == first || columns[mark].allSatisfy(isOnOrPast)
             }
-            return standsApart && icon.count <= widest ? first : nil
+            return standsApart && icon.count <= widest && standsTaller(first) ? first : nil
+        }
+
+        /// Whether `icon` reaches past what the other marks draw beside
+        /// it, outside its columns, above their tops and below their feet,
+        /// as the sidebar sets a row's symbol larger than its letters: its
+        /// icons stand 13 to 17.5 points tall, their words 9.5 to 11.5, in
+        /// every window picture of the audit's runs (2026-12-31). A word's
+        /// letters stand within the height of the words beside them, so a
+        /// short first word, which a label naming only the rest says
+        /// nothing of, is never taken for an icon.
+        func standsTaller(_ icon: Int) -> Bool {
+            let span = spans[icon]
+            let iconRows = IndexSet(solid[icon].map { $0 / width })
+            let besideRows = IndexSet(
+                solid.indices.filter { $0 != icon }.flatMap { solid[$0] }
+                    .filter { !span.contains($0 % width) }.map { $0 / width })
+            guard let top = iconRows.first, let bottom = iconRows.last,
+                let besideTop = besideRows.first, let besideBottom = besideRows.last
+            else { return false }
+            return top < besideTop && bottom > besideBottom
         }
 
         /// The columns every mark but `mark` spans, together, in pixels.
@@ -159,15 +192,15 @@ struct WindowPicture {
         return (Drawing(ground: color, shades: ground.shades, marks: marks), pixels)
     }
 
-    /// The columns of `pixels` that `mark` is drawn solid in: its own
+    /// The pixels of `pixels` that `mark` is drawn solid in: its own
     /// color but where it lies beside a pixel standing further from
     /// `ground`, which makes it another mark's edge, as a white name's
     /// edges on the sidebar pass through every gray between them, a
-    /// cover's gray too. Every column of its color, if it is drawn solid
+    /// cover's gray too. Every pixel of its color, if it is drawn solid
     /// in none.
-    private static func columns(
+    private static func pixels(
         drawnSolidIn mark: UInt32, in pixels: Pixels, on ground: UInt32
-    ) -> IndexSet {
+    ) -> [Int] {
         let colors = pixels.colors
         let standing = { (index: Int) in contrast(colors[index], ground) }
         let own = colors.indices.filter { contrast(colors[$0], mark) < groundLike }
@@ -175,7 +208,7 @@ struct WindowPicture {
             let most = standing(index) * sameStanding
             return pixels.neighbors(of: index).allSatisfy { standing($0) <= most }
         }
-        return IndexSet((solid.isEmpty ? own : solid).map { $0 % pixels.width })
+        return solid.isEmpty ? own : solid
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:
@@ -204,19 +237,21 @@ struct WindowPicture {
     /// own: the icon's, the first mark, if the others are drawn two
     /// points or more past it, but for what is drawn on it, as a song's
     /// cover holds its note, it is no wider than the frame is tall and
-    /// two points, as an icon stands in a square column, and the rest
-    /// holds the whole of `label`, so the first mark is no word of it
-    /// (``LabelWidths/isAllDrawn(within:)``); each mark's drawn on the
-    /// icon, against the icon; and every other mark's. Nil when the frame
-    /// isn't all in the picture, or the picture can't tell its marks
-    /// apart (``drawing(in:)``).
+    /// two points, as an icon stands in a square column, it stands taller
+    /// than the others, above and below (``MarkPlaces/standsTaller(_:)``),
+    /// and the rest holds the whole of `label`, so the first mark is no
+    /// word of it (``LabelWidths/isAllDrawn(within:)``); each mark's
+    /// drawn on the icon, against the icon; and every other mark's. Nil
+    /// when the frame isn't all in the picture, or the picture can't tell
+    /// its marks apart (``drawing(in:)``).
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
         guard let measured = measured(frame) else { return nil }
         let (drawing, pixels) = measured
-        let marks = MarkColumns(
-            columns: drawing.marks.map {
-                Self.columns(drawnSolidIn: $0, in: pixels, on: drawing.ground)
-            })
+        let marks = MarkPlaces(
+            solid: drawing.marks.map {
+                Self.pixels(drawnSolidIn: $0, in: pixels, on: drawing.ground)
+            },
+            width: pixels.width)
         let widest = Int(((frame.height + 2) * scale).rounded(.up))
         let icon = marks.leadingIcon(widest: widest, apart: Int(2 * scale))
             .flatMap { lead -> Int? in
