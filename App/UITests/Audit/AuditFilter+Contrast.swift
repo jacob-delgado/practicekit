@@ -89,7 +89,11 @@ extension XCUIApplication.AuditFilter {
     /// when `picture` draws every mark in it white, on a ground other
     /// than the one most of the sidebar shows, its selection's
     /// highlight. A text the app colors there, darker or fainter, or
-    /// one on the sidebar's own ground, is not.
+    /// one on the sidebar's own ground, is not. Whatever the highlight's
+    /// contrast: it is the person's accent, which the system draws, white
+    /// on yellow at 1.6:1 and on graphite at 2.9:1 in Light Mode, as it
+    /// draws them for every app, and the HIG asks an app to use the
+    /// system's selection, not to change it.
     static func isSelectionLabel(
         framed frame: CGRect, in picture: WindowPicture, sidebar: CGRect
     ) -> Bool {

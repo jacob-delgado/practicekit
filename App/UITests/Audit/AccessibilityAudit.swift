@@ -38,7 +38,9 @@ extension XCUIApplication {
     ///   white, on a ground that isn't the sidebar's
     ///   (`isSelectionLabel(framed:in:sidebar:)`), and only in the row
     ///   and its cell: a text the app colors there, or puts in a group
-    ///   of its own, is judged as the rest of the sidebar is. And
+    ///   of its own, is judged as the rest of the sidebar is. Whatever the
+    ///   highlight's contrast, as it is the person's accent: white on
+    ///   yellow reads 1.6:1. And
     ///   on the materials where the app draws, the sidebar (its outline
     ///   and all in it, told by the tree, as the outline's frame runs
     ///   past the window, over the bar), a popover's
