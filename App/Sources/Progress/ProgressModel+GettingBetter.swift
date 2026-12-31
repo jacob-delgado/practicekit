@@ -28,8 +28,8 @@ extension ProgressModel {
     /// `span`, read a slice at a time.
     private func sessionFacts(
         of person: Person, in span: DateInterval
-    ) async throws -> SessionFacts {
-        var facts = SessionFacts()
+    ) async throws -> GettingBetterSessions {
+        var facts = GettingBetterSessions()
         try await journal.readSliceBySlice(
             of: person, in: span, calendar: calendar,
             each: { [journal] in facts.add($0, from: journal) }, sessionsRead: { _ in })
@@ -134,41 +134,5 @@ extension ProgressModel {
             GettingBetter.Answer(cardID: $0.cardID, at: $0.answeredAt, wasRight: $0.wasRight)
         }
         return GettingBetter.rightFirstTime(answers, calendar: calendar)
-    }
-}
-
-/// What the measures of getting better take of one span's sessions,
-/// gathered a slice at a time: no slice's sessions outlive their read.
-private struct SessionFacts {
-    /// Each item's fastest tempo held for the method's clean runs in a
-    /// row, cold runs aside, on each day.
-    private var heldEachDay: [PracticeItem: [DayNumber: Int]] = [:]
-    /// Each session's share of reps played clean, cold runs aside; none
-    /// for a session without a rep.
-    private(set) var cleanShares: [Double] = []
-    /// Each cold run, 1 when clean.
-    private(set) var coldRuns: [Double] = []
-
-    /// Each item's tempos held, a day each.
-    var heldTempos: [PracticeItem: [Int]] { heldEachDay.mapValues { Array($0.values) } }
-
-    /// Adds `sessions`, read from `journal`.
-    @MainActor
-    mutating func add(_ sessions: [PracticeSession], from journal: Journal) {
-        for session in sessions {
-            for (item, reps) in journal.itemReps(of: session) {
-                guard let item else { continue }
-                let days = Journal.heldTempoEachDay(of: reps, inARow: PracticeRules().cleanToPass)
-                heldEachDay[item, default: [:]].merge(days, uniquingKeysWith: max)
-            }
-            let reps = ProgressModel.reps(in: session)
-            let played = reps.filter { !$0.isColdRun }
-            if !played.isEmpty {
-                cleanShares.append(Double(played.filter(\.isClean).count) / Double(played.count))
-            }
-            if let coldRun = reps.first(where: \.isColdRun) {
-                coldRuns.append(coldRun.isClean ? 1 : 0)
-            }
-        }
     }
 }

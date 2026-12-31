@@ -57,9 +57,9 @@ Packages/PracticeKit/Tests/ReportsTests 13
 # runs and their days, left off, momentum, next time's tempo, the
 # streak, what a session's start reads of its song, and what Progress
 # and goals read of a range's sessions (its figures, getting better's
-# spans, a goal's practice), with the shared section ids. Every file
-# tests what Coaching reads of the journal.
-Packages/PracticeKit/Tests/CoachingTests 14
+# spans and sessions, a goal's practice), with the shared section ids.
+# Every file tests what Coaching reads of the journal.
+Packages/PracticeKit/Tests/CoachingTests 15
 
 # A song as every module names it: its identity and folder's name
 # (SongID), its facts as the journal keeps them (SongFacts, FoundSong,
