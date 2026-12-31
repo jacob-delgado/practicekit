@@ -283,7 +283,7 @@ final class ScaleModel {
         guard case .passed(let step, _, let known?) = mode else { return }
         do {
             #if DEBUG
-                try UITestScales.refuseUndoIfAsked()
+                try UITestJournal.refuseScaleUndoIfAsked()
             #endif
             try journal.unpass(
                 step.id, keeping: step.gate.filter(known.partsBefore.contains).map(\.rawValue),

@@ -120,6 +120,22 @@
             throw Journal.Failure.notSaved
         }
 
+        /// Whether the test asks for the first Undo of I Know This One to
+        /// be refused.
+        private static let scaleUndoRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "scale-undo-refused"
+        private static var hasRefusedScaleUndo = false
+
+        /// Throws before the first Undo of I Know This One is saved, when
+        /// the test asks, as the store refuses a save as invalid: the step
+        /// says so, and the next Undo goes through.
+        static func refuseScaleUndoIfAsked() throws {
+            guard scaleUndoRefused, !hasRefusedScaleUndo else { return }
+            hasRefusedScaleUndo = true
+            throw Journal.Failure.notSaved
+        }
+
         /// How the test asks a reply taken in to fail, if it does:
         /// `reply-read-fails`, `reply-refused` or
         /// `reply-closes-the-journal`.

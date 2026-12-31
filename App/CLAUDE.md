@@ -184,7 +184,8 @@ package's Journal module, where its transitions are tested).
   `practice-history-out-of-date`,
   `practice-history-out-of-date-read-fails`). The same variable fails
   one kind of write for the suite of the screen that makes it:
-  `trash-note-refused`, `status-refused`, `rename-refused`, and a
+  `trash-note-refused`, `status-refused`, `rename-refused`,
+  `scale-undo-refused` (`ScaleStepUITests`), and a
   reply taken in, `reply-read-fails`, `reply-refused` and
   `reply-closes-the-journal` (`ReplyTakeInUITests`).
 

@@ -379,6 +379,9 @@ enum JournalSetUp: String {
     /// The first new title of a song is refused as invalid, the journal
     /// carrying on.
     case renameRefused = "rename-refused"
+    /// The first Undo of I Know This One is refused as invalid, the
+    /// journal carrying on.
+    case scaleUndoRefused = "scale-undo-refused"
     /// The practice history can't be read for the first reply taken in,
     /// as a read that fails once; Try Again's read goes through.
     case replyReadFails = "reply-read-fails"

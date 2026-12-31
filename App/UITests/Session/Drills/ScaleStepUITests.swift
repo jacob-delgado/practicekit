@@ -259,9 +259,9 @@ final class ScaleStepUITests: UITestCase {
     @MainActor
     func testAnUndoThatWorksAfterOneThatFailedTakesItsWordsBack() throws {
         // Arrange: the scale marked known, its first Undo to be refused
-        let app = XCUIApplication()
-        app.launchEnvironment["PRACTICEKIT_UI_TEST_SCALE_UNDO"] = "refused-once"
-        _ = FixtureLibrary(songs: ["Song A"]).launch(app)
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .scaleUndoRefused
+        let app = library.launch()
         app.startSession(song: nil, drills: ["Scale"])
         let know = app.buttons["I Know This One"]
         XCTAssertTrue(know.appears(within: 5))
