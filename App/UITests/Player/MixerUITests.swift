@@ -44,7 +44,7 @@ final class MixerUITests: UITestCase {
                 app.toggle(named: shown).satisfies(within: 5) { $0.isHittable },
                 "the player's \(shown) checkbox in reach")
         }
-        assertTheRigChoiceIsWhole(in: app, besideTheMixerOf: noGuitar)
+        assertTheRigChoiceIsWhole(in: app)
 
         // Act: Back, to Play, mid-session
         app.typeKey("[", modifierFlags: .command)
@@ -114,12 +114,31 @@ final class MixerUITests: UITestCase {
             sidebar.keeps(for: 3) { $0.exists && $0.isHittable }, "the sidebar still shown")
     }
 
+    /// The window at its smallest, a session's mixer opened: the window
+    /// makes room for the mixer beside the steps and the player, so the
+    /// Rig choice and the player's title lie whole between them.
+    @MainActor
+    func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
+        // Arrange: Song Parts' step, in the window at its smallest
+        let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
+        app.startSession(song: "Song Parts")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+
+        // Act
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        assertTheRigChoiceIsWhole(in: app)
+        assertThePlayersTitleIsWhole("Song Parts", in: app)
+    }
+
     /// The section's Rig choice, its segments, lies whole between the
-    /// steps' panel and the mixer, whose No guitar switch is `noGuitar`.
+    /// steps' panel and the mixer.
     @MainActor
     private func assertTheRigChoiceIsWhole(
-        in app: XCUIApplication, besideTheMixerOf noGuitar: XCUIElement,
-        file: StaticString = #filePath, line: UInt = #line
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         let section = app.groups["Section"]
         let keep = section.radioButtons["Keep"]
@@ -129,8 +148,36 @@ final class MixerUITests: UITestCase {
             keep.frame.minX, app.groups["Steps"].frame.maxX, "Rig's Keep clear of the steps",
             file: file, line: line)
         XCTAssertLessThanOrEqual(
-            section.radioButtons["D"].frame.maxX, noGuitar.frame.minX,
+            section.radioButtons["D"].frame.maxX, mixer(in: app).frame.minX,
             "Rig's D clear of the mixer", file: file, line: line)
+    }
+
+    /// The player's title, `song`, lies whole between the steps' panel
+    /// and the mixer.
+    @MainActor
+    private func assertThePlayersTitleIsWhole(
+        _ song: String, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let stepsEdge = app.groups["Steps"].frame.maxX
+        let title = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", song, song)
+        ).allElementsBoundByIndex.first { $0.frame.midX > stepsEdge }
+        guard let title else {
+            XCTFail("the player's title beside the steps", file: file, line: line)
+            return
+        }
+        XCTAssertGreaterThanOrEqual(
+            title.frame.minX, stepsEdge, "the title clear of the steps", file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            title.frame.maxX, mixer(in: app).frame.minX, "the title clear of the mixer",
+            file: file, line: line)
+    }
+
+    /// The mixer, as the inspector beside the player.
+    @MainActor
+    private func mixer(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "Inspector").firstMatch
     }
 
     /// A session on the step of Song Parts, whose sections are marked, at

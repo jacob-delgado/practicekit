@@ -145,6 +145,9 @@ struct MainWindow: View {
                 SidebarGivesWay(
                     session: session, onTheSessionsScreen: library.selection == .today,
                     columns: $columns))
+            .modifier(
+                RoomForTheSessionsMixer(
+                    session: session, onTheSessionsScreen: library.selection == .today))
     }
 
     /// The columns and the bar below them, with the first part of the

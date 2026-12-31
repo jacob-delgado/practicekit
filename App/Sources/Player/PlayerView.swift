@@ -112,7 +112,9 @@ struct PlayerView: View {
                 // on the inspector's translucent material, measured against
                 // whatever is behind the window (AccessibilityAudit.swift).
                 MixerInspector(model: model)
-                    .inspectorColumnWidth(min: 260, ideal: 300)
+                    .inspectorColumnWidth(
+                        min: MixerInspector.minimumWidth, ideal: MixerInspector.idealWidth
+                    )
                     .accessibilityIdentifier("Inspector")
             }
             .focusedSceneValue(\.player, model)

@@ -6,6 +6,11 @@ import Tuner
 
 /// One fader strip per stem, in the Inspector (HIG: "Inspectors").
 struct MixerInspector: View {
+    /// The narrowest the mixer's column goes, as a person drags it.
+    static let minimumWidth: CGFloat = 260
+    /// The width the mixer's column opens at.
+    static let idealWidth: CGFloat = 300
+
     @Bindable var model: PlayerModel
 
     var body: some View {
