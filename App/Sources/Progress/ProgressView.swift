@@ -346,6 +346,22 @@ struct PracticeProgressView: View {
     .frame(width: 900, height: 900)
 }
 
+#Preview("A month of warm-ups: what starts each measure") {
+    // Clean reps compared, each other measure with nothing in either span
+    let library = PreviewLibrary.empty()
+    for daysAgo in [30, 26, 22, 18, 14, 10, 5, 3, 1] {
+        library.practice(
+            .warmUp, minutes: 10, at: .now.addingTimeInterval(-Double(daysAgo) * 86_400),
+            cleanReps: 3)
+    }
+    return ProgressPreview(library) { model in
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
+    }
+    .frame(width: 900, height: 900)
+}
+
 #Preview("No practice yet") {
     ProgressPreview(.empty()) { model in
         PracticeProgressView(
