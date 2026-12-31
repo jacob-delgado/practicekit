@@ -446,7 +446,7 @@ extension MainWindow {
         let anotherWindowHoldsASession = session == nil && people.hold != nil
         let cardTakesIt =
             session?.canMark(rep) != true && !anotherWindowHoldsASession
-            && models.window?.isKeyWindow == true && sidebarSelection.wrappedValue == .learn
+            && models.window?.isKeyWindow == true && shownScreen == .learn
             && !SheetInFront.isShowingNow
         guard cardTakesIt else {
             session?.record(rep)
@@ -471,15 +471,17 @@ extension MainWindow {
         }
     }
 
-    /// What the sidebar shows chosen: nothing while the launch tuner
-    /// shows, as it is none of its screens, so a click on any, Today's
-    /// too, leaves the tuner for that screen.
+    /// The sidebar's screen the window shows: none while the launch
+    /// tuner shows, as it is none of them, though the library's
+    /// selection still names the screen under it.
+    private var shownScreen: SidebarItem? {
+        launchTuner.isShown && tuner != nil ? nil : library.selection
+    }
+
+    /// What the sidebar shows chosen: the screen shown, so a click on
+    /// any, Today's too, leaves the launch tuner for that screen.
     private var sidebarSelection: Binding<SidebarItem?> {
-        Binding {
-            launchTuner.isShown && tuner != nil ? nil : library.selection
-        } set: { chosen in
-            show(chosen)
-        }
+        Binding(get: { shownScreen }, set: { show($0) })
     }
 
     /// The screen the sidebar's selection shows; the tuner first at launch.
@@ -777,9 +779,10 @@ extension MainWindow {
     fileprivate var session: SessionModel? { sessions.session }
 
     /// Goes to Today to plan a session, remembering where from; on Today,
-    /// starts the plan it shows, as its Start Session does.
+    /// starts the plan it shows, as its Start Session does. Under the
+    /// launch tuner no plan shows, so it leaves the tuner for Today.
     fileprivate func planSession() {
-        guard library.selection != .today else { return startSession() }
+        guard shownScreen != .today else { return startSession() }
         sessions.plan(from: library.selection)
         show(.today)
     }
