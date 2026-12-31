@@ -32,6 +32,9 @@ struct MainWindow: View {
     @State private var artwork: SongArtwork
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
+    /// The sidebar's width as laid out, which the room for the session's
+    /// mixer counts: never read in the body, so a drag doesn't build it.
+    @State private var sidebarWidth = Double(SidebarWidth.ideal)
     /// Whether the window shows a sheet, for the questions it asks with
     /// nothing done in it to wait for.
     @State private var sheetInWindow = SheetInWindow()
@@ -149,7 +152,7 @@ struct MainWindow: View {
             .modifier(
                 RoomForTheSessionsMixer(
                     session: session, onTheSessionsScreen: library.selection == .today,
-                    columns: $columns, models: models))
+                    columns: $columns, sidebarWidth: $sidebarWidth, models: models))
     }
 
     /// The columns and the bar below them, with the first part of the
@@ -323,7 +326,14 @@ extension MainWindow {
             trashed: library.trashed,
             songsToImport: imports.queue.items.filter { !$0.status.isSettled }.count,
             people: people, addPerson: { isAddingPerson = true },
-            putBack: { removal.putBack($0) }, space: spaceInSidebar, songMenu: songMenu)
+            putBack: { removal.putBack($0) }, space: spaceInSidebar, songMenu: songMenu
+        )
+        // Not while it's put away, at no width.
+        .onGeometryChange(for: Double.self) {
+            $0.size.width
+        } action: { width in
+            if width >= SidebarWidth.least { sidebarWidth = width }
+        }
     }
 }
 

@@ -11,6 +11,10 @@ struct MixerInspector: View {
     static let minimumWidth: CGFloat = 260
     /// The width the mixer's column opens at.
     static let idealWidth: CGFloat = 300
+    /// The widest a person drags it: the session's window keeps room for
+    /// it this wide, so a mixer dragged wider never squeezes the player
+    /// under its floor (``RoomForTheSessionsMixer``).
+    static let maximumWidth: CGFloat = 360
 
     @Bindable var model: PlayerModel
 

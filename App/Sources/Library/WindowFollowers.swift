@@ -109,11 +109,13 @@ struct SidebarGivesWay: ViewModifier {
 
 /// The window kept wide enough, while the mixer is kept open on the
 /// session's screen, for the sidebar as it shows, the steps' panel, the
-/// player at its floor (``PlayerView/minimumWidth``) and the mixer as it
-/// opens, side by side, never past its screen: the window grows as the
-/// person opens the mixer, as an inspector's column is never laid over
-/// the content, and holds still from a step with a song to one without
-/// (``SessionRoom/leastWindowWidth(beside:sidebar:in:)``). It grows
+/// player at its floor (``PlayerView/minimumWidth``) and the mixer at its
+/// widest, side by side, never past its screen
+/// (``SessionRoom/leastWindowWidth(beside:sidebar:in:)``): the window
+/// grows as the person opens the mixer, as an inspector's column is never
+/// laid over the content, and holds still from a step with a song to one
+/// without, and neither the sidebar nor the mixer dragged wider squeezes
+/// the player. It grows
 /// right, as windows do, and left for a sidebar coming in, so nothing in
 /// it moves, each only as far as its screen allows
 /// (``SessionRoom/anchorToGrow(_:to:leading:within:)``). Full screen, the
@@ -122,9 +124,11 @@ struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
-    /// The window's columns, the sidebar's among them unless put away:
-    /// read here, so showing the sidebar runs this, not the window's body.
+    /// The window's columns, the sidebar's among them unless put away,
+    /// and the sidebar's width as laid out: read here, so showing the
+    /// sidebar or dragging it wider runs this, not the window's body.
     @Binding var columns: NavigationSplitViewVisibility
+    @Binding var sidebarWidth: Double
     /// The window's models, its window among them, whose screen it stays
     /// on: read here for the same reason.
     let models: WindowModels
@@ -135,9 +139,10 @@ struct RoomForTheSessionsMixer: ViewModifier {
     @State private var space: WindowSpace?
 
     /// The steps' panel and its divider, the player at its floor and the
-    /// mixer as it opens. The panel's 300 is `StepsPanel`'s frame in
-    /// SessionView.swift: the two change together.
-    static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.idealWidth
+    /// mixer at its widest, so dragging it wider leaves the player its
+    /// floor. The panel's 300 is `StepsPanel`'s frame in SessionView.swift:
+    /// the two change together.
+    static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.maximumWidth
 
     func body(content: Content) -> some View {
         let least = leastWidth
@@ -152,7 +157,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
     private var leastWidth: Double? {
         let room = SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
         return room.leastWindowWidth(
-            beside: Self.width, sidebar: columns == .sidebarAway ? nil : SidebarWidth.ideal,
+            beside: Self.width, sidebar: columns == .sidebarAway ? nil : sidebarWidth,
             in: space ?? Self.space(of: window))
     }
 

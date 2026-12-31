@@ -191,8 +191,8 @@ final class MixerUITests: UITestCase {
     }
 
     /// The window's least width with the mixer kept open: the steps' 301,
-    /// the player's floor of 240 and the mixer as it opens, 300.
-    private static let roomForTheMixer = 841.0
+    /// the player's floor of 240 and the mixer at its widest, 360.
+    private static let roomForTheMixer = 901.0
 
     /// Where the Mac places the window, a session's mixer open: showing
     /// the sidebar beside it grows the window left, as far as its screen
