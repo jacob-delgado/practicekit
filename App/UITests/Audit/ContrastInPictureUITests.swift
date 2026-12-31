@@ -324,4 +324,29 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(reading.hasPrefix("on #FFFFFF"), "the ground isn't white: \(reading)")
         XCTAssertFalse(isMisjudged, "a faint run after heavy figures is kept")
     }
+
+    /// Black text and, after it, four pixels of a pale yellow, 1.3:1, a
+    /// faint dot of another hue, too few to count as a mark: no mix of the
+    /// text's colors explains it, so the frame isn't one text's, and the
+    /// text is kept.
+    func testAFaintDotOfAnotherHueIsKept() throws {
+        // Arrange
+        let picture = try WindowPicture.drawn(
+            (0..<1_600).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                if (10...25).contains(row), (4...28).contains(column), column % 2 == 0 {
+                    return 0x262626
+                }
+                if (16...17).contains(row), (31...32).contains(column) { return 0xF5E08A }
+                return 0xFFFFFF
+            },
+            width: 40)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: wideFrame, in: picture)
+
+        // Assert
+        XCTAssertFalse(isMisjudged, "a text with a faint dot of another hue is kept")
+    }
 }
