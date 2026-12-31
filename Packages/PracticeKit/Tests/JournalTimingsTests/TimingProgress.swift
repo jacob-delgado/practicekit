@@ -8,7 +8,7 @@ import PracticeVocabulary
 /// `readFigures(for:over:now:)`), in its turns of the main actor: the
 /// sessions' long read a slice a turn, the practice days' and the tempo
 /// chart's the same; the song places, scales and card boxes; the card
-/// answers and the quiz's days a span of days a turn; the changes; then
+/// answers, the quiz's days and the changes a span of days a turn; then
 /// the measures of getting better, each span's sessions and card
 /// answers a slice a turn.
 extension TimingScreens {
@@ -64,7 +64,7 @@ extension TimingScreens {
         _ = try await journal.quizRatings(
             of: person, from: DayNumber(span.start, in: calendar), between: between)
         await between()
-        _ = try journal.changeHistory(for: person, in: span)
+        _ = try await journal.changeHistoryAtLength(for: person, in: span, between: between)
         _ = try journal.hasDrilledAChange(for: person, before: now)
         await between()
         try await measuresOfGettingBetter(between: between, endingSlicesWith: endTurn)
