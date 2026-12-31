@@ -813,14 +813,19 @@ The root's binding references apply; these are the decisions already made:
   ground as the color with the most pixels like it, a material's dither
   a level apart counted together, which heavy figures outnumber level by
   level; and its marks: the commonest color drawn, with its mixes with
-  the ground, its glyphs' edges; then the commonest of what is left,
-  and so on, up to three. A run drawn solid in one of those mixes is a
-  mark of its own, a fainter text of the same hue beside the first:
-  each pixel of an edge has one beside it standing further from the
-  ground, a run's have none.
+  the ground within a point of it, its glyphs' edges; then the commonest
+  of what is left, and so on, up to three. A mix further from the
+  ground is drawn on something else, a chip or a badge inside the
+  frame, and is a mark of its own. So is a run drawn solid in one of a
+  mark's mixes, a fainter text of the same hue beside the first: each
+  pixel of an edge has one beside it standing further from the ground,
+  a run's have none. No canary shows a text on a chip inside its frame:
+  SwiftUI gives a text's element the frame of its chip, padding and
+  background and all, however it is grouped (2026-12-30), so
+  `ContrastInPictureUITests`' pictures hold it.
   A text is measured only when its frame is one mark; an icon, a cover,
-  a badge or a faint run beside a readable name would otherwise be
-  measured for it. So a faint text still fails, and so does one the
+  a badge, a chip or a faint run beside a readable name would otherwise
+  be measured for it. So a faint text still fails, and so does one the
   picture can't measure, where the audit's verdict stands. A text that
   reads well and fails where the picture can't measure it: find what
   the audit sees there, and leave it out only on evidence, its pixels

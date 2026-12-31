@@ -274,6 +274,24 @@ final class ContrastInPictureUITests: UITestCase {
     /// across, 8 to 27 down.
     private let wideFrame = CGRect(x: 102, y: 104, width: 16, height: 10)
 
+    /// A text in a gray, #8A8A8A, on a dark chip, #3A3A3A, at 3.3:1, the
+    /// frame's white around the chip: every pixel of the text lies between
+    /// the white and the chip, as an edge of the chip's would, but none
+    /// touches the white, so it is a mark of its own on the chip, not the
+    /// chip's edge. The frame draws two marks, no one text's, and the text
+    /// is kept, not left out as the chip, 11.4:1 against the window.
+    func testATextOnAChipInsideItsFrameIsKept() throws {
+        // Arrange
+        let picture = try WindowPicture.text(0x8A8A8A, onAChip: 0x3A3A3A)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: wideFrame, in: picture)
+
+        // Assert
+        XCTAssertFalse(isMisjudged, "a faint text on a chip is kept")
+    }
+
     /// The sidebar's material, dithered a level apart pixel by pixel.
     private let dither: [UInt32] = [0x24282A, 0x25292B]
 

@@ -55,4 +55,32 @@ extension WindowPicture {
             },
             width: 40)
     }
+
+    /// A white window 20 points square with a chip of `chip` across
+    /// pixels 12 to 27 and rows 11 to 24, and on the chip a text's
+    /// strokes in `glyph` in rows 14 to 21, each edged by a pixel four
+    /// tenths of the way from the chip to the glyph: as a text sits on a
+    /// badge or a highlight that fills less of its frame (pixels 4 to 35
+    /// across, 8 to 27 down) than the window does.
+    static func text(_ glyph: UInt32, onAChip chip: UInt32) throws -> WindowPicture {
+        let strokes: [Int: Double] = [
+            14: 0.4, 15: 1, 16: 1, 17: 0.4, 19: 0.4, 20: 1, 21: 1, 22: 0.4, 24: 0.4, 25: 1,
+        ]
+        return try drawn(
+            (0..<1_600).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                guard (11...24).contains(row), (12...27).contains(column) else { return 0xFFFFFF }
+                guard (14...21).contains(row), let share = strokes[column] else { return chip }
+                return mix(chip, glyph, share)
+            },
+            width: 40)
+    }
+
+    /// The color `share` of the way from `start` to `end`, level by level.
+    private static func mix(_ start: UInt32, _ end: UInt32, _ share: Double) -> UInt32 {
+        [16, 8, 0].reduce(UInt32(0)) { color, shift in
+            let (from, to) = (Double(start >> shift & 0xFF), Double(end >> shift & 0xFF))
+            return color | UInt32((from + share * (to - from)).rounded()) << shift
+        }
+    }
 }
