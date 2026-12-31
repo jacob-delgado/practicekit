@@ -122,8 +122,8 @@ final class ContrastInPictureUITests: UITestCase {
     }
 
     /// A control the picture can't measure, its label beside a bezel or a
-    /// knob of more pixels: left to its preview's renders.
-    func testAControlOnAMaterialThePictureCantMeasureIsLeftOut() throws {
+    /// knob of more pixels: nothing shows it reads well, so kept.
+    func testAControlOnAMaterialThePictureCantMeasureIsKept() throws {
         // Arrange
         let slider = try WindowPicture.text(0x262626, beside: accentBlue, at: onAWholePoint)
 
@@ -132,7 +132,21 @@ final class ContrastInPictureUITests: UITestCase {
             framed: onAWholePoint, in: slider)
 
         // Assert
-        XCTAssertTrue(isLeftOut, "a control the picture can't measure is left out")
+        XCTAssertFalse(isLeftOut, "a control the picture can't measure is kept")
+    }
+
+    /// A graphic the picture can't measure, a symbol beside a mark of
+    /// another color of more pixels: kept, as a control is.
+    func testAGraphicOnAMaterialThePictureCantMeasureIsKept() throws {
+        // Arrange
+        let symbol = try WindowPicture.text(0x262626, beside: accentBlue, at: onAWholePoint)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutOnMaterial(
+            framed: onAWholePoint, in: symbol)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a graphic the picture can't measure is kept")
     }
 
     /// A symbol in a gray at 3.3:1 on the inspector's material: left out,

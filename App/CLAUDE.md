@@ -864,11 +864,10 @@ The root's binding references apply; these are the decisions already made:
   button's faint label measures; a graphic, an image or a symbol,
   under 3:1, the contrast WCAG asks of one (1.4.11). One the picture
   can't measure, a bezel or a track and its knob around its label, is
-  left to its preview's renders, but not in the sidebar, where nothing
-  is drawn around a label; and so is a disabled one, which WCAG exempts
-  (1.4.3) and AppKit dims. A text past the window's frame, as a
-  popover's can run, is left out as any such text is: the picture
-  holds only the window.
+  kept, as nothing shows it reads well; a disabled one is left out,
+  which WCAG exempts (1.4.3) and AppKit dims. A text past the window's
+  frame, as a popover's can run, is left out as any such text is: the
+  picture holds only the window.
   What the system draws stays left out: a window's title and an
   alert's sheet. So does the bar's display, one element whose frame
   holds its words, its figures, its strip and its own ground, which
