@@ -173,4 +173,27 @@ final class GroundInPictureUITests: UITestCase {
             "a faint run on a shading ground is kept: \(picture.reading(of: frameOnAShadingGround))"
         )
     }
+
+    /// A faint run, #444444, where the ground is darkest, 1.4:1 against
+    /// it and lighter than any shade the ground takes: it lies between
+    /// the ground and the white, as an edge of the strokes would, and only
+    /// its being drawn solid tells it apart. The ground beside it doesn't
+    /// make it an edge, so it is a mark of its own, and the text is kept.
+    /// The ground's darker shades, standing further from the ground's
+    /// color than the run, made it the strokes' edge, and the white was
+    /// left out.
+    func testAFaintRunLighterThanTheGroundsShadesIsKept() throws {
+        // Arrange
+        let picture = try faintRun(0x444444, inRows: 8...13)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: frameOnAShadingGround, in: picture)
+
+        // Assert
+        XCTAssertFalse(
+            isMisjudged,
+            "a faint run on a shading ground is kept: \(picture.reading(of: frameOnAShadingGround))"
+        )
+    }
 }
