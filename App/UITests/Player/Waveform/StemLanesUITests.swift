@@ -25,7 +25,7 @@ final class StemLanesUITests: UITestCase {
         // Act: show the stems, then mute the guitar
         app.typeKey("l", modifierFlags: [.command, .shift])
         XCTAssertTrue(text(app, "Drums waveform").appears(within: 5))
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.appears(within: 5))
         mute.click()

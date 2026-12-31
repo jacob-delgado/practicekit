@@ -19,7 +19,7 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Can't Play “Song C”"].appears(within: 10))
         XCTAssertTrue(app.windows["Song C"].appears(within: 5), "the window titled for the song")
         XCTAssertTrue(app.buttons["Import Again…"].exists)
-        XCTAssertFalse(app.buttons["Show Mixer"].exists)
+        XCTAssertFalse(app.mixerToggle.exists)
     }
 
     @MainActor
@@ -51,7 +51,7 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
-        XCTAssertFalse(app.buttons["Show Mixer"].exists)
+        XCTAssertFalse(app.mixerToggle.exists)
 
         // Assert: the bar says it can't play, not to choose a song, in the
         // page's words

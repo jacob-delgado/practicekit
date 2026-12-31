@@ -296,7 +296,7 @@ final class CoachUITests: UITestCase {
         app.startSession(song: "Song 120")
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.appears(within: 5))
         mute.click()

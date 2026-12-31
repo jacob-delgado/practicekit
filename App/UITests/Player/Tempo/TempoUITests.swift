@@ -190,7 +190,7 @@ final class TempoUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 5))
         XCTAssertFalse(app.buttons["Stop Recording"].exists)
         XCTAssertFalse(app.buttons["Clear Loop"].exists)
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mixer = app.scrollViews.containing(.radioGroup, identifier: "Drums speaker").firstMatch
         XCTAssertTrue(mixer.appears(within: 5))
         mixer.scroll(byDeltaX: 0, deltaY: -3_000)

@@ -451,7 +451,7 @@ extension ColdRunUITests {
     @MainActor
     static func showMixer(in app: XCUIApplication) {
         guard !app.switches["Mute Vocals"].exists else { return }
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         XCTAssertTrue(app.switches["Mute Vocals"].appears(within: 5), "the mixer open")
     }
 
