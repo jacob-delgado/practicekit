@@ -60,11 +60,12 @@ extension XCUIApplication {
     ///   two points, taller than the words beside it, and before marks
     ///   that hold the text's whole label, so it is no short first word;
     ///   holds it to a graphic's 3:1, and what is drawn on it to 3:1
-    ///   against it; every other mark to the text's 4.5:1; and keeps a
-    ///   frame that draws no words, or more than three marks, a cover's
-    ///   (`isLeftOutInSidebar(framed:labeled:in:)`): the audit failed
-    ///   the sidebar's own rows, white at 14.9:1 beside
-    ///   their icons at 4.6:1 (2026-12-30). So do its rows and cells,
+    ///   against it; every other mark to the text's 4.5:1, and what is
+    ///   drawn on a first mark that isn't the icon to 4.5:1 against it;
+    ///   and keeps a frame that draws no words, or more than three marks,
+    ///   a cover's (`isLeftOutInSidebar(framed:labeled:in:)`): the audit
+    ///   failed the sidebar's own rows, white at 14.9:1 beside their
+    ///   icons at 4.6:1 (2026-12-30). So do its rows and cells,
     ///   which hold the same, their words their text's, and which AppKit
     ///   calls disabled. A control
     ///   there the picture measures under 4.5:1 stays one too, its label
