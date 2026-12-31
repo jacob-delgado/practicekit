@@ -42,6 +42,21 @@ public struct SessionRoom: Equatable, Sendable {
         let wanted = beside + (sidebar ?? 0)
         return screen.map { min(wanted, $0) } ?? wanted
     }
+
+    /// Where a window spanning `window`, left edge to right, holds still
+    /// as it grows to `width` to stay on its screen, spanning `screen`: a
+    /// share of its width from its left edge, 0 where it fits growing
+    /// right, as windows do, else as far toward its right edge, 1, as it
+    /// must move left. Nil when it isn't growing, the Mac's own anchor
+    /// holding.
+    public static func anchorToGrow(
+        _ window: ClosedRange<Double>, to width: Double, within screen: ClosedRange<Double>
+    ) -> Double? {
+        let growth = width - (window.upperBound - window.lowerBound)
+        guard growth > 0 else { return nil }
+        let pastTheRight = window.lowerBound + width - screen.upperBound
+        return min(max(pastTheRight / growth, 0), 1)
+    }
 }
 
 /// A window's split-view columns, as the app's view names them: one value

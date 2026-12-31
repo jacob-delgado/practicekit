@@ -53,6 +53,9 @@ struct FixtureLibrary {
     /// as CI does: a wider screen opens the window at 1200 here and 1024
     /// there, and a bar that fit only here passed here and failed there.
     static let screenAsWideAsCIs = "1138x826"
+    /// Whether the first window opens against the screen's trailing edge,
+    /// in place of where the Mac places it.
+    var windowAtTrailingEdge = false
     /// Whether a helper window takes key over each field as it begins
     /// typing, as AutoFill's suggestions do now and then, passing the keys
     /// on to the field (`UITestFieldHelper`).
@@ -257,6 +260,7 @@ struct FixtureLibrary {
             // Lay windows out for CI's 1024 by 768 screen on any display,
             // so a layout that overflows there fails here too.
             "PRACTICEKIT_UI_TEST_SCREEN": screen,
+            "PRACTICEKIT_UI_TEST_WINDOW_AT": windowAtTrailingEdge ? "trailing" : nil,
             "PRACTICEKIT_UI_TEST_LIBRARY": songs.joined(separator: ";") + "|"
                 + songsWithoutStems.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_PEOPLE": people.isEmpty ? nil : people.joined(separator: ";"),

@@ -86,6 +86,13 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TRASH"] == "none"
         }
 
+        /// Whether the test opens the first window against the screen's
+        /// trailing edge, as a person may leave it, so a window growing
+        /// there is seen staying on its screen.
+        static var windowAtTrailingEdge: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_WINDOW_AT"] == "trailing"
+        }
+
         /// Whether the test asks for a quiz of chord boxes only.
         static var quizShowsChordBoxes: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"

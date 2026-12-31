@@ -1564,10 +1564,11 @@ shift every later layer; tempo and length lock once a loop exists.
   wide (the steps' 300, the player's 240 and the mixer's 300 as it
   opens), and 240 more while the person shows the sidebar beside it, so
   the mixer opened in a narrower window widens it once, and a step
-  without a song doesn't narrow it again. On a screen too narrow for
-  all of it (CI's 1024 points, the sidebar shown) it fills the screen
-  and the player gives up the rest. Elsewhere the window's least is
-  760.
+  without a song doesn't narrow it again. It never grows past its
+  screen: it grows right, or left as far as it must to stay on it, and
+  on a screen too narrow for all of it (CI's 1024 points, the sidebar
+  shown) it fills the screen and the player gives up the rest.
+  Elsewhere the window's least is 760.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*

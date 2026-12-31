@@ -80,7 +80,7 @@ struct PracticeKitApp: App {
             .environment(macInput)
         }
         .defaultWindowPlacement { _, context in
-            WindowPlacement(size: Self.firstSize(1200, 800, on: context))
+            Self.firstPlacement(size: Self.firstSize(1200, 800, on: context))
         }
         // A tuner listening hears the input chosen in Settings at once.
         .onChange(of: preferences.guitarInput) { tuner.inputChannelChanged() }
@@ -253,6 +253,16 @@ struct PracticeKitApp: App {
             if let parts, parts.count == 2 { return CGSize(width: parts[0], height: parts[1]) }
         #endif
         return nil
+    }
+
+    /// The main window's place the first time it opens, `size`: where the
+    /// Mac places it; under UI test, when asked, against the screen's
+    /// trailing edge.
+    private static func firstPlacement(size: CGSize) -> WindowPlacement {
+        #if DEBUG
+            if UITestLibrary.windowAtTrailingEdge { return WindowPlacement(.trailing, size: size) }
+        #endif
+        return WindowPlacement(size: size)
     }
 
     /// A window's size the first time it opens: the size it was designed
