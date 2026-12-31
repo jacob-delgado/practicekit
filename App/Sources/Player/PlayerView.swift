@@ -113,7 +113,8 @@ struct PlayerView: View {
                 // whatever is behind the window (AccessibilityAudit.swift).
                 MixerInspector(model: model)
                     .inspectorColumnWidth(
-                        min: MixerInspector.minimumWidth, ideal: MixerInspector.idealWidth
+                        min: MixerInspector.minimumWidth, ideal: MixerInspector.idealWidth,
+                        max: MixerInspector.maximumWidth
                     )
                     .accessibilityIdentifier("Inspector")
             }

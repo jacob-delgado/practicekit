@@ -102,7 +102,7 @@ enum SidebarWidth {
     /// The narrowest it goes.
     static let least: CGFloat = 200
     /// Its width as the window first shows it, which the room for the
-    /// session's mixer counts beside it.
+    /// session's mixer counts beside it until the sidebar is laid out.
     static let ideal: CGFloat = 240
 }
 

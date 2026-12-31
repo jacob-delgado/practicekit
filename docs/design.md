@@ -1560,14 +1560,18 @@ shift every later layer; tempo and length lock once a loop exists.
   the player never goes narrower than 240 points (the session sets it;
   the library's player has no minimum of its own), and has about 320 at
   a 922-point window. While the mixer is kept open on the session's
-  screen, whatever the step shows, the window is at least 841 points
-  wide (the steps' 300, the player's 240 and the mixer's 300 as it
-  opens), and 240 more while the person shows the sidebar beside it, so
-  the mixer opened in a narrower window widens it once, and a step
-  without a song doesn't narrow it again. It never grows past its
-  screen: it grows right for the mixer and left for a sidebar coming
-  in, so nothing in it moves, each only as far as its screen allows,
-  and on a screen too narrow for all of it (CI's 1024 points, the sidebar
+  screen, whatever the step shows, the window is at least 901 points
+  wide (the steps' 300, the player's 240 and the mixer's 360, the
+  widest it drags), and the sidebar's own width more while the person
+  shows the sidebar beside it, so the mixer opened in a narrower window
+  widens it, a step without a song doesn't narrow it again, and neither
+  pane dragged wider squeezes the player. Choosing Today with the mixer
+  kept open widens a window narrowed meanwhile on another page, as
+  opening the mixer there would: the room is the session screen's. It
+  never grows past its screen: it grows right for the mixer and left
+  for a sidebar coming in, so nothing in it moves, each only as far as
+  its screen allows (a sidebar already shown and dragged wider grows it
+  right, under the pointer), and on a screen too narrow for all of it (CI's 1024 points, the sidebar
   shown) it fills the screen and the player gives up the rest. Full
   screen, and in full-screen Split View, the Mac sizes the window and
   the player takes what's left. Elsewhere the window's least is 760.
