@@ -1827,7 +1827,9 @@ for; over one part, where no other comes round, "come back in at the
 next line of the Chorus". The set-up is the step's, for its run only,
 and never saved: Key
 at the band's key, the capo with it, the song's guitar off and the rest of the band heard
-with it (nothing soloed, drums, bass and vocals unmuted and up), the
+with it (nothing soloed, drums, bass and vocals unmuted and each at 25%
+or more on its fader, as the mixer shows it, rounded, one under it
+brought up to full), the
 song's saved Key and mix left as they are. It holds on every player
 that shows the step's song, one opened again on coming back from
 another screen too, and drops as the step stops being current: the run
@@ -1836,7 +1838,8 @@ quit. The person's own Key, capo and mix come back with nothing to write,
 the guitar still off; coming back to the step before its run holds it
 again, and says so once. While it holds, the mixer shows the band as
 heard, and says under No guitar what that changes: "For this run only:
-vocals on, nothing soloed. Your own mix plays after it."; so does the
+vocals on, nothing soloed. Your own mix plays after it.", or, for a
+part under 25%, "For this run only: bass up to full."; so does the
 set-up's line: " For this run only: vocals on, nothing soloed."
 Guitar & Other's own strip shows as saved, its Solo too, so a solo
 saved can be taken off, and says "The guitar is off for this run." A
@@ -1863,16 +1866,23 @@ Key's return are one announcement, as two cut each other off, and a
 review's run through says Key's return with its question, or with a
 clean run's rating, as the run is marked, on whichever screen. A run
 with the guitar silent counts as one with the guitar off only with
-drums, bass and vocals all heard (only the drums soloed isn't one).
+drums, bass and vocals all heard: each unmuted, not left out by a solo,
+and its fader at 25% or more as the mixer shows it (only the drums
+soloed isn't one, nor the bass at 10%). The method's cold run is a
+performance with the band, and a part turned down that far is one the
+person isn't playing with.
 Brought back by the person, and only then, the coach says "Guitar back
 on: this run is practice, and won't count toward playing the song
 alone.", with **Turn the Guitar Off**, and the checkbox below stays,
 unavailable. With the guitar silent but part of the band left out too,
 by the person's own mix once a strip changed, or only the drums soloed,
 it says what the mix leaves out and what the run needs instead: "Your
-mix has the drums soloed: drums, bass and vocals all need to be heard
-for this run to count.", with **Bring the Band Back**, which holds the
-band for the run again; set
+mix has the drums soloed. Drums, bass and vocals all need to be heard
+for this run to count.", or, with a part turned down under 25%, "Your
+mix has the bass at 10%. Drums, bass and vocals each need 25% or more
+for this run to count." (a part all the way down is "the bass all the
+way down"), with **Bring the Band Back**, which holds the band for the
+run again, a part under 25% brought up to full; set
 up otherwise (Key or speed moved), it says what is off, Key first, and
 what the run then won't count toward ("Key is up 1 fret (B♭ minor), so
 this run won't count toward the 2 days.", "The song plays at 96 of 120
@@ -1997,7 +2007,8 @@ speed (about 92 BPM)", and so on Session Saved's lines too, its tempo
 the one known now, confirmed or not since the run; adding ", with the song's guitar off" when the
 guitar part was silent (the song's, always: "the guitar" alone reads as the
 one in the person's hands, which a novice would turn down instead): off for playing along, muted or turned all the way
-down in the mixer, or drums, bass and vocals soloed, all three heard;
+down in the mixer, or drums, bass and vocals soloed, all three heard
+(each at 25% or more on its fader);
 the journal keeps that with the
 rep, and how far Key moved the song at any moment of the run's last
 pass, said before it: ", with Key a half step up", as a run in another key isn't
@@ -5763,7 +5774,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Session` | planned minutes (its timed steps', so not Tune's), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, time tuning, plan template, rating, note; its practiced time is its time less its pauses and its tuning, as tuning isn't practice (a session that only tuned practiced none, and makes no practice day: not on the Journal, in the streak or the week's marks, the blocks or a report's days), the one figure the day's minutes, the streak, the Journal, Progress, Session Saved and reports count | `Person` |
 | `Step` | the step of the method (its kind follows), planned minutes, actual start and end, time taken without pauses, what it worked on (a part, a scale, a chord change, a warm-up exercise, a review's song); its words ("F major, position 3") are composed as it is read | `Session` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
-| `Rep` | clean or miss, cold run flag, tempo, timestamp; played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one) or heard; how far Key moved the song from its recorded key, in semitones, up when positive (a run a half step up isn't the song in the band's key; none means the band's key, as recorded or moved just for the song's tuning on the person's guitar); what a rep of a step on the session's song covered: the whole song, a section (named as it is now), a plain loop, or the click alone; the loop a rep over a section or a plain loop was played over (its start and end in seconds of the song, and how far an edge can move and still be that loop, a bar), as a section's edges can move later and a plain loop has no other record of where it was; and whether it was a run once more after a review's run through | `Step` or `PlayTime` |
+| `Rep` | clean or miss, cold run flag, tempo, timestamp; played with the guitar part silent and drums, bass and vocals all heard, each at 25% or more on its fader (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one) or heard; how far Key moved the song from its recorded key, in semitones, up when positive (a run a half step up isn't the song in the band's key; none means the band's key, as recorded or moved just for the song's tuning on the person's guitar); what a rep of a step on the session's song covered: the whole song, a section (named as it is now), a plain loop, or the click alone; the loop a rep over a section or a plain loop was played over (its start and end in seconds of the song, and how far an edge can move and still be that loop, a bar), as a section's edges can move later and a plain loop has no other record of where it was; and whether it was a run once more after a review's run through | `Step` or `PlayTime` |
 | `RunThrough` | a review step's first rep, its run through: a review of a learned song, or a play-through of one not learned yet; the whole song, or one part (named as it is now); the song's full speed then; and for a run that wasn't clean, whether it kept going or stopped and the section it slipped in, once said. Kept as soon as the run is marked, and again as each question is answered | `Rep` |
 | `ChordDrill` | chord pair, shapes, clean changes in one minute | `Step` |
 | `ScaleProgress` | scale, position, each pass of a gate part with its date, passed date; its runs from memory | `Person` |
