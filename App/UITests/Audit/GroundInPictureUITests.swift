@@ -137,8 +137,11 @@ final class GroundInPictureUITests: UITestCase {
 
     /// White strokes on a ground that shades a level a row down the
     /// frame, #2B2B2D to #424244, and beside them a faint run of `color`
-    /// in `rows`, as " bpm" after a tempo.
-    private func faintRun(_ color: UInt32, inRows rows: ClosedRange<Int>) throws -> WindowPicture {
+    /// in `rows`, as " bpm" after a tempo: two strokes two pixels wide,
+    /// or what `columns` gives.
+    private func faintRun(
+        _ color: UInt32, inRows rows: ClosedRange<Int>, columns: Set<Int> = [40, 41, 44, 45]
+    ) throws -> WindowPicture {
         try WindowPicture.drawn(
             (0..<2_400).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 60)
@@ -146,7 +149,7 @@ final class GroundInPictureUITests: UITestCase {
                 if (8...31).contains(row), (20...33).contains(column), column % 4 < 2 {
                     return 0xFFFFFF
                 }
-                if rows.contains(row), [40, 41, 44, 45].contains(column) { return color }
+                if rows.contains(row), columns.contains(column) { return color }
                 return level * 0x01_0100 + level + 2
             },
             width: 60)
@@ -195,5 +198,31 @@ final class GroundInPictureUITests: UITestCase {
             isMisjudged,
             "a faint run on a shading ground is kept: \(picture.reading(of: frameOnAShadingGround))"
         )
+    }
+
+    /// A faint dot six pixels square, #38393B, 1.16:1 against the ground
+    /// beside it, and a faint bar fourteen pixels by four, #404143,
+    /// 1.27:1, each with an inside as smooth as the ground and like its
+    /// colors: that inside was taken for settled ground, which the
+    /// shape's edge was then like, so the shape was the ground's and the
+    /// white, read as the frame's one mark, was left out. Only the ground's
+    /// largest smooth stretch is settled, so neither frame is measured,
+    /// and the text is kept.
+    func testAFaintShapeWithAnInsideOnAShadingGroundIsKept() throws {
+        // Arrange
+        let dot = try faintRun(0x38393B, inRows: 9...14, columns: Set(40...45))
+        let bar = try faintRun(0x404143, inRows: 12...15, columns: Set(38...51))
+
+        // Act
+        let isDotMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: frameOnAShadingGround, in: dot)
+        let isBarMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: frameOnAShadingGround, in: bar)
+
+        // Assert
+        XCTAssertFalse(
+            isDotMisjudged, "a faint dot is kept: \(dot.reading(of: frameOnAShadingGround))")
+        XCTAssertFalse(
+            isBarMisjudged, "a faint bar is kept: \(bar.reading(of: frameOnAShadingGround))")
     }
 }

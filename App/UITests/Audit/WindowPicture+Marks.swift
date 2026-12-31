@@ -109,19 +109,26 @@ extension WindowPicture {
 
     /// Whether a ground that shades, `isGround`, holds three or more
     /// pixels beside one another, drawn solid, that its colors take in
-    /// but that aren't settled in it, within a few levels of every pixel
-    /// beside them (`smooth`), and that are unlike the settled ground
-    /// nearest them, past ``groundLike``, both in their row and around
-    /// them: a faint run like the ground's color, or like a shade it
-    /// takes elsewhere in the frame, but not like the ground beside it. A
-    /// pixel beside what is drawn isn't asked, as glass darkens the
+    /// but that aren't settled in it, and that are unlike the settled
+    /// ground nearest them, past ``groundLike``, both in their row and
+    /// around them: a faint run like the ground's color, or like a shade
+    /// it takes elsewhere in the frame, but not like the ground beside
+    /// it. The ground is settled in its largest stretch of pixels within
+    /// a few levels of every pixel beside them (`smooth`): a faint dot's
+    /// or bar's inside is as smooth, and like the ground's colors, but
+    /// stands apart from that stretch, so its edge isn't measured against
+    /// it. A pixel beside what is drawn isn't asked, as glass darkens the
     /// ground beside a glyph, as its shadow, past the ground a few pixels
     /// away (DrillStep's chords, 2026-12-30).
     private static func holdsARunUnlikeTheGround(
         _ isGround: [Bool], in pixels: Pixels, smooth isSmooth: [Bool]
     ) -> Bool {
         let colors = pixels.colors
-        let isSettled = isGround.indices.map { isGround[$0] && isSmooth[$0] }
+        let smoothGround = Set(isGround.indices.filter { isGround[$0] && isSmooth[$0] })
+        let stretches = pixels.groups(of: smoothGround).map { $0.sorted() }
+        let largest = stretches.max { ($0.count, $1[0]) < ($1.count, $0[0]) } ?? []
+        let settled = Set(largest)
+        let isSettled = isGround.indices.map { settled.contains($0) }
         let isLike = { (index: Int, nearest: [Int]) in
             !nearest.isEmpty
                 && nearest.allSatisfy { contrast(colors[$0], colors[index]) < groundLike }
