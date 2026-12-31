@@ -295,8 +295,8 @@ final class ContrastInPictureUITests: UITestCase {
     }
 
     /// Graphite's Journal row in Dark Mode: an icon in a gray that lies
-    /// between the sidebar and white, #8C8D8E, seven pixels wide and nine
-    /// tall, then more pixels of words in white. The icon's pixels by the
+    /// between the sidebar and white, #8C8D8E, seven pixels wide and
+    /// sixteen tall, then more pixels of words in white, shorter. The icon's pixels by the
     /// ground are white's edges and drawn solid, a mark of its own; those
     /// further in are that mark's too, not a second mark of the same
     /// gray, which, drawn on the first, was measured against it at 1:1.
@@ -309,8 +309,8 @@ final class ContrastInPictureUITests: UITestCase {
         let row = try WindowPicture.drawn(
             (0..<1_600).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                if (12...20).contains(row), (6...12).contains(column) { return 0x8C8D8E }
-                if (10...25).contains(row), (18...34).contains(column), column % 2 == 0 {
+                if (10...25).contains(row), (6...12).contains(column) { return 0x8C8D8E }
+                if (12...23).contains(row), (18...34).contains(column), column % 2 == 0 {
                     return 0xFFFFFF
                 }
                 return WindowPicture.darkSidebar[(row + column) % 2]
@@ -342,8 +342,10 @@ final class ContrastInPictureUITests: UITestCase {
                 let (row, column) = index.quotientAndRemainder(dividingBy: 60)
                 let ground = WindowPicture.darkSidebar[(row + column) % 2]
                 guard (12...25).contains(row) else { return ground }
-                if (13...24).contains(row), (6...13).contains(column) { return 0x808486 }
-                if (20...41).contains(column), column % 4 < 2 { return 0xFFFFFF }
+                if (6...13).contains(column) { return 0x808486 }
+                if (14...23).contains(row), (20...41).contains(column), column % 4 < 2 {
+                    return 0xFFFFFF
+                }
                 if (16...23).contains(row), [46, 47, 50, 51].contains(column) { return 0x4A4E50 }
                 return ground
             },

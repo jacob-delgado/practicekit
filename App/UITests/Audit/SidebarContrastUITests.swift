@@ -10,6 +10,13 @@ final class SidebarContrastUITests: UITestCase {
     /// 11, of a window at (100, 100) drawn at 2x.
     private let onAWholePoint = CGRect(x: 105, y: 102, width: 10, height: 4)
 
+    /// The rows of `onAWholePoint`, where a row's icon is drawn.
+    private let iconRows = 4..<12
+
+    /// The middle four rows of `onAWholePoint`, where a row's words are
+    /// drawn, as its letters stand shorter than its icon.
+    private let wordRows = 6..<10
+
     /// The label of a row in these pictures, as wide as the words drawn
     /// past its icon, two and a half points, its first word all of it.
     private let rowsWords = LabelWidths(whole: 2.5, firstWord: 2.5)
@@ -112,10 +119,9 @@ final class SidebarContrastUITests: UITestCase {
     func testAFaintRunWithReadableStrokesAmongItIsHeldToTheText() throws {
         // Arrange
         let faint: UInt32 = 0x467DBE
-        let row = try sidebarRow([
-            10: faint, 11: faint, 12: 0xFFFFFF, 13: faint, 15: 0xFFFFFF, 17: 0xFFFFFF,
-            19: 0xFFFFFF,
-        ])
+        let row = try sidebarRow(
+            icon: [10: faint, 11: faint, 13: faint],
+            words: [12: 0xFFFFFF, 15: 0xFFFFFF, 17: 0xFFFFFF, 19: 0xFFFFFF])
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -131,7 +137,7 @@ final class SidebarContrastUITests: UITestCase {
     func testAStartWiderThanAnIconIsHeldToTheText() throws {
         // Arrange
         let start = Dictionary(uniqueKeysWithValues: (10..<24).map { ($0, UInt32(0x467DBE)) })
-        let row = try sidebarRow(start.merging([26: 0xFFFFFF, 28: 0xFFFFFF]) { $1 })
+        let row = try sidebarRow(icon: start, words: [26: 0xFFFFFF, 28: 0xFFFFFF])
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -148,7 +154,7 @@ final class SidebarContrastUITests: UITestCase {
     /// kept. A short word was taken for an icon and held to 3:1.
     func testAShortFirstWordOfTheLabelIsHeldToTheText() throws {
         // Arrange
-        let text = try sidebarRow(shortStartThenWords)
+        let text = try sidebarRow(icon: shortStart, words: wordsPastTheStart)
         let label = LabelWidths(whole: 8.5, firstWord: 2.5)
 
         // Act
@@ -165,7 +171,7 @@ final class SidebarContrastUITests: UITestCase {
     /// 3:1, and left out.
     func testAnIconBeforeTheWholeLabelStaysAnIcon() throws {
         // Arrange
-        let row = try sidebarRow(shortStartThenWords)
+        let row = try sidebarRow(icon: shortStart, words: wordsPastTheStart)
         let label = LabelWidths(whole: 5.5, firstWord: 2.5)
 
         // Act
@@ -224,16 +230,13 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertEqual(widths, LabelWidths(of: "A short start"), "the row's words, its text's")
     }
 
-    /// Two points of blue, 3.5:1 on the sidebar, at columns 10 to 13,
-    /// then white strokes every other column from 18 to 28.
-    private var shortStartThenWords: [Int: UInt32] {
-        let start = Dictionary(uniqueKeysWithValues: (10..<14).map { ($0, UInt32(0x467DBE)) })
-        let words = Dictionary(
-            uniqueKeysWithValues: stride(from: 18, through: 28, by: 2).map {
-                ($0, UInt32(0xFFFFFF))
-            })
-        return start.merging(words) { $1 }
-    }
+    /// Two points of blue, 3.5:1 on the sidebar, at columns 10 to 13.
+    private let shortStart = Dictionary(
+        uniqueKeysWithValues: (10..<14).map { ($0, UInt32(0x467DBE)) })
+
+    /// White strokes every other column from 18 to 28, past `shortStart`.
+    private let wordsPastTheStart = Dictionary(
+        uniqueKeysWithValues: stride(from: 18, through: 28, by: 2).map { ($0, UInt32(0xFFFFFF)) })
 
     /// A row's name in the quaternary gray, 1.8:1, past its icon: kept.
     func testARowsFaintNamePastItsIconOnTheSidebarIsKept() throws {
@@ -281,54 +284,56 @@ final class SidebarContrastUITests: UITestCase {
         XCTAssertFalse(isLeftOut, "a faint control on the sidebar is kept")
     }
 
-    /// A sidebar row's text in `onAWholePoint` (pixels 10 to 29 across,
-    /// rows 4 to 11) on the sidebar's #24282A: its icon in `icon` in the
-    /// first four columns, then ten columns, five points, of the sidebar,
-    /// as the sidebar's rows leave 6.5 to 10.5 between, then its words'
-    /// strokes in `glyph` in columns 24 and 28.
+    /// A sidebar row's text in `onAWholePoint` (pixels 10 to 29 across)
+    /// on the sidebar's #24282A: its icon in `icon` in the first four
+    /// columns, then ten columns, five points, of the sidebar, as the
+    /// sidebar's rows leave 6.5 to 10.5 between, then its words' strokes
+    /// in `glyph` in columns 24 and 28, in `wordRows`.
     private func sidebarRow(_ glyph: UInt32, icon: UInt32) throws -> WindowPicture {
-        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
-        return try WindowPicture.drawn(
+        try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return WindowPicture.darkSidebar[0] }
-                if (10..<14).contains(column) { return icon }
-                if column == 24 || column == 28 { return glyph }
+                if iconRows.contains(row), (10..<14).contains(column) { return icon }
+                if wordRows.contains(row), column == 24 || column == 28 { return glyph }
                 return WindowPicture.darkSidebar[0]
             },
             width: 40)
     }
 
     /// A song's row with no artwork in `onAWholePoint` (pixels 10 to 29
-    /// across, rows 4 to 11) on the sidebar's #24282A: its cover in
-    /// `cover`, the placeholder's #898E90 unless given, in the first six
-    /// columns, a white note on it in column 12, rows 6 to 9, then five
-    /// points of the sidebar, then its name's strokes in white in columns
-    /// 26 and 28, each with an edge before it in the cover's gray, as
+    /// across) on the sidebar's #24282A: its cover in `cover`, the
+    /// placeholder's #898E90 unless given, in the first six columns, a
+    /// white note on it in column 12, then five points of the sidebar,
+    /// then its name's strokes in white in columns 26 and 28, in
+    /// `wordRows`, each with an edge before it in the cover's gray, as
     /// white's edges on the sidebar pass through every gray between.
     private func songRow(cover: UInt32 = 0x898E90) throws -> WindowPicture {
-        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
-        return try WindowPicture.drawn(
+        try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return WindowPicture.darkSidebar[0] }
-                if column == 12, (6...9).contains(row) { return 0xFFFFFF }
-                if (10..<16).contains(column) || column == 25 || column == 27 { return cover }
-                if column == 26 || column == 28 { return 0xFFFFFF }
-                return WindowPicture.darkSidebar[0]
+                if column == 12, wordRows.contains(row) { return 0xFFFFFF }
+                if iconRows.contains(row), (10..<16).contains(column) { return cover }
+                guard wordRows.contains(row) else { return WindowPicture.darkSidebar[0] }
+                if column == 25 || column == 27 { return cover }
+                return column == 26 || column == 28 ? 0xFFFFFF : WindowPicture.darkSidebar[0]
             },
             width: 40)
     }
 
-    /// A row's text in `onAWholePoint` (pixels 10 to 29 across, rows 4 to
-    /// 11) on the sidebar's material, dithered a column at a time: each
-    /// column of `columns` in its color, the rest the ground.
-    private func sidebarRow(_ columns: [Int: UInt32]) throws -> WindowPicture {
-        let rows = Int((onAWholePoint.minY - 100) * 2)..<Int((onAWholePoint.maxY - 100) * 2)
-        return try WindowPicture.drawn(
+    /// A row's text in `onAWholePoint` (pixels 10 to 29 across) on the
+    /// sidebar's material, dithered a column at a time: each column of
+    /// `icon` in its color in `iconRows`, each of `words` in its color in
+    /// `wordRows`, the rest the ground.
+    private func sidebarRow(
+        icon: [Int: UInt32] = [:], words: [Int: UInt32]
+    ) throws
+        -> WindowPicture
+    {
+        try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                if rows.contains(row), let color = columns[column] { return color }
+                if iconRows.contains(row), let color = icon[column] { return color }
+                if wordRows.contains(row), let color = words[column] { return color }
                 return WindowPicture.darkSidebar[column % 2]
             },
             width: 40)
@@ -357,7 +362,7 @@ final class SidebarContrastUITests: UITestCase {
     /// A readable name, its edges drawn: one text, measured whole.
     func testAReadableNameWithItsEdgesIsMeasuredAsOneText() throws {
         // Arrange
-        let name = try sidebarRow(nameWithEdges)
+        let name = try sidebarRow(words: nameWithEdges)
 
         // Act
         let contrast = name.contrast(of: onAWholePoint)
@@ -373,7 +378,7 @@ final class SidebarContrastUITests: UITestCase {
     /// text is kept, as nothing shows the run reads well.
     func testAShortFaintRunAfterAReadableNameIsKept() throws {
         // Arrange
-        let row = try sidebarRow(nameWithEdges.merging([27: 0x4A4E50]) { $1 })
+        let row = try sidebarRow(words: nameWithEdges.merging([27: 0x4A4E50]) { $1 })
 
         // Act
         let contrast = row.contrast(of: onAWholePoint)
@@ -391,7 +396,8 @@ final class SidebarContrastUITests: UITestCase {
     /// measured as well as what follows.
     func testAFaintStartBeforeAReadableRunOnTheSidebarIsKept() throws {
         // Arrange
-        let text = try sidebarRow([10: 0x4A4E50, 12: 0x4A4E50, 25: 0xFFFFFF, 27: 0xFFFFFF])
+        let text = try sidebarRow(
+            words: [10: 0x4A4E50, 12: 0x4A4E50, 25: 0xFFFFFF, 27: 0xFFFFFF])
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -407,7 +413,7 @@ final class SidebarContrastUITests: UITestCase {
     func testAFaintIconBeforeReadableWordsOnTheSidebarIsKept() throws {
         // Arrange
         let icon = Dictionary(uniqueKeysWithValues: (10..<16).map { ($0, UInt32(0x4A4E50)) })
-        let row = try sidebarRow(icon.merging([26: 0xFFFFFF, 28: 0xFFFFFF]) { $1 })
+        let row = try sidebarRow(icon: icon, words: [26: 0xFFFFFF, 28: 0xFFFFFF])
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -455,7 +461,7 @@ final class SidebarContrastUITests: UITestCase {
     /// and kept.
     func testAStartBeforeWordsNotKnownIsHeldToTheText() throws {
         // Arrange
-        let text = try sidebarRow(shortStartThenWords)
+        let text = try sidebarRow(icon: shortStart, words: wordsPastTheStart)
         let unknown = LabelWidths(whole: 0, firstWord: 0)
 
         // Act
@@ -473,7 +479,7 @@ final class SidebarContrastUITests: UITestCase {
     /// kept.
     func testAStartBeforeLessThanTheWholeLabelIsHeldToTheText() throws {
         // Arrange
-        let text = try sidebarRow(shortStartThenWords)
+        let text = try sidebarRow(icon: shortStart, words: wordsPastTheStart)
         let label = LabelWidths(whole: 8.5, firstWord: 5)
 
         // Act
