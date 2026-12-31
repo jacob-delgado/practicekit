@@ -257,7 +257,7 @@ final class ProgressModel {
             try journal.scaleFacts(for: person, rules: PracticeRules()))
         try await readCardsAndQuiz(into: &figures, for: person, in: span)
         figures.changeDays = Self.changeDays(
-            try journal.changeHistory(for: person, in: span), calendar: calendar)
+            try await journal.changeHistoryAtLength(for: person, in: span), calendar: calendar)
         let hasDrilledAChange = try journal.hasDrilledAChange(for: person, before: now)
         await Task.yield()
         figures.paces = StepPace.counts(
