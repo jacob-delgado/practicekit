@@ -37,9 +37,13 @@ struct SongPickerSheet: View {
                         // a Label holds it: the audit measures an element's
                         // whole frame, and the cover's square, 2.9:1 against
                         // the list, failed the name's contrast, 11:1 alone.
+                        // A song with no cover shows the note alone, as the
+                        // sidebar lists it: one look for one meaning, where
+                        // the gray tile read 1.9:1 against the light list.
                         HStack(alignment: .top, spacing: 8) {
                             CoverArtView(
-                                cover: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                                cover: song.coverArt, fallbackSymbol: "music.note", size: 18,
+                                fallback: .alone)
                             Text(song.name)
                         }
                         .tag(Choice(song: song.id, sectionID: nil))
