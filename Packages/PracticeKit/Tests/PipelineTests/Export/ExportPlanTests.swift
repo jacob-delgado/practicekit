@@ -23,7 +23,7 @@ enum ExportFixtures {
         let variants = ExportVariant.all(transpose: Semitones(0), speeds: [0.75])
         for variant in variants.prefix(mixesMade) {
             let file = variant.fileName(
-                title: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
+                title: name, tempo: SongTempo(), fileExtension: AudioFileFormat.aac.fileExtension)
             try Data().write(to: mixes.appending(path: file))
         }
         return Song.untracked(

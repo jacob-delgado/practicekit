@@ -322,6 +322,64 @@ struct ExportRetagTests {
     }
 }
 
+/// Mixes named by an earlier version, which rounded a slowed mix's tempo
+/// half to even, where the app reads it from the song's full speed in
+/// whole BPM: a song at 118 BPM had its 75% mixes named 88 BPM, which
+/// the player calls 89.
+extension ExportRetagTests {
+    /// `song`'s mixes made at 118 BPM, each 75% one then named as an
+    /// earlier version named it, "- 88 BPM": the library as it left
+    /// them. Returns each mix's name as this version gives it.
+    private static func namedByTheEarlierRounding(
+        _ song: Song, options: SongExporter.Options, in workspace: Workspace
+    ) async throws -> Set<String> {
+        let made = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(Self.at(song, bpm: 118)).files
+        try #require(made.contains { $0.lastPathComponent.contains("@75%") })
+        for file in made where file.lastPathComponent.contains("@75%") {
+            let earlier = file.lastPathComponent.replacing(/\ - [0-9]+ BPM\./, with: " - 88 BPM.")
+            try FileManager.default.moveItem(
+                at: file, to: file.deletingLastPathComponent().appending(path: earlier))
+        }
+        return Set(made.map { $0.lastPathComponent.replacing(" - 88 BPM.", with: " - 89 BPM.") })
+    }
+
+    private static func mixNames(of song: Song) throws -> Set<String> {
+        Set(
+            try FileManager.default.contentsOfDirectory(
+                atPath: SongFolder.mixes(in: song.folder).path(percentEncoded: false)))
+    }
+
+    /// An export renames each mix an earlier version named for 88 BPM to
+    /// the 89 the app says, makes none again, and leaves one mix of each,
+    /// none named for the earlier tempo; made again, the same.
+    @Test(arguments: [false, true])
+    func mixesNamedByTheEarlierRoundingEndOneEachAtTheTempoSaid(
+        madeAgain: Bool
+    ) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let imported = try await Self.importedSong(in: workspace)
+        var options = Self.options(.aac)
+        options.slowerSpeeds = [0.75]
+        let names = try await Self.namedByTheEarlierRounding(
+            imported, options: options, in: workspace)
+        options.replacesExisting = madeAgain
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(Self.at(imported, bpm: 118)), options: options)
+        let made = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(Self.at(imported, bpm: 118))
+
+        // Assert
+        #expect(try Self.mixNames(of: imported) == names)
+        #expect(made.renamed.count == (madeAgain ? 0 : 4))
+        #expect(plan.filesRenamed == (madeAgain ? 0 : 4))
+        #expect(made.files.count == (madeAgain ? names.count : 0))
+    }
+}
+
 /// The sheet's sentence on mixes renamed: at an old tempo, or named
 /// before their song had one.
 extension ExportRetagTests {

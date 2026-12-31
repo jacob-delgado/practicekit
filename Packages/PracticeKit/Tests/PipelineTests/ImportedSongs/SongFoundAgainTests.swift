@@ -177,12 +177,13 @@ struct SongFoundAgainTests {
         defer { workspace.remove() }
         let folder = try await Self.importedFolder(in: workspace)
         let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
+        let tempo = SongTempo(confirmedBPM: 120)
         try Self.writeMix(
-            variant.fileName(title: title, tempo: 120, fileExtension: "mp3"), of: folder,
+            variant.fileName(title: title, tempo: tempo, fileExtension: "mp3"), of: folder,
             madeSecondsAgo: 3_600,
-            tags: MP3Encoder.Tags(title: variant.title(song: title, tempo: 120)))
+            tags: MP3Encoder.Tags(title: variant.title(song: title, tempo: tempo)))
         try Self.writeMix(
-            variant.fileName(title: title, tempo: 120, fileExtension: "flac"), of: folder,
+            variant.fileName(title: title, tempo: tempo, fileExtension: "flac"), of: folder,
             madeSecondsAgo: 60)
 
         // Act
