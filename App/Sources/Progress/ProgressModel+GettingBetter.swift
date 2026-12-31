@@ -7,30 +7,42 @@ import PracticeVocabulary
 /// Are you getting better? (docs/design.md, *Progress*): the last 7 days
 /// against the 30 before them, measure by measure, best clean tempo first.
 extension ProgressModel {
-    /// The last 7 days against the 30 before them, whatever the range shown.
+    /// The last 7 days against the 30 before them, whatever the range
+    /// shown, each span's sessions a slice a turn of the main actor:
+    /// weeks of daily practice are thousands of reps, which read at once
+    /// held it past the bar.
     func measuresOfGettingBetter(for person: Person, now: Date) async throws -> [Measure] {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return [] }
-        let ofSessions = try journal.withSessions(for: person, in: spans) { recent, before in
-            [
-                bestCleanTempo(recent: recent, before: before),
-                Self.cleanReps(recent: recent, before: before),
-                Self.coldRunsClean(recent: recent, before: before),
-            ]
-        }
-        return ofSessions + [
+        let recent = try await sessionFacts(of: person, in: spans.recent)
+        let before = try await sessionFacts(of: person, in: spans.before)
+        return [
+            Self.bestCleanTempo(recent: recent.heldTempos, before: before.heldTempos),
+            Self.cleanReps(recent: recent.cleanShares, before: before.cleanShares),
+            Self.coldRunsClean(recent: recent.coldRuns, before: before.coldRuns),
             try chordChanges(of: person, in: spans),
             try await cardsRightFirstTime(of: person, in: spans),
         ]
     }
 
+    /// What the measures take of `person`'s sessions on the days of
+    /// `span`, read a slice at a time.
+    private func sessionFacts(
+        of person: Person, in span: DateInterval
+    ) async throws -> SessionFacts {
+        var facts = SessionFacts()
+        try await journal.readSliceBySlice(
+            of: person, in: span, calendar: calendar,
+            each: { [journal] in facts.add($0, from: journal) }, sessionsRead: { _ in })
+        return facts
+    }
+
     /// The tempo held for the method's clean runs in a row, as the tempo
     /// chart draws it: one lucky run, which the verdict once compared,
     /// overstated it.
-    private func bestCleanTempo(
-        recent: [PracticeSession], before: [PracticeSession]
+    private static func bestCleanTempo(
+        recent: [PracticeItem: [Int]], before: [PracticeItem: [Int]]
     ) -> Measure {
-        let tempos = GettingBetter.sharesOfOwnAverage(
-            recent: heldTempos(in: recent), before: heldTempos(in: before))
+        let tempos = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
         let inARow = PracticeRules().cleanToPass
         return Measure(
@@ -45,15 +57,8 @@ extension ProgressModel {
             ))
     }
 
-    private static func cleanReps(recent: [PracticeSession], before: [PracticeSession]) -> Measure {
-        func clean(_ sessions: [PracticeSession]) -> [Double] {
-            sessions.compactMap { session in
-                let reps = Self.reps(in: session).filter { !$0.isColdRun }
-                return reps.isEmpty
-                    ? nil : Double(reps.filter(\.isClean).count) / Double(reps.count)
-            }
-        }
-        let comparison = Comparison(recent: clean(recent), before: clean(before))
+    private static func cleanReps(recent: [Double], before: [Double]) -> Measure {
+        let comparison = Comparison(recent: recent, before: before)
         return Measure(
             name: "Clean reps", comparison: comparison,
             figures: comparison.sharesFigure.map { "\($0) clean" },
@@ -63,15 +68,8 @@ extension ProgressModel {
                 toStart: "Mark reps Clean or Miss in a session to start it."))
     }
 
-    private static func coldRunsClean(
-        recent: [PracticeSession], before: [PracticeSession]
-    ) -> Measure {
-        func coldRuns(_ sessions: [PracticeSession]) -> [Double] {
-            sessions.compactMap { session in
-                Self.reps(in: session).first(where: \.isColdRun).map { $0.isClean ? 1 : 0 }
-            }
-        }
-        let comparison = Comparison(recent: coldRuns(recent), before: coldRuns(before))
+    private static func coldRunsClean(recent: [Double], before: [Double]) -> Measure {
+        let comparison = Comparison(recent: recent, before: before)
         return Measure(
             name: "Cold runs clean", comparison: comparison, figures: comparison.cleanFigure,
             wording: Measure.Wording(
@@ -129,21 +127,6 @@ extension ProgressModel {
         return day > calendar.startOfDay(for: now) ? day : nil
     }
 
-    /// Each item's fastest tempo held for the method's clean runs in a
-    /// row, cold runs aside, on each day of `sessions`.
-    private func heldTempos(in sessions: [PracticeSession]) -> [PracticeItem: [Int]] {
-        var held: [PracticeItem: [DayNumber: Int]] = [:]
-        for session in sessions {
-            for (item, reps) in journal.itemReps(of: session) {
-                guard let item else { continue }
-                let days = Journal.heldTempoEachDay(
-                    of: reps, inARow: PracticeRules().cleanToPass)
-                held[item, default: [:]].merge(days, uniquingKeysWith: max)
-            }
-        }
-        return held.mapValues { Array($0.values) }
-    }
-
     /// Each day's share of `person`'s flash cards right the first time in
     /// `interval`.
     func rightFirstTime(of person: Person, in interval: DateInterval) async throws -> [Double] {
@@ -151,5 +134,41 @@ extension ProgressModel {
             GettingBetter.Answer(cardID: $0.cardID, at: $0.answeredAt, wasRight: $0.wasRight)
         }
         return GettingBetter.rightFirstTime(answers, calendar: calendar)
+    }
+}
+
+/// What the measures of getting better take of one span's sessions,
+/// gathered a slice at a time: no slice's sessions outlive their read.
+private struct SessionFacts {
+    /// Each item's fastest tempo held for the method's clean runs in a
+    /// row, cold runs aside, on each day.
+    private var heldEachDay: [PracticeItem: [DayNumber: Int]] = [:]
+    /// Each session's share of reps played clean, cold runs aside; none
+    /// for a session without a rep.
+    private(set) var cleanShares: [Double] = []
+    /// Each cold run, 1 when clean.
+    private(set) var coldRuns: [Double] = []
+
+    /// Each item's tempos held, a day each.
+    var heldTempos: [PracticeItem: [Int]] { heldEachDay.mapValues { Array($0.values) } }
+
+    /// Adds `sessions`, read from `journal`.
+    @MainActor
+    mutating func add(_ sessions: [PracticeSession], from journal: Journal) {
+        for session in sessions {
+            for (item, reps) in journal.itemReps(of: session) {
+                guard let item else { continue }
+                let days = Journal.heldTempoEachDay(of: reps, inARow: PracticeRules().cleanToPass)
+                heldEachDay[item, default: [:]].merge(days, uniquingKeysWith: max)
+            }
+            let reps = ProgressModel.reps(in: session)
+            let played = reps.filter { !$0.isColdRun }
+            if !played.isEmpty {
+                cleanShares.append(Double(played.filter(\.isClean).count) / Double(played.count))
+            }
+            if let coldRun = reps.first(where: \.isColdRun) {
+                coldRuns.append(coldRun.isClean ? 1 : 0)
+            }
+        }
     }
 }
