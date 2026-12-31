@@ -4,6 +4,10 @@ import XCTest
 /// filter to judge: the app isn't launched, and the pixels are all there
 /// is to read.
 extension WindowPicture {
+    /// The sidebar's material in Dark Mode, as a UI test's window drew
+    /// it, a level apart where it dithers.
+    static let darkSidebar: [UInt32] = [0x24282A, 0x25292B]
+
     /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
     /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
     /// material's dither takes them.

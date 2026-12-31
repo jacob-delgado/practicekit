@@ -14,10 +14,6 @@ final class SelectionLabelUITests: UITestCase {
     /// two and a half points, its first word all of it.
     private let rowsWords = LabelWidths(whole: 2.5, firstWord: 2.5)
 
-    /// The sidebar's material in Dark Mode, as a UI test's window drew
-    /// it, a level apart where it dithers.
-    private let sidebar: [UInt32] = [0x24282A, 0x25292B]
-
     /// The window's whole frame, all sidebar in these pictures.
     private let wholeWindow = CGRect(x: 100, y: 100, width: 20, height: 10)
 
@@ -109,7 +105,7 @@ final class SelectionLabelUITests: UITestCase {
     /// not the selection's label, whatever row it is in.
     func testWhiteOffTheHighlightIsNotTheSelectionsLabel() throws {
         // Arrange
-        let row = try selectedRow(0xFFFFFF, highlight: sidebar[0])
+        let row = try selectedRow(0xFFFFFF, highlight: WindowPicture.darkSidebar[0])
 
         // Act
         let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
