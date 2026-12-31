@@ -97,7 +97,11 @@ maps the rest.
   (`Reads/Journal+LongRead.swift`; Progress's range of sessions, and
   its tempo lines' day summaries and the streak's practice days, a span
   of days a slice (`Reads/Journal+TempoChartRead.swift`,
-  `Reads/Journal+PracticeDaysRead.swift`); the Daily Quiz's earlier
+  `Reads/Journal+PracticeDaysRead.swift`), and its flash card answers,
+  quiz ratings and chord changes' minutes the same
+  (`Reads/Journal+CardAnswersRead.swift`,
+  `Reads/Journal+QuizRatingsRead.swift`,
+  `Reads/Journal+ChangeHistoryRead.swift`); the Daily Quiz's earlier
   scores, which its streak counts, a span of days a slice
   (`Reads/Journal+QuizScoresRead.swift`); the Journal page's block, a
   few weeks a part; the player's time with its song, hundreds of

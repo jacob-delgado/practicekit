@@ -23,8 +23,9 @@ lives here, so a change to it starts from its type and its tests.
   perfect 10s and days ever, the rating charts, the standings before
   today and now) the app reads from what each ended quiz day keeps
   (`Journal.quizSums(of:from:)`, `quizStandings(of:endingBefore:)`;
-  Progress's `quizRatings(of:from:)`, which counts the days in the
-  file), and only the last 30 days' answers, for their points and time;
+  Progress's `quizRatings(of:from:daysASlice:between:)`, a span of
+  days a slice, which counts the days in the file), and only the last
+  30 days' answers, for their points and time;
   `QuizScoring.days(from:)` and `QuizRating` are the same rules over
   every answer, and the journal's tests hold them equal
   (`QuizSumsTests`).
