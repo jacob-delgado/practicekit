@@ -42,17 +42,35 @@ public struct Comparison: Equatable, Sendable {
         return .verdict(trend, recent: Self.average(recent), before: Self.average(before))
     }
 
-    /// "1 of 3 recent sessions and 4 of 5 earlier so far": how far
-    /// `recent` and `before` are from a verdict, counting `things`, a
-    /// plural, and naming only a span short of its floor.
+    /// "1 of 3 sessions in the last 7 days and 4 of 5 in the 30 before,
+    /// so far": how far `recent` and `before` are from a verdict,
+    /// counting `things`, a plural, naming only a span short of its
+    /// floor, in the heading's words for the spans.
     public static func said(recent: SoFar, before: SoFar, counting things: String) -> String {
-        let recentShort = "\(recent.count) of \(recent.needed) recent \(things)"
-        let beforeShort = "\(before.count) of \(before.needed) earlier"
+        let recentShort = "\(recent.count) of \(recent.needed) \(things) in the last 7 days"
         switch (recent.isEnough, before.isEnough) {
-        case (false, false): return "\(recentShort) and \(beforeShort) so far"
-        case (false, true): return "\(recentShort) so far"
-        default: return "\(beforeShort) \(things) so far"
+        case (false, false):
+            return "\(recentShort) and \(before.count) of \(before.needed) in the 30 before, so far"
+        case (false, true): return "\(recentShort), so far"
+        default:
+            return "\(before.count) of \(before.needed) \(things) in the 30 days before, so far"
         }
+    }
+
+    /// "5 sessions in the last 7 days and 9 in the 30 before", or for
+    /// days, "5 days in the last 7 and 9 in the 30 before": what a
+    /// verdict is from, in the heading's words for the spans.
+    public static func from(recent: Int, before: Int, counting things: String) -> String {
+        let lastSeven = things == "days" ? "the last 7" : "the last 7 days"
+        return "\(recent) \(things) in \(lastSeven) and \(before) in the 30 before"
+    }
+
+    /// Whether the verdict is About the same though its figures differ
+    /// to the percent: a gap within the person's usual ups and downs,
+    /// which "About the same" beside 60% against 78% has to say.
+    public var isWithinUsualThoughDifferent: Bool {
+        guard case .verdict(.aboutTheSame, let recent, let before) = reading else { return false }
+        return Self.percent(recent) != Self.percent(before)
     }
 
     /// "72% → 75%": a measure of shares, before then lately; nil before a

@@ -10,14 +10,16 @@ struct ChangesChart: View {
     let days: [ProgressModel.ChangeDay]
     /// The range's days, along the bottom.
     let axis: DayAxis
+    /// What it says with no minute in the range: `toStart`, or for
+    /// someone who has practiced, that the range had none.
+    var whenEmpty = Self.toStart
+
+    /// What fills an empty chart.
+    static let toStart =
+        "Time a minute of chord changes in a session: your best minute each day shows here."
 
     var body: some View {
-        ChartCard(
-            title: "Chord changes per minute",
-            whatFillsIt: days.isEmpty
-                ? "Time a minute of chord changes in a session: your best minute each day shows here."
-                : nil
-        ) {
+        ChartCard(title: "Chord changes per minute", whatFillsIt: days.isEmpty ? whenEmpty : nil) {
             Chart(days) { day in
                 LineMark(x: .value("Day", day.day, unit: .day), y: .value("Changes", day.count))
                     .foregroundStyle(by: .value("Change", day.change))

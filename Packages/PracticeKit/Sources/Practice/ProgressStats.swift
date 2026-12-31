@@ -61,6 +61,31 @@ public enum GettingBetter {
         }
     }
 
+    /// What starts a measure of the same items in both spans while no
+    /// item is in both.
+    public enum ToStart: Equatable, Sendable {
+        /// Nothing in either span: a first one, then the same again a
+        /// week or more later.
+        case first
+        /// Some in the 30 days before: one of them again.
+        case again
+        /// Some in the last 7 days alone: one again from a week after
+        /// the day given, the first of them, once that day is in the 30
+        /// before.
+        case againAWeekAfter(DayNumber)
+    }
+
+    /// What starts a measure of the same items in both spans while none
+    /// is in both, from the days of the items in the last 7 days and
+    /// whether the 30 before have any. "As you did in the 30 days
+    /// before" was false to anyone who hadn't, and asked someone who had
+    /// only lately to do this week what can't count until it is a week
+    /// old.
+    public static func toStart(recentDays: [DayNumber], anyBefore: Bool) -> ToStart {
+        if anyBefore { return .again }
+        return recentDays.min().map(ToStart.againAWeekAfter) ?? .first
+    }
+
     /// Each day's tempos held in `recent` and `before`, each as a share
     /// of its item's average before, averaged over the day's items: a
     /// value a day, oldest day first, so the evidence floor counts days,

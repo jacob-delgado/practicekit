@@ -40,8 +40,8 @@ struct ProgressTotals: View {
         // week (Streak.days).
         Total(
             value: "\(model.streak.current)",
-            label: "Day streak (longest \(model.streak.longest))",
-            note: "One day off a week")
+            label: "Day streak (longest ever \(model.streak.longest))",
+            note: "One day off a week keeps it")
         Total(value: "\(model.sessionCount)", label: "Sessions")
         Total(value: "\(model.lessons)", label: "Lessons")
         Total(value: "\(model.cards.learned)", label: "Cards learned")

@@ -237,12 +237,18 @@ struct BestTempoChart: View {
     private var about: String {
         let inARow = PracticeRules().cleanToPass
         return
-            "Each day, the tempo you held for \(inARow) clean runs in a row: the slowest of the \(inARow), in BPM (beats per minute)."
+            "Each day, the tempo you held for \(inARow) clean runs in a row (if it rose during them, the slowest counts), in BPM (beats per minute)."
     }
 
-    /// What fills an empty chart.
+    /// What fills an empty chart, or, for someone who has practiced, that
+    /// the range had none.
     private var whatFillsIt: String {
-        "Play a song, or a section of it, \(PracticeRules().cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
+        let inARow = PracticeRules().cleanToPass
+        return model.emptyRange(
+            "No song or section held \(inARow) clean in a row",
+            toStart:
+                "Play a song, or a section of it, \(inARow) times clean in a row in a session: each day's tempo for it shows here."
+        )
     }
 
     /// Charts `line`.

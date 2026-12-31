@@ -54,11 +54,11 @@ final class ProgressUITests: UITestCase {
         }
         XCTAssertEqual(tops, tops.sorted())
 
-        // Assert: no pair timed in either span, so what starts it, in
-        // its spans' words
+        // Assert: no change timed in either span, so what starts it, the
+        // goal first, and when it compares
         let toStart =
-            "Time a minute of a pair in the last 7 days that you timed in the 30 days before, to "
-            + "start it."
+            "To start it, time a minute of a chord change in a session, then the same change again "
+            + "a week or more later."
         let changes = NSPredicate(
             format: "value BEGINSWITH %@ AND value CONTAINS %@", "Chord changes", toStart)
         XCTAssertTrue(
@@ -96,7 +96,8 @@ final class ProgressUITests: UITestCase {
         XCTAssertTrue(sessions.firstMatch.appears(within: 5))
 
         // Assert: one line for when a comparison comes, not a row of "Not
-        // enough yet" a measure, and the empty charts say what fills them
+        // enough yet" a measure, and an empty chart says its range had
+        // none, as the person has practiced
         XCTAssertTrue(app.staticTexts["Are you getting better?"].appears(within: 5))
         let tooSoon = "Too soon to compare. Practice each day and your first comparison comes"
         XCTAssertTrue(
@@ -106,8 +107,7 @@ final class ProgressUITests: UITestCase {
         XCTAssertFalse(
             app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Best clean tempo, '"))
                 .firstMatch.exists)
-        let fillsIt =
-            "Time a minute of chord changes in a session: your best minute each day shows here."
+        let fillsIt = "No chord changes timed in the last 30 days."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", fillsIt, fillsIt)

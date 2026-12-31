@@ -105,6 +105,29 @@ struct GettingBetterTests {
         #expect(shares.before == [1, 1])
     }
 
+    /// What starts a measure of the same items in both spans, when no
+    /// item is in both: one from the 30 days before, done again; one done
+    /// only lately, done again once it is a week old; or a first one.
+    @Test(arguments: [
+        ([Int](), false, GettingBetter.ToStart.first),
+        ([], true, .again),
+        ([12, 10], true, .again),
+        (
+            [12, 10], false,
+            DayNumber(rawValue: 10).map(GettingBetter.ToStart.againAWeekAfter) ?? .first
+        ),
+    ])
+    func whatStartsAMeasureFollowsWhichSpanHasItems(
+        recentDays: [Int], anyBefore: Bool, toStart: GettingBetter.ToStart
+    ) {
+        // Act
+        let start = GettingBetter.toStart(
+            recentDays: recentDays.compactMap { DayNumber(rawValue: $0) }, anyBefore: anyBefore)
+
+        // Assert
+        #expect(start == toStart)
+    }
+
     @Test func anItemPlayedInOnlyOneSpanDoesntCount() {
         // Arrange: the scale only recently, at a tempo the verse never reached
         let before = [Self.verse: [100, 100]]

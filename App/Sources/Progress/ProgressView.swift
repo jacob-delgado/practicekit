@@ -139,7 +139,9 @@ struct PracticeProgressView: View {
                     whenEmpty: model.emptyRange(
                         "No sessions said how they felt", toStart: FeelingsChart.toStart))
                 ChangesChart(
-                    days: model.changeDays, axis: model.dayAxis(for: model.changeDays.map(\.day)))
+                    days: model.changeDays, axis: model.dayAxis(for: model.changeDays.map(\.day)),
+                    whenEmpty: model.emptyRange(
+                        "No chord changes timed", toStart: ChangesChart.toStart))
                 CardsChart(tally: model.cards, rightFirstTime: model.cardsRightFirstTime)
                 QuizProgress(
                     ratings: model.quizRatings, standings: model.quizStandings,
@@ -151,58 +153,6 @@ struct PracticeProgressView: View {
             }
             .padding(24)
             .frame(maxWidth: 860, alignment: .leading)
-        }
-    }
-
-    /// The clean-reps line needs two sessions with reps marked.
-    private var cleanRepsFillIt: String? {
-        let soFar = SoFar(model.cleanBySession.count, of: 2)
-        guard !soFar.isEnough else { return nil }
-        return
-            "Each session's share of reps played clean shows here once you mark reps Clean or Miss in \(soFar.needed) sessions: \(soFar.said("sessions"))."
-    }
-
-    private var gettingBetter: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Are you getting better?").font(.title2.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            // Its window is fixed, so it says so: the range below is the
-            // charts'.
-            Text(
-                "Always the last 7 days against the 30 before them, whatever range you choose below."
-            )
-            if let firstComparison = model.firstComparison {
-                Text(
-                    "Too soon to compare. Practice each day and your first comparison comes \(firstComparison.formatted(.dateTime.month().day()))."
-                )
-                .fixedSize(horizontal: false, vertical: true)
-            } else {
-                measureRows
-            }
-        }
-    }
-
-    /// Each measure: its name, what it is built from, its verdict and the
-    /// figures behind it.
-    private var measureRows: some View {
-        ForEach(model.measures) { measure in
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(measure.name).fontWeight(.medium)
-                    Text(measure.evidence).font(.caption)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    // Its words and symbol say "not enough yet";
-                    // secondary gray at body size fails contrast.
-                    Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
-                    if let figures = measure.figures {
-                        Text(figures).font(.caption).monospacedDigit()
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
         }
     }
 
@@ -290,6 +240,73 @@ struct PracticeProgressView: View {
         case .early: "Early"
         case .onTime: "On time"
         case .over: "Over"
+        }
+    }
+}
+
+/// Are you getting better? and the clean reps' hint: what the page
+/// says of the comparison and of a chart with too little to draw.
+extension PracticeProgressView {
+    /// The clean-reps line needs two sessions with reps marked: what
+    /// fills it, or, for someone who has practiced, what the range held,
+    /// never "0 of 2 sessions so far" to someone back from a week off.
+    private var cleanRepsFillIt: String? {
+        let soFar = SoFar(model.cleanBySession.count, of: 2)
+        guard !soFar.isEnough else { return nil }
+        let toStart =
+            "Each session's share of reps played clean shows here once you mark reps Clean or Miss in \(soFar.needed) sessions: \(soFar.said("sessions"))."
+        guard !model.cleanBySession.isEmpty else {
+            return model.emptyRange("No reps marked", toStart: toStart)
+        }
+        return model.emptyRange(
+            "Only 1 session had reps marked", toStart: toStart, then: "; the line needs 2")
+    }
+
+    private var gettingBetter: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Are you getting better?").font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            // Its window is fixed, so it says so: the range below is the
+            // charts'.
+            Text(
+                "Always the last 7 days\(model.comparedDays.map { " (\($0.recent))" } ?? "") against the 30 days before them\(model.comparedDays.map { " (\($0.before))" } ?? ""), whatever range you choose below."
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            if let firstComparison = model.firstComparison {
+                Text(
+                    "Too soon to compare. Practice each day and your first comparison comes \(firstComparison.formatted(.dateTime.month().day()))."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                measureRows
+            }
+        }
+    }
+
+    /// Each measure: its name, what it is built from, its verdict and the
+    /// figures behind it.
+    private var measureRows: some View {
+        ForEach(model.measures) { measure in
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(measure.name).fontWeight(.medium)
+                    Text(measure.evidence).font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    // Its words and symbol say "not enough yet";
+                    // secondary gray at body size fails contrast.
+                    Label(Self.verdict(measure.trend), systemImage: Self.symbol(measure.trend))
+                    if let figures = measure.figures {
+                        Text(figures).font(.caption).monospacedDigit()
+                    }
+                    if let why = measure.whyAboutTheSame {
+                        Text(why).font(.caption)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }
