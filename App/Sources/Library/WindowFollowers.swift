@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Library
 import Pipeline
 import Practice
@@ -112,10 +113,10 @@ struct SidebarGivesWay: ViewModifier {
 /// opens, side by side, never past its screen: the window grows as the
 /// person opens the mixer, as an inspector's column is never laid over
 /// the content, and holds still from a step with a song to one without
-/// (``SessionRoom/leastWindowWidth(beside:sidebar:screen:)``). It grows
+/// (``SessionRoom/leastWindowWidth(beside:sidebar:in:)``). It grows
 /// right, as windows do, or left as far as it must to stay on its
-/// screen (``SessionRoom/anchorToGrow(_:to:within:)``). Elsewhere the
-/// window's own minimum holds.
+/// screen (``SessionRoom/anchorToGrow(_:to:within:)``). Full screen, the
+/// Mac sizes the window; elsewhere its own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
@@ -126,6 +127,11 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// The window's models, its window among them, whose screen it stays
     /// on: read here for the same reason.
     let models: WindowModels
+    /// Where the window is, read again as it moves to another screen, the
+    /// screens change, or it goes full screen or back: nothing in SwiftUI
+    /// runs this body then. Nil until the first of those, the window read
+    /// as the body runs.
+    @State private var space: WindowSpace?
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer as it opens. The panel's 300 is `StepsPanel`'s frame in
@@ -136,6 +142,8 @@ struct RoomForTheSessionsMixer: ViewModifier {
         let least = leastWidth
         return content.frame(minWidth: least.map { CGFloat($0) })
             .windowResizeAnchor(anchor(growingTo: least))
+            .onReceive(windowMoves) { _ in readSpace() }
+            .onReceive(screensChange) { _ in readSpace() }
     }
 
     private var window: NSWindow? { models.window }
@@ -144,7 +152,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
         let room = SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
         return room.leastWindowWidth(
             beside: Self.width, sidebar: columns == .sidebarAway ? nil : SidebarWidth.ideal,
-            screen: window?.screen.map { Double($0.visibleFrame.width) })
+            in: space ?? Self.space(of: window))
     }
 
     /// The point of the window that holds still as it grows to `least`,
@@ -157,6 +165,33 @@ struct RoomForTheSessionsMixer: ViewModifier {
             Double(frame.minX)...Double(frame.maxX), to: least,
             within: Double(screen.minX)...Double(screen.maxX)
         ).map { UnitPoint(x: $0, y: 0) }
+    }
+
+    /// Where `window` is: full screen, or on its screen, nil before it is.
+    private static func space(of window: NSWindow?) -> WindowSpace? {
+        guard let window else { return nil }
+        if window.styleMask.contains(.fullScreen) { return .fullScreen }
+        return window.screen.map { .screen(width: Double($0.visibleFrame.width)) }
+    }
+
+    private func readSpace() {
+        let now = Self.space(of: window)
+        if now != space { space = now }
+    }
+
+    /// Any window moved to another screen, or in or out of full screen:
+    /// this one is read again.
+    private var windowMoves: some Publisher<Notification, Never> {
+        let center = NotificationCenter.default
+        return center.publisher(for: NSWindow.didChangeScreenNotification)
+            .merge(with: center.publisher(for: NSWindow.didEnterFullScreenNotification))
+            .merge(with: center.publisher(for: NSWindow.didExitFullScreenNotification))
+    }
+
+    /// A screen added, taken away or resized, or the Dock moved.
+    private var screensChange: NotificationCenter.Publisher {
+        NotificationCenter.default.publisher(
+            for: NSApplication.didChangeScreenParametersNotification)
     }
 }
 
