@@ -137,7 +137,8 @@ public enum SectionBands {
     }
 
     /// A section's name in as many letters as `room` holds, "?" after a
-    /// suggestion's where it fits too, the dashes saying it otherwise: its
+    /// suggestion's where it fits too with two letters or more, the
+    /// dashes saying it otherwise, as "I?" reads as the I chord: its
     /// first three letters or more ("Int"), else the initials of a name of
     /// words ("IC" for Into Chorus), else its first letter or two ("Be");
     /// its first letter, clipped, where none fits, so no band is blank.
@@ -152,8 +153,8 @@ public enum SectionBands {
         let shortened =
             starts.filter { $0.count >= 3 } + [initials].compactMap(\.self)
             + starts.filter { $0.count < 3 }
-        let marks = section.isConfirmed ? [""] : ["?", ""]
-        return marks.flatMap { mark in shortened.map { $0 + mark } }
-            .first { measure($0) <= room } ?? String(section.name.prefix(1))
+        let marked = section.isConfirmed ? [] : shortened.filter { $0.count > 1 }.map { $0 + "?" }
+        return (marked + shortened).first { measure($0) <= room }
+            ?? String(section.name.prefix(1))
     }
 }

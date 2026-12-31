@@ -82,6 +82,27 @@ struct SectionBandsTests {
         #expect(intro.name == .letters("In"))
     }
 
+    /// A suggested band's letters keep the "?" only where two letters or
+    /// more fit with it: "I?" reads as the I chord, so "In" comes first,
+    /// the dashes saying it's a suggestion.
+    @Test(arguments: [(28.0, "In"), (30.0, "In?")])
+    func aSuggestedBandIsNeverCutToOneLetterToKeepItsMark(
+        length: Double, letters: String
+    ) throws {
+        // Arrange: a suggested intro between bands with no room for a flag
+        let sections = [
+            SongSection(name: "Intro", start: 0, end: length, isConfirmed: false),
+            SongSection(name: "Pre", start: length, end: length + 24),
+            SongSection(name: "Verse", start: length + 24, end: 200),
+        ]
+
+        // Act
+        let intro = try #require(Self.placing(sections).first)
+
+        // Assert
+        #expect(intro.name == .letters(letters))
+    }
+
     @Test func aBandWithNoRoomForALetterStillShowsItsFirst() throws {
         // Arrange: a 4-second intro before a pre-chorus with nothing to
         // give, and a verse with no room beside it for a flag
