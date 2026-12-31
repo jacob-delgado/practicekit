@@ -131,7 +131,9 @@ struct WindowPicture {
         /// every window picture of the audit's runs (2026-12-31). A word's
         /// letters stand within the height of the words beside them, so a
         /// short first word, which a label naming only the rest says
-        /// nothing of, is never taken for an icon.
+        /// nothing of, isn't taken for an icon, but for one that reaches
+        /// past them both ways, a capital with a descender before small
+        /// letters alone, which the picture can't tell from a symbol.
         func standsTaller(_ icon: Int) -> Bool {
             let span = spans[icon]
             let iconRows = IndexSet(solid[icon].map { $0 / width })

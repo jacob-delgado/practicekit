@@ -886,8 +886,12 @@ The root's binding references apply; these are the decisions already made:
   3:1, and what is drawn on it to 3:1 against it; every other mark to
   the text's 4.5:1, and what is drawn on a first mark that isn't the
   icon to 4.5:1 against that mark. A short first word stands within
-  its words' height, so it is never the icon, though a label naming
-  less than is drawn (a word hidden from VoiceOver) says nothing of it.
+  its words' height, so it isn't the icon, but for one that reaches
+  past them above and below (a capital with a descender before words of
+  small letters alone): the label's widths below still tell it for a
+  word, but under a label naming less than is drawn (a word hidden from
+  VoiceOver) it is read as the icon and held to 3:1, as the picture
+  alone can't tell it from a symbol.
   The first mark is an icon only where the marks after it hold the whole
   label (`LabelWidths`, measured in the system font, the words its
   label's, or its value's where the label is empty, as the system's rows
