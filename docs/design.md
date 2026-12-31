@@ -3338,7 +3338,9 @@ suggestion the user takes is recorded.
   92 is likely the beat. Keep tapping, slow and even, to check."); any
   other fills the person's own row, chosen
   only if it was, or if there is no tempo: taps rush, and Return
-  shouldn't take one. The hint keeps two lines and says when the taps
+  shouldn't take one. A row the taps filled, offered and not chosen,
+  goes once later taps match a tempo listed, as it was only their
+  unsteady start; one typed stays. The hint keeps two lines and says when the taps
   have settled enough to stop ("Choose it above to use it").
   *Tempo chosen:* the tempo chosen sits between − and + (a BPM at a
   time, from the tempo chosen), in a field that opens when clicked, or
