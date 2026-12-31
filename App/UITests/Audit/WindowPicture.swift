@@ -6,8 +6,8 @@ import ImageIO
 /// measured as drawn: the color most of it shows, its ground, and the
 /// marks on it, each in a color of its own, its edges blending into the
 /// ground (``drawing(in:)``). The filter judges by it a text Apple's
-/// audit misjudges (`AuditFilter.misjudges(_:)`), and what the app draws
-/// on a material of the system's.
+/// audit fails (`AuditFilter.isMisjudgedText(framed:in:)`), and what the
+/// app draws on a material of the system's.
 struct WindowPicture {
     /// Pixels closer to the ground than this are the ground: a material's
     /// dither and the faintest edges of the glyphs.

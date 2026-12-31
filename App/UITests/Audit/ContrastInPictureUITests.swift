@@ -1,10 +1,11 @@
 import XCTest
 
 /// How the audit's filter judges contrast in the window's picture
-/// (``WindowPicture``): a text the audit misjudges, off a whole point, and
-/// a text, a control or a graphic of the app's own on a material of the
-/// system's (the sidebar's are `SidebarContrastUITests`'). The app isn't
-/// launched: the picture's pixels are all there is to read.
+/// (``WindowPicture``): a text the audit misjudges, off a whole point or
+/// on one, and a text, a control or a graphic of the app's own on a
+/// material of the system's (the sidebar's are
+/// `SidebarContrastUITests`'). The app isn't launched: the picture's
+/// pixels are all there is to read.
 final class ContrastInPictureUITests: UITestCase {
 
     /// A text's frame, its top off a whole point, as the step's countdown's
@@ -41,8 +42,8 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isMisjudged, "a faint text off a whole point is kept")
     }
 
-    /// A text's frame on a whole point, where the audit's verdict would
-    /// stand but for the material under it.
+    /// A text's frame on a whole point, as the session's clock's sat
+    /// where the audit failed it.
     private let onAWholePoint = CGRect(x: 105, y: 102, width: 10, height: 4)
 
     /// The mixer's footer, on the inspector's material, as the audit
@@ -166,13 +167,34 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isLeftOut, "a faint graphic on a material is kept")
     }
 
-    func testATextOnAWholePointIsLeftToTheAudit() {
+    /// The session's clock as the audit failed it on a whole point in
+    /// Light Mode: its glyphs #272727 on white, 14.9:1.
+    func testAReadableTextOnAWholePointIsLeftOut() throws {
+        // Arrange
+        let clock = try WindowPicture.dotted(ground: [0xFFFFFF], glyph: 0x272727)
+
         // Act
-        let misjudges = XCUIApplication.AuditFilter.misjudges(
-            offAWholePoint.offsetBy(dx: 0, dy: 0.5))
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: onAWholePoint, in: clock)
 
         // Assert
-        XCTAssertFalse(misjudges, "on a whole point, the audit's verdict stands")
+        XCTAssertTrue(isMisjudged, "a readable text on a whole point is left out")
+    }
+
+    /// A faint clock in the same place, #808080 on white, 3.9:1: still a
+    /// failure.
+    func testAFaintTextOnAWholePointIsKept() throws {
+        // Arrange
+        let clock = try WindowPicture.dotted(ground: [0xFFFFFF], glyph: 0x808080)
+
+        // Act
+        let contrast = clock.contrast(of: onAWholePoint)
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: onAWholePoint, in: clock)
+
+        // Assert
+        XCTAssertEqual(contrast ?? 0, 3.95, accuracy: 0.01, "the glyphs against their ground")
+        XCTAssertFalse(isMisjudged, "a faint text on a whole point is kept")
     }
 
     func testATextPastThePictureIsLeftToTheAudit() throws {

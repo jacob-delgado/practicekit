@@ -1,11 +1,11 @@
 import XCTest
 
 /// The rules by which the audit's filter judges contrast in the window's
-/// picture (``WindowPicture``): a text the audit misjudges, off a whole
-/// point; what the app draws on a material of the system's, in the
-/// sidebar among them; and the label the system draws on the sidebar's
-/// selection. `ContrastInPictureUITests` and `SidebarContrastUITests`
-/// hold them to pictures drawn pixel by pixel.
+/// picture (``WindowPicture``): a text the audit misjudges; what the
+/// app draws on a material of the system's, in the sidebar among them;
+/// and the label the system draws on the sidebar's selection.
+/// `ContrastInPictureUITests` and `SidebarContrastUITests` hold them to
+/// pictures drawn pixel by pixel.
 extension XCUIApplication.AuditFilter {
     /// The contrast WCAG asks of body text, asked of every text the
     /// audit misjudges, and of the app's own on a material.
@@ -15,27 +15,23 @@ extension XCUIApplication.AuditFilter {
     /// icon or a symbol (1.4.11), asked of the app's own on a material.
     static let visible = 3.0
 
-    /// Whether the audit misjudges a text framed `frame`: its top off a
-    /// whole point down the screen.
+    /// Whether the audit misjudges a text framed `frame`: whether
+    /// `picture`, the window's, draws it at 4.5:1 or more. No for one
+    /// the picture can't measure: the audit's verdict stands.
     ///
-    /// The audit fails such a text, and passes it on a whole point,
-    /// though its pixels are the same: the Journal calendar's caption
-    /// in some forty placings (2026-12-26), and a step's countdown, at
-    /// body size, in eighteen audits (2026-12-27): at 332.5 and 333.5
-    /// it failed every time, at 333.0 it passed every time, its glyphs
-    /// #DFDFDF on #2B2C2E, 10.5:1, a pixel lower each time. Where its
-    /// frame stood across the screen made no difference.
-    static func misjudges(_ frame: CGRect) -> Bool {
-        frame.minY != frame.minY.rounded()
-    }
-
-    /// Whether a text framed `frame` is one the audit misjudges that
-    /// `picture`, the window's, draws at 4.5:1 or more. No for a text
-    /// on a whole point, or one the picture can't measure: the audit's
-    /// verdict stands. The picture is measured only for a misjudged
-    /// text.
+    /// The audit fails a text that reads well by what its glyphs draw,
+    /// wherever its frame stands. Off a whole point down the screen:
+    /// the Journal calendar's caption in some forty placings
+    /// (2026-12-26), and a step's countdown, at body size, its glyphs
+    /// #DFDFDF on #2B2C2E, 10.5:1, failing at 332.5 and 333.5 and
+    /// passing at 333.0 (2026-12-27). And on a whole point, by its
+    /// glyphs alone: the session's clock, #272727 on white, 14.9:1, in
+    /// one frame, failed every one of six audits showing 0:14, and
+    /// passed every one showing 0:03, 0:05 or 0:15; moved half a point
+    /// across, 0:14 still failed (2026-12-30). So no frame tells where
+    /// it errs, and every text it fails is measured.
     static func isMisjudgedText(framed frame: CGRect, in picture: WindowPicture) -> Bool {
-        misjudges(frame) && drawsReadably(framed: frame, in: picture)
+        drawsReadably(framed: frame, in: picture)
     }
 
     /// Whether a text of the app's own framed `frame`, on a material of
