@@ -53,7 +53,7 @@ extension ProgressModel {
             figures: comparison.changeFigure(more: "faster", fewer: "slower"),
             wording: Measure.Wording(
                 about:
-                    "Each day's fastest \(inARow) clean runs in a row, held at the slowest of the \(inARow), on the same songs, sections, scales and chord changes, against their own earlier average: the tempo the chart below draws",
+                    "Each day's best tempo held for \(inARow) clean runs in a row (if it rose during them, the slowest counts), on the same songs, sections, scales and chord changes, against their own earlier average: the tempo the chart below draws",
                 things: "days",
                 toStart: tempoToStart(toStart, inARow: inARow)))
     }
