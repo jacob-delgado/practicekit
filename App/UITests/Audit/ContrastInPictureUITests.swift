@@ -349,4 +349,19 @@ final class ContrastInPictureUITests: UITestCase {
         // Assert
         XCTAssertFalse(isMisjudged, "a text with a faint dot of another hue is kept")
     }
+
+    /// A frame of no place, as an element's can be, null or endless: no
+    /// pixels hold it, so it isn't measured, and its issue is kept.
+    func testAFrameOfNoPlaceIsntMeasured() throws {
+        // Arrange
+        let picture = try WindowPicture.dotted(ground: [0xFFFFFF], glyph: 0x262626)
+
+        // Act
+        let null = picture.contrast(of: .null)
+        let endless = picture.contrast(of: .infinite)
+
+        // Assert
+        XCTAssertNil(null, "a null frame isn't measured")
+        XCTAssertNil(endless, "an endless frame isn't measured")
+    }
 }

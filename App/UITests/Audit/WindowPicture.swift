@@ -216,9 +216,13 @@ struct WindowPicture {
     }
 
     /// The pixels `frame`, on the screen, covers, or nil when it runs past
-    /// the picture. Only those pixels are converted, as converting the
+    /// the picture, or is of no place, null or endless, as an element's
+    /// frame can be. Only those pixels are converted, as converting the
     /// whole picture took a quarter of a second.
     private func pixels(in frame: CGRect) -> Pixels? {
+        guard !frame.isNull, !frame.isInfinite,
+            [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy(\.isFinite)
+        else { return nil }
         let scale = scale
         let left = Int(((frame.minX - window.minX) * scale).rounded(.down))
         let top = Int(((frame.minY - window.minY) * scale).rounded(.down))
