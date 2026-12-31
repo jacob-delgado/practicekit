@@ -951,7 +951,10 @@ The root's binding references apply; these are the decisions already made:
   is left out whatever the highlight's contrast, in every accent: the
   highlight is the person's accent, the white on it the system's
   drawing of it, as for every app, white on yellow at 1.6:1 and on
-  graphite at 2.9:1 in Light Mode (`SelectionLabelUITests`).
+  graphite at 2.9:1 in Light Mode (`SelectionLabelUITests`). A kept
+  issue's report on the selected row reads its frame twice: straight,
+  as every other rule does, and as this rule does, so the label's own
+  edges show as white and not as a second mark it never judged.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so

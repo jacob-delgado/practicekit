@@ -99,7 +99,21 @@ extension XCUIApplication.AuditFilter {
     static func isSelectionLabel(
         framed frame: CGRect, in picture: WindowPicture, sidebar: CGRect
     ) -> Bool {
-        picture.drawsOnly(selectedLabel, framed: frame, offTheGroundOf: sidebar)
+        picture.drawsOnly(
+            selectedLabel, framed: frame, offTheGroundOf: sidebar, edges: selectionLabelEdges)
+    }
+
+    /// How the selection label's rule reads a frame's edges: as the Mac
+    /// blends text, as the system's label on the yellow selection draws
+    /// them up to eight levels off the straight line every other rule
+    /// reads them on (``WindowPicture/EdgeBlend/text``).
+    static let selectionLabelEdges = WindowPicture.EdgeBlend.text
+
+    /// What `picture` draws in `frame` as the selection label's rule
+    /// reads it, for a failure's report: the marks it judged, not the
+    /// label's own edges, which read straight make a second mark.
+    static func selectionLabelReading(framed frame: CGRect, in picture: WindowPicture) -> String {
+        picture.reading(of: frame, edges: selectionLabelEdges)
     }
 
     /// Whether a control of the app's own framed `frame`, on a
