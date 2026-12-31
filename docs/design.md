@@ -1571,10 +1571,13 @@ shift every later layer; tempo and length lock once a loop exists.
   never grows past its screen: it grows right for the mixer and left
   for a sidebar coming in, so nothing in it moves, each only as far as
   its screen allows (a sidebar already shown and dragged wider grows it
-  right, under the pointer), and on a screen too narrow for all of it (CI's 1024 points, the sidebar
-  shown) it fills the screen and the player gives up the rest. Full
-  screen, and in full-screen Split View, the Mac sizes the window and
-  the player takes what's left. Elsewhere the window's least is 760.
+  right, under the pointer), and on a screen too narrow for all of it
+  (CI's 1024 points, the sidebar shown) it fills the screen and the
+  player gives up the rest. Full screen, and in full-screen Split View,
+  the Mac sizes the window and the player takes what's left. Closing the
+  mixer, or ending the session, gives back the width the window grew by,
+  unless the person resized it meanwhile. Elsewhere the window's least
+  is 760.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*

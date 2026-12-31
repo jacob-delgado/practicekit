@@ -121,11 +121,11 @@ final class MixerUITests: UITestCase {
     /// it out with the sidebar hidden, the status on one line and its
     /// Change… whole, and stays on its screen. The sidebar the person
     /// shows beside the mixer gets room too, where the screen holds it,
-    /// the window still on its screen. A picture of the window at each,
-    /// kept, shows the room in the run's look. The only check of the
-    /// window's glue into the room's rule (`RoomForTheSessionsMixer`
-    /// reading `SessionRoom`, the columns and the window's screen), whose
-    /// rule `SidebarHoldTests` pins.
+    /// the window still on its screen. Closing the mixer gives the width
+    /// back. A picture of the window at each, kept, shows the room in the
+    /// run's look. The only check of the window's glue into the room's
+    /// rule (`RoomForTheSessionsMixer` reading `SessionRoom`, the columns
+    /// and the window's screen), whose rule `SidebarHoldTests` pins.
     @MainActor
     func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
         // Arrange: Song Parts' step, in the window at its smallest, at the
@@ -143,6 +143,7 @@ final class MixerUITests: UITestCase {
             "the sidebar hidden")
         let oneLineTitle = try XCTUnwrap(playersTitle("Song Parts", in: app), "the title")
         let titleHeight = oneLineTitle.frame.height
+        let smallest = app.windows.firstMatch.frame.width
         keepPicture(of: app, named: "session-smallest-window")
 
         // Act: the mixer shown
@@ -170,6 +171,18 @@ final class MixerUITests: UITestCase {
             assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
             assertTheStatusIsWhole(in: app)
         }
+        assertTheWindowIsOnItsScreen(app)
+
+        // Act: the mixer closed
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: the window as narrow as before it opened
+        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer closed")
+        XCTAssertTrue(
+            eventually(within: 5, for: "the width given back") {
+                abs(app.windows.firstMatch.frame.width - smallest) < 1
+            },
+            "the window \(smallest) wide again, not \(app.windows.firstMatch.frame.width)")
         assertTheWindowIsOnItsScreen(app)
     }
 
