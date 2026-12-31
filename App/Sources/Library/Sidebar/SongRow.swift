@@ -35,11 +35,12 @@ struct SongRow: View {
                 }
             #endif
         } icon: {
-            // The crossed-out note at the sidebar's own symbol size, not
-            // shrunk into a cover's square; with no artwork, the note
-            // alone, drawn as the system draws its rows' icons: on a gray
-            // tile it fell under a graphic's 3:1 on the light sidebar,
-            // 1.9:1, and on every selection, 1.1 to 1.3:1 (2026-12-30).
+            // With no artwork, the note alone, drawn as the system draws
+            // its rows' icons, at the sidebar's own symbol size, as the
+            // crossed-out note is, neither shrunk nor cut to a cover's
+            // square: on a gray tile it fell under a graphic's 3:1 on the
+            // light sidebar, 1.9:1, and on every selection, 1.1 to 1.3:1
+            // (2026-12-30).
             if song.isPlayable {
                 CoverArtView(
                     cover: song.coverArt, fallbackSymbol: "music.note", size: 18,
@@ -85,6 +86,18 @@ struct SongRow: View {
     }
     .listStyle(.sidebar)
     .frame(width: 240, height: 220)
+}
+
+#Preview("Songs in the sidebar, at the Large size") {
+    List {
+        Section("Songs") {
+            ForEach(PreviewLibrary.songsOneWithArtwork) { SongRow(song: $0) }
+        }
+    }
+    .listStyle(.sidebar)
+    // As System Settings' sidebar icon size, Large, draws it.
+    .environment(\.sidebarRowSize, .large)
+    .frame(width: 240, height: 240)
 }
 
 /// The preview songs as the sidebar lists them, the first chosen, so a
