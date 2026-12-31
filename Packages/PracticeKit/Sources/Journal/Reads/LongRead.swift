@@ -127,14 +127,16 @@ extension LongRead {
     /// Reads `bounds`, nil for nothing to read, a span of days a slice,
     /// oldest first, each with `slice`: `daysASlice` days, one at least,
     /// or as many as ``SliceSize/aim`` allows (``DaySpan``), starting at
-    /// `firstSpan`, as the file may be cold. Checks the read's
-    /// cancellation before each slice, so a read given up fetches no
-    /// slice more, and runs `between` after each.
+    /// `firstSpan`, one at least, as the file may be cold. Checks the
+    /// read's cancellation before each slice and after the last, so a
+    /// read given up fetches no slice more and hands nothing on, and
+    /// runs `between` after each.
     func bySlices<Bound: DaySliceBound>(
         of bounds: Range<Bound>?, daysASlice: Int?, firstSpan: Int,
         between: () async throws -> Void, _ slice: (Range<Bound>) throws -> Void
     ) async throws {
-        precondition(daysASlice.map { $0 > 0 } ?? true, "A slice spans a day at least.")
+        precondition(
+            (daysASlice ?? firstSpan) > 0 && firstSpan > 0, "A slice spans a day at least.")
         guard let bounds else { return }
         var span = DaySpan(days: firstSpan)
         var cursor = bounds.lowerBound
@@ -147,5 +149,8 @@ extension LongRead {
             span.adjust(took: ContinuousClock.now - began)
             try await between()
         }
+        // Given up in the last slice's turn: before the caller works out
+        // anything from what was read.
+        try checkCancellation()
     }
 }

@@ -130,6 +130,28 @@ struct DaySlicesTests {
         #expect(throws: CancellationError.self) { try result.get() }
     }
 
+    /// A read given up in the turn after its last slice gives up there,
+    /// before its caller works out anything from what it read.
+    @Test(arguments: SlicedRead.allCases)
+    func aReadCancelledAfterItsLastSliceGivesUp(_ read: SlicedRead) async throws {
+        // Arrange
+        let reading = try Self.rowsOnSixDays(for: read)
+        let fetched = Fetched()
+
+        // Act: every day in one slice, its task cancelled after it
+        let task = Task {
+            try await Self.run(
+                read, of: reading, daysASlice: 8,
+                between: { withUnsafeCurrentTask { $0?.cancel() } },
+                fetched: { fetched.counts.append($0) })
+        }
+        let result = await task.result
+
+        // Assert: the one slice read, then given up
+        #expect(fetched.counts == [6])
+        #expect(throws: CancellationError.self) { try result.get() }
+    }
+
     /// A slice of no days would never move on: a read asked for one
     /// stops the app at once, a mistake in the code, never a hang.
     @Test func aSliceOfNoDaysIsRefused() async {
