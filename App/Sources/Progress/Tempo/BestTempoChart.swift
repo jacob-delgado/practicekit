@@ -152,7 +152,7 @@ struct BestTempoChart: View {
         let charted = Set(model.tempo.coldRuns.map(ColdRunKind.init))
         return HStack(spacing: 16) {
             LegendEntry(
-                name: TempoSeries.held, symbol: "circle.fill", color: TempoSeries.tempoColor)
+                name: TempoSeries.held, symbol: "circle.fill", color: .chartSeries)
             if !model.tempo.wholeSongHeldEachDay.isEmpty {
                 LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
             }
