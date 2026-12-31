@@ -81,7 +81,20 @@ struct BestTempoChart: View {
         .task(id: model.tempo.lines) { model.readSongSections() }
     }
 
+    /// The plot, then its legend under it, outside the plot's height: one
+    /// entry a line in a narrow window took the plot down to a strip.
     private var chart: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            plot
+            if !model.tempo.coldRuns.isEmpty || !model.tempo.wholeSongHeldEachDay.isEmpty
+                || fullSpeed != nil
+            {
+                legend
+            }
+        }
+    }
+
+    private var plot: some View {
         Chart {
             TempoMarks(
                 heldEachDay: model.tempo.heldEachDay,
@@ -92,12 +105,7 @@ struct BestTempoChart: View {
         }
         .chartForegroundStyleScale(domain: TempoSeries.names, range: TempoSeries.colors)
         .chartSymbolScale(domain: TempoSeries.names, range: TempoSeries.shapes)
-        .chartLegend(position: .bottom, alignment: .leading) { legend }
-        .chartLegend(
-            model.tempo.coldRuns.isEmpty && model.tempo.wholeSongHeldEachDay.isEmpty
-                && fullSpeed == nil
-                ? .hidden : .visible
-        )
+        .chartLegend(.hidden)
         // Along the axis, not above it, where the Able to Play line's name
         // sat on it.
         .chartYAxisLabel("Tempo (BPM)", position: .trailing, alignment: .center)
@@ -106,7 +114,7 @@ struct BestTempoChart: View {
         .chartYScale(domain: axis)
         .dayAxis(model.dayAxis(for: days))
         .dayHover(days, selected: $hovered)
-        .frame(height: 160)
+        .frame(height: 136)
     }
 
     /// Under the chart: a section's note, the whole song's step to full
@@ -147,25 +155,36 @@ struct BestTempoChart: View {
 
     /// The marks' names in the primary color, where the chart's own legend
     /// draws them in a gray too faint at its size; the line, the other
-    /// kinds of point charted, and the full speed with its tempo.
+    /// kinds of point charted, and the full speed with its tempo, each
+    /// drawn as the chart draws it. On a line where they fit, else one a
+    /// line, where a narrow window wrapped each name in a column of its
+    /// own.
     private var legend: some View {
-        let charted = Set(model.tempo.coldRuns.map(ColdRunKind.init))
-        return HStack(spacing: 16) {
-            LegendEntry(
-                name: TempoSeries.held, symbol: "circle.fill", color: .chartSeries)
-            if !model.tempo.wholeSongHeldEachDay.isEmpty {
-                LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
-            }
-            ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
-                LegendEntry(name: $0.name, symbol: $0.legendSymbol, color: $0.color)
-            }
-            if let fullSpeed {
-                LegendEntry(
-                    name: "\(fullSpeedName), \(fullSpeedCertainty.said(fullSpeed))",
-                    symbol: "minus", color: .gray)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { legendEntries }
+            VStack(alignment: .leading, spacing: 4) { legendEntries }
         }
         .font(.callout)
+    }
+
+    @ViewBuilder private var legendEntries: some View {
+        let charted = Set(model.tempo.coldRuns.map(ColdRunKind.init))
+        LegendEntry(name: TempoSeries.held, symbol: "circle.fill", color: .chartSeries)
+            .fixedSize()
+        if !model.tempo.wholeSongHeldEachDay.isEmpty {
+            LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
+                .fixedSize()
+        }
+        ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
+            LegendEntry(name: $0.name, mark: $0.legendMark, color: $0.color).fixedSize()
+        }
+        if let fullSpeed {
+            LegendEntry(
+                name: "\(fullSpeedName), \(fullSpeedCertainty.said(fullSpeed))",
+                mark: .dashedRule, color: .gray
+            )
+            .fixedSize()
+        }
     }
 
     /// Each day's fastest clean run alone, where it was faster than the
@@ -206,7 +225,8 @@ struct BestTempoChart: View {
         return TempoDay(
             inARow: PracticeRules().cleanToPass,
             heldBPM: model.tempo.heldEachDay.first { $0.day == day }?.bpm,
-            fastestBPM: model.tempo.fastestRuns.first { $0.day == day }?.bpm, line: line)
+            fastestBPM: model.tempo.fastestRuns.first { $0.day == day }?.bpm, line: line,
+            fullSpeedBPM: fullSpeed)
     }
 
     /// The whole song's cold run on `day`: charted, played over part of
@@ -327,6 +347,19 @@ struct BestTempoChart: View {
         }
     }
     .frame(width: 812)
+    .padding()
+}
+
+// The legend one entry a line, where on one line each name wrapped in a
+// column of its own: the page at its least, 520 points less its margins.
+#Preview("In the narrowest window") {
+    let library = PreviewLibrary.practiced()
+    return ProgressPreview(library) { model in
+        BestTempoChart(model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names) {
+            model.refresh()
+        }
+    }
+    .frame(width: 472)
     .padding()
 }
 
