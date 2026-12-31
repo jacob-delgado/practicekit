@@ -180,3 +180,47 @@ extension SidebarHoldTests {
         #expect(least == nil)
     }
 }
+
+/// Where the window grows from as the session's room widens it: from its
+/// left edge where that keeps it on its screen, else moving left only as
+/// far as it must.
+extension SidebarHoldTests {
+    /// The screen this Mac shows, and a second one, CI's 1024 points, to
+    /// its right.
+    private static let screen = 0.0...1512
+    private static let secondScreen = 1512.0...2536
+
+    @Test(arguments: [
+        // In the screen's middle, it grows right, as windows do.
+        (300.0...1060, screen, 300.0),
+        // Against the screen's right edge, it grows left.
+        (752.0...1512, screen, 671.0),
+        // Near it, it grows right as far as the edge, then left.
+        (700.0...1460, screen, 671.0),
+        // On the second screen, against its right edge too.
+        (1776.0...2536, secondScreen, 1695.0),
+    ])
+    func theWindowGrowsFromWhereItStaysOnItsScreen(
+        window: ClosedRange<Double>, screen: ClosedRange<Double>, left expected: Double
+    ) throws {
+        // Arrange: the window at its least, 760, grows to the mixer's 841
+        let width = 841.0
+        let growth = width - (window.upperBound - window.lowerBound)
+
+        // Act
+        let anchor = try #require(SessionRoom.anchorToGrow(window, to: width, within: screen))
+
+        // Assert: grown about the anchor, its left edge where expected
+        #expect((0...1).contains(anchor))
+        #expect(window.lowerBound - anchor * growth == expected)
+    }
+
+    @Test(arguments: [760.0, 700])
+    func aWindowNotGrowingLeavesTheAnchorToTheMac(width: Double) {
+        // Act
+        let anchor = SessionRoom.anchorToGrow(752.0...1512, to: width, within: Self.screen)
+
+        // Assert
+        #expect(anchor == nil)
+    }
+}

@@ -112,15 +112,17 @@ struct SidebarGivesWay: ViewModifier {
 /// opens, side by side, never past its screen: the window grows as the
 /// person opens the mixer, as an inspector's column is never laid over
 /// the content, and holds still from a step with a song to one without
-/// (``SessionRoom/leastWindowWidth(beside:sidebar:screen:)``). Elsewhere
-/// the window's own minimum holds.
+/// (``SessionRoom/leastWindowWidth(beside:sidebar:screen:)``). It grows
+/// right, as windows do, or left as far as it must to stay on its
+/// screen (``SessionRoom/anchorToGrow(_:to:within:)``). Elsewhere the
+/// window's own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
     /// The window's columns, the sidebar's among them unless put away.
     let columns: NavigationSplitViewVisibility
-    /// The window, whose screen it never outgrows.
+    /// The window, whose screen it stays on.
     let window: NSWindow?
 
     /// The steps' panel and its divider, the player at its floor and the
@@ -129,7 +131,9 @@ struct RoomForTheSessionsMixer: ViewModifier {
     static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.idealWidth
 
     func body(content: Content) -> some View {
-        content.frame(minWidth: leastWidth.map { CGFloat($0) })
+        let least = leastWidth
+        return content.frame(minWidth: least.map { CGFloat($0) })
+            .windowResizeAnchor(anchor(growingTo: least))
     }
 
     private var leastWidth: Double? {
@@ -137,6 +141,18 @@ struct RoomForTheSessionsMixer: ViewModifier {
         return room.leastWindowWidth(
             beside: Self.width, sidebar: columns == .sidebarAway ? nil : SidebarWidth.ideal,
             screen: window?.screen.map { Double($0.visibleFrame.width) })
+    }
+
+    /// The point of the window that holds still as it grows to `least`,
+    /// read from its frame before it grows: nil, the Mac's own, unless it
+    /// grows.
+    private func anchor(growingTo least: Double?) -> UnitPoint? {
+        guard let least, let window, let screen = window.screen?.visibleFrame else { return nil }
+        let frame = window.frame
+        return SessionRoom.anchorToGrow(
+            Double(frame.minX)...Double(frame.maxX), to: least,
+            within: Double(screen.minX)...Double(screen.maxX)
+        ).map { UnitPoint(x: $0, y: 0) }
     }
 }
 

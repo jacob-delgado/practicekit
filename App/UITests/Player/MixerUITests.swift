@@ -114,28 +114,54 @@ final class MixerUITests: UITestCase {
             sidebar.keeps(for: 3) { $0.exists && $0.isHittable }, "the sidebar still shown")
     }
 
-    /// The window at its smallest, a session's mixer opened: the window
-    /// makes room for the mixer beside the steps and the player, so the
-    /// Rig choice and the player's title lie whole between them. A picture
-    /// of the window before and after, kept, shows the room in the run's
-    /// look.
+    /// The window at its smallest, against its screen's trailing edge, a
+    /// session's mixer opened: the window makes room for the mixer beside
+    /// the steps and the player, so the Rig choice and the player's title
+    /// lie whole between them, the title on no more lines than the window
+    /// at its least lays it out, and stays on its screen. The sidebar the
+    /// person shows beside the mixer gets room too, where the screen holds
+    /// it, the window still on its screen. A picture of the window before
+    /// and after, kept, shows the room in the run's look. The only check of
+    /// the window's glue into the room's rule
+    /// (`RoomForTheSessionsMixer` reading `SessionRoom`, the columns and
+    /// the window's screen), whose rule `SidebarHoldTests` pins.
     @MainActor
     func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
-        // Arrange: Song Parts' step, in the window at its smallest
-        let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
+        // Arrange: Song Parts' step, in the window at its smallest, at the
+        // screen's trailing edge
+        var library = FixtureLibrary(songs: ["Song Parts"], screen: "800x600")
+        library.windowAtTrailingEdge = true
+        let app = library.launch()
         app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        let leastTitle = try XCTUnwrap(playersTitle("Song Parts", in: app), "the player's title")
+        let titleHeight = leastTitle.frame.height
         keepPicture(of: app, named: "session-smallest-window")
 
-        // Act
+        // Act: the mixer shown
         app.typeKey("i", modifierFlags: [.option, .command])
 
-        // Assert
+        // Assert: room for it, on the window's screen
         XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
         keepPicture(of: app, named: "session-mixer-smallest-window")
         assertTheRigChoiceIsWhole(in: app)
-        assertThePlayersTitleIsWhole("Song Parts", in: app)
+        assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
+        assertTheWindowIsOnItsScreen(app)
+
+        // Act: the sidebar shown beside the mixer
+        app.buttons["Show Sidebar"].firstMatch.click()
+
+        // Assert: room for the sidebar too, where the screen holds the
+        // sidebar's 240 beside the mixer's 841; the window on its screen
+        XCTAssertTrue(
+            app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
+        XCTAssertTrue(app.switches["No guitar"].exists, "the mixer still shown beside it")
+        if screenFrame(of: app).width >= 841 + 240 {
+            assertTheRigChoiceIsWhole(in: app)
+            assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
+        }
+        assertTheWindowIsOnItsScreen(app)
     }
 
     /// A picture of `app`'s window, kept with the run's results whether
@@ -167,25 +193,54 @@ final class MixerUITests: UITestCase {
     }
 
     /// The player's title, `song`, lies whole between the steps' panel
-    /// and the mixer.
+    /// and the mixer, no taller than `height`, as many lines as before.
     @MainActor
     private func assertThePlayersTitleIsWhole(
-        _ song: String, in app: XCUIApplication,
+        _ song: String, noTallerThan height: CGFloat, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        let stepsEdge = app.groups["Steps"].frame.maxX
-        let title = app.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", song, song)
-        ).allElementsBoundByIndex.first { $0.frame.midX > stepsEdge }
-        guard let title else {
+        guard let title = playersTitle(song, in: app) else {
             XCTFail("the player's title beside the steps", file: file, line: line)
             return
         }
         XCTAssertGreaterThanOrEqual(
-            title.frame.minX, stepsEdge, "the title clear of the steps", file: file, line: line)
+            title.frame.minX, app.groups["Steps"].frame.maxX, "the title clear of the steps",
+            file: file, line: line)
         XCTAssertLessThanOrEqual(
             title.frame.maxX, mixer(in: app).frame.minX, "the title clear of the mixer",
             file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            title.frame.height, height, "the title on no more lines", file: file, line: line)
+    }
+
+    /// The player's title, `song`, beside the steps' panel.
+    @MainActor
+    private func playersTitle(_ song: String, in app: XCUIApplication) -> XCUIElement? {
+        let stepsEdge = app.groups["Steps"].frame.maxX
+        return app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", song, song)
+        ).allElementsBoundByIndex.first { $0.frame.midX > stepsEdge }
+    }
+
+    /// `app`'s window lies on its screen, the main one, edge to edge.
+    @MainActor
+    private func assertTheWindowIsOnItsScreen(
+        _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        let screen = screenFrame(of: app)
+        XCTAssertGreaterThanOrEqual(
+            window.minX, screen.minX, "the window's left edge on its screen", file: file,
+            line: line)
+        XCTAssertLessThanOrEqual(
+            window.maxX, screen.maxX, "the window's right edge on its screen", file: file,
+            line: line)
+    }
+
+    /// The main screen's frame, as its menu bar spans it.
+    @MainActor
+    private func screenFrame(of app: XCUIApplication) -> CGRect {
+        app.menuBars.firstMatch.frame
     }
 
     /// The mixer, as the inspector beside the player.
