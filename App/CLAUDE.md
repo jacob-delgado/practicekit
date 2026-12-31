@@ -757,7 +757,7 @@ The root's binding references apply; these are the decisions already made:
     sidebar's selected row, below), what the window's picture draws
     readably in the sidebar, a popover's own window and the inspector
     column (below),
-    a text off a whole point that the picture draws readably (below),
+    a text the picture draws readably, wherever it stands (below),
     or anywhere on a 1x screen like CI's, where small text antialiases
     to gray.
 
@@ -783,8 +783,8 @@ The root's binding references apply; these are the decisions already made:
   inspector's material, and in the sidebar: last, on its own, as a
   row's words past its icon, and as a word before a readable count in
   one text, and under the chosen song's name, on the selection's
-  highlight. The last seven are judged by the window's picture, and the
-  test fails unless the audit reports all eight, in Light Mode too
+  highlight. Each is judged by the window's picture, and the test
+  fails unless the audit reports all eight, in Light Mode too
   (`PRACTICEKIT_UI_APPEARANCE`, *Writing one*), skipping itself on a 1x
   screen. It shows texts
   alone: the audit of macOS 27.3 raised contrast for texts only, none
@@ -795,21 +795,21 @@ The root's binding references apply; these are the decisions already made:
   whole) is measured in a light-mode Retina render of its preview, the
   text's color against what's behind it, 4.5:1 for body text.
 
-  **The audit misjudges a text off a whole point.** It fails a text
-  whose frame's top sits off a whole point down the screen and passes
-  it on one, its pixels the same: the Journal calendar's caption
-  (`.caption`, 10.8:1 as drawn) in some forty placings (2026-12-26),
-  shifted by a padding, moved by a row of the calendar, scrolled a
-  point at a time; and a step's countdown, at body size (10.5:1), in
+  **The audit misjudges a text by what its glyphs draw.** It fails a
+  text that reads well and passes it again, its color and ground the
+  same: the Journal calendar's caption (`.caption`, 10.8:1 as drawn)
+  in some forty placings (2026-12-26), failing with its frame's top
+  off a whole point; a step's countdown, at body size (10.5:1), in
   eighteen audits (2026-12-27), failing at 332.5 and 333.5 and passing
-  at 333.0, wherever its frame stood across the screen. Other body text
-  at half points passed, so it isn't every text. No layout keeps a text
-  on whole points, as a scrolled page and the layout above place it.
-  So the filter judges a text off a whole point by the audited
-  window's picture instead (`WindowPicture`): the color most of its
-  frame shows, its ground, against the color most of its glyphs show,
-  kept as a failure under 4.5:1. The picture reads a frame as marks:
-  the commonest color drawn, with its mixes with the ground, its
+  at 333.0; and the session's clock, on a whole point (14.9:1 in Light
+  Mode), failing in every one of six audits showing 0:14 and passing
+  in every one showing 0:03, 0:05 or 0:15, in the same frame, and
+  still failing 0:14 moved half a point across (2026-12-30). No frame
+  tells where it errs, so the filter judges every text it fails by the
+  audited window's picture instead (`WindowPicture`): the color most
+  of its frame shows, its ground, against the color most of its glyphs
+  show, kept as a failure under 4.5:1. The picture reads a frame as
+  marks: the commonest color drawn, with its mixes with the ground, its
   glyphs' edges; then the commonest of what is left, and so on, up to
   three. A run drawn solid in one of those mixes is a mark of its own,
   a fainter text of the same hue beside the first: each pixel of an
@@ -817,18 +817,18 @@ The root's binding references apply; these are the decisions already made:
   have none.
   A text is measured only when its frame is one mark; an icon, a cover,
   a badge or a faint run beside a readable name would otherwise be
-  measured for it. So a faint text there still fails, and so does one
-  the picture can't measure; on a whole point, the audit decides. A
-  text that fails though its picture reads well, on a whole point:
-  find what the audit misjudges, and leave it out only on the same
-  evidence, its pixels alike where it passes and where it fails.
+  measured for it. So a faint text still fails, and so does one the
+  picture can't measure, where the audit's verdict stands. A text that
+  reads well and fails where the picture can't measure it: find what
+  the audit sees there, and leave it out only on evidence, its pixels
+  where it passes and where it fails.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what
   the app draws, on the system's material, where the audit failed text
   that reads well (a heading at 7.2:1, the mixer's footer at 12.5:1).
-  What the audit fails there is judged by the window's picture, as a
-  text off a whole point is. A text is kept under 4.5:1, or inside the
+  What the audit fails there is judged by the window's picture, as
+  every text is. A text is kept under 4.5:1, or inside the
   window where the picture can't tell it from what's beside it (an
   icon, a cover, a fainter run); so a `.secondary` caption added to the
   mixer fails. The sidebar's rows draw in the system's vibrant label

@@ -29,9 +29,9 @@ final class AccessibilityAuditUITests: UITestCase {
     /// point; one in the mixer, on the inspector's material; and in the
     /// sidebar, on its material, a line of its own, a row's words past
     /// its icon, a faint word before a readable count in one text, and
-    /// the app's own line on the selected song's highlight, the last
-    /// seven of which the filter judges by the window's picture. In
-    /// whatever look the run asks for (`UITestLook`), Light Mode too.
+    /// the app's own line on the selected song's highlight, each of
+    /// which the filter judges by the window's picture. In whatever look
+    /// the run asks for (`UITestLook`), Light Mode too.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
@@ -54,9 +54,6 @@ final class AccessibilityAuditUITests: UITestCase {
             "the faint text in the bar")
         let offAPoint = app.staticTexts["Text too faint to read, off a whole point"]
         XCTAssertTrue(offAPoint.exists, "the faint text off a whole point")
-        XCTAssertTrue(
-            XCUIApplication.AuditFilter.misjudges(offAPoint.frame),
-            "its top off a whole point, at \(offAPoint.frame.minY)")
         let display = try app.displayOfFrontWindow()
         try XCTSkipIf(
             display.scale < 2,
