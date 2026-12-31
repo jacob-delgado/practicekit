@@ -31,7 +31,7 @@ struct MixTags {
     /// The tags of the mix `variant`, for an MP3's ID3v2 tag.
     func mp3(for variant: ExportVariant) -> MP3Encoder.Tags {
         MP3Encoder.Tags(
-            title: variant.title(song: song.name, tempo: song.tempo.bpm),
+            title: variant.title(song: song.name, tempo: song.tempo),
             artist: song.facts.artist,
             album: ExportVariant.albumTag(of: song.facts.album),
             artwork: picture)
@@ -42,7 +42,7 @@ struct MixTags {
         var items = [
             Self.item(
                 .commonIdentifierTitle,
-                variant.title(song: song.name, tempo: song.tempo.bpm) as NSString),
+                variant.title(song: song.name, tempo: song.tempo) as NSString),
             Self.item(
                 .commonIdentifierAlbumName,
                 ExportVariant.albumTag(of: song.facts.album) as NSString),

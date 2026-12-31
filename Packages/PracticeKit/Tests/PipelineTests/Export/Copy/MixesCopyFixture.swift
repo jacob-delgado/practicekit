@@ -56,7 +56,7 @@ enum MixesCopyFixture {
             )
             .map { variant in
                 let name = variant.fileName(
-                    title: song.name, tempo: song.tempo.bpm,
+                    title: song.name, tempo: song.tempo,
                     fileExtension: options.format.fileExtension)
                 let file = mixes.appending(path: name)
                 try Data("\(song.name): \(variant.label)".utf8).write(to: file)

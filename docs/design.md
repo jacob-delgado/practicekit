@@ -4066,7 +4066,10 @@ suggestion the user takes is recorded.
   sheet going to the copy's bar and its end (cancelling its panel
   leaves the sheet on its choices, nothing run); Replace brings Export
   back; so do mixes made
-  for a tempo the song no longer has (its tempo set or changed since),
+  for a tempo the song no longer has (its tempo set or changed since,
+  or named by a version that rounded a slowed mix's tempo its own way:
+  a name gives the tempo the player says at its speed, 89 BPM for 75%
+  of 118, never one of its own),
   counted as made and said apart ("Renames 8 mixes whose names give
   the song's old tempo. Their sound doesn't change.", as only a mix's
   name and tags carry its tempo, never "made for a tempo", which says

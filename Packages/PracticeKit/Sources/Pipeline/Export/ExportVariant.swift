@@ -1,5 +1,6 @@
 import Audio
 import Foundation
+import PracticeVocabulary
 
 /// One file export makes for a song: a recipe at a speed and a
 /// transposition, named by ``MixFileName``.
@@ -35,23 +36,19 @@ public struct ExportVariant: Equatable, Sendable {
         }
     }
 
-    /// The tempo at this speed, rounded half to even, as a mix's name
-    /// gives it.
-    public func beatsPerMinute(from tempo: Double) -> Int {
-        Int((tempo * speed).rounded(.toNearestOrEven))
-    }
-
     /// `<title> - <label> - 120 BPM.m4a`, or without the tempo when unknown
-    /// (``MixFileName``).
-    public func fileName(title: String, tempo: Double?, fileExtension: String) -> String {
+    /// (``MixFileName``): the song's `tempo` at this speed, as the app
+    /// says it (``SongTempo/bpm(atSpeed:)``).
+    public func fileName(title: String, tempo: SongTempo, fileExtension: String) -> String {
         MixFileName.name(
-            title: title, label: label, bpm: tempo.map(beatsPerMinute(from:)),
+            title: title, label: label, bpm: tempo.bpm(atSpeed: speed),
             fileExtension: fileExtension)
     }
 
-    /// `<title> [<label>] (120 BPM)`, the title tag.
-    public func title(song title: String, tempo: Double?) -> String {
-        let bpm = tempo.map { " (\(beatsPerMinute(from: $0)) BPM)" } ?? ""
+    /// `<title> [<label>] (120 BPM)`, the title tag, with the song's
+    /// `tempo` at this speed as the file's name gives it.
+    public func title(song title: String, tempo: SongTempo) -> String {
+        let bpm = tempo.bpm(atSpeed: speed).map { " (\($0) BPM)" } ?? ""
         return "\(title) [\(label)]\(bpm)"
     }
 
@@ -112,8 +109,8 @@ public struct ExportVariant: Equatable, Sendable {
     /// (``names(_:fileExtension:)``), names the tempo `tempo` gives it at
     /// its speed, or none where there is none: not a mix made before the
     /// song's tempo was set or changed.
-    func namesTempo(_ tempo: Double?, in fileName: String, fileExtension: String) -> Bool {
-        let bpm = tempo.map { " - \(beatsPerMinute(from: $0)) BPM" } ?? ""
+    func namesTempo(_ tempo: SongTempo, in fileName: String, fileExtension: String) -> Bool {
+        let bpm = tempo.bpm(atSpeed: speed).map { " - \($0) BPM" } ?? ""
         return fileName.hasSuffix(" - \(label)\(bpm).\(fileExtension)")
     }
 

@@ -1,5 +1,6 @@
 import Audio
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 struct ExportVariantTests {
@@ -37,12 +38,40 @@ struct ExportVariantTests {
             })
 
         // Act
-        let file = variant.fileName(title: "Warning", tempo: 123, fileExtension: "m4a")
-        let title = variant.title(song: "Warning", tempo: 123)
+        let tempo = SongTempo(confirmedBPM: 123)
+        let file = variant.fileName(title: "Warning", tempo: tempo, fileExtension: "m4a")
+        let title = variant.title(song: "Warning", tempo: tempo)
 
         // Assert
         #expect(file == "Warning - guitar only [-2 semitones] @75% - 92 BPM.m4a")
         #expect(title == "Warning [guitar only [-2 semitones] @75%] (92 BPM)")
+    }
+
+    /// A mix's name and title tag give the tempo the app says for its
+    /// speed, as the player, the bar and Progress do: the full speed in
+    /// whole BPM first, then the speed, never a BPM of their own.
+    @Test(arguments: [
+        (118.0, 0.75, "Warning - guitar only @75% - 89 BPM.m4a", "(89 BPM)"),
+        (74.5, 1.0, "Warning - guitar only - 75 BPM.m4a", "(75 BPM)"),
+        (117.7, 0.75, "Warning - guitar only @75% - 89 BPM.m4a", "(89 BPM)"),
+    ])
+    func aMixsNameGivesTheTempoTheAppSaysAtItsSpeed(
+        found: Double, speed: Double, file: String, tag: String
+    ) throws {
+        // Arrange
+        let variant = try #require(
+            ExportVariant.all(transpose: Semitones(0), speeds: [0.75]).first {
+                $0.recipe.name == "guitar only" && $0.speed == speed
+            })
+
+        // Act
+        let tempo = SongTempo(foundBPM: found)
+        let named = variant.fileName(title: "Warning", tempo: tempo, fileExtension: "m4a")
+        let title = variant.title(song: "Warning", tempo: tempo)
+
+        // Assert
+        #expect(named == file)
+        #expect(title.hasSuffix(tag))
     }
 
     @Test func aSongWithoutATempoHasNoneInItsName() throws {
@@ -50,7 +79,7 @@ struct ExportVariantTests {
         let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
 
         // Act
-        let file = variant.fileName(title: "Warning", tempo: nil, fileExtension: "flac")
+        let file = variant.fileName(title: "Warning", tempo: SongTempo(), fileExtension: "flac")
 
         // Assert
         #expect(file == "Warning - drums+bass.flac")

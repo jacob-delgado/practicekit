@@ -211,7 +211,7 @@ public struct SongExporter: Sendable {
             let earlier = mixes.appending(path: name)
             let final = mixes.appending(
                 path: variant.fileName(
-                    title: song.name, tempo: song.tempo.bpm,
+                    title: song.name, tempo: song.tempo,
                     fileExtension: options.format.fileExtension))
             try await retag(earlier, as: final, variant: variant, tags: tags)
             try FileManager.default.removeItem(at: earlier)
@@ -254,7 +254,7 @@ public struct SongExporter: Sendable {
             loudness: options.loudness)
         let format = options.format
         let name = variant.fileName(
-            title: song.name, tempo: song.tempo.bpm, fileExtension: format.fileExtension)
+            title: song.name, tempo: song.tempo, fileExtension: format.fileExtension)
         let final = mixes.appending(path: name)
         let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
         defer { FileManager.default.removeWorkingItem(at: part) }
@@ -363,7 +363,8 @@ extension SongExporter {
                     renamed: renamed.count,
                     untimed: renamed.count {
                         $0.variant.namesTempo(
-                            nil, in: $0.file, fileExtension: songOptions.format.fileExtension)
+                            SongTempo(), in: $0.file,
+                            fileExtension: songOptions.format.fileExtension)
                     })
                 let saved = song.withCoverAsSaved()
                 plan.addArtwork(
@@ -396,7 +397,7 @@ extension SongExporter.Options {
         return existing.filter { name in
             variants.contains {
                 $0.names(name, fileExtension: fileExtension)
-                    && $0.namesTempo(song.tempo.bpm, in: name, fileExtension: fileExtension)
+                    && $0.namesTempo(song.tempo, in: name, fileExtension: fileExtension)
             }
         }
         .sorted()
@@ -413,7 +414,7 @@ extension SongExporter.Options {
         guard !replacesExisting else { return [] }
         let existing = try SongExporter.existingFiles(in: song)
         let fileExtension = format.fileExtension
-        let tempo = song.tempo.bpm
+        let tempo = song.tempo
         return ExportVariant.all(transpose: transpose, speeds: slowerSpeeds).compactMap { variant in
             let files = existing.filter { variant.names($0, fileExtension: fileExtension) }
             guard
