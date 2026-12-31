@@ -51,10 +51,13 @@ struct ChartSongSheet: View {
                         // a Label holds it: the audit measures an element's
                         // whole frame, and the cover's square, 2.9:1 against
                         // the list, failed the name's contrast, 11:1 alone.
+                        // A song with no cover shows the note alone, as the
+                        // sidebar lists it: one look for one meaning, where
+                        // the gray tile read 1.9:1 against the light list.
                         HStack(alignment: .top, spacing: 8) {
                             CoverArtView(
                                 cover: coverArt(choice.line.song), fallbackSymbol: "music.note",
-                                size: 18)
+                                size: 18, fallback: .alone)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(choice.name)
                                 if !choice.isChoosable { Text(Self.noLineYet).font(.callout) }

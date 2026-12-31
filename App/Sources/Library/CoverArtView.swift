@@ -49,11 +49,15 @@ struct CoverArtView: View {
         case onATile
         /// The symbol alone, in the style of what holds it: a sidebar
         /// row's icon, which the system tints with the accent, draws white
-        /// on the selection, and sizes with the sidebar's icon size.
+        /// on the selection, and sizes with the sidebar's icon size; or
+        /// a list's row, where the song's name beside it says the same.
         case alone
     }
 
-    /// The symbol on a gray square, the artwork's shape and size.
+    /// The symbol on a gray square, the artwork's shape and size: the
+    /// symbol, a graphic, at 3.8:1 on it in light and 4.9:1 in dark at the
+    /// player's size, and 5.1:1 and 4.2:1 on Today's card, measured in the
+    /// previews' renders (2026-12-30), over the 3:1 a graphic needs.
     private var tile: some View {
         Rectangle()
             .fill(.quaternary)
