@@ -114,11 +114,12 @@ final class MixerUITests: UITestCase {
             sidebar.keeps(for: 3) { $0.exists && $0.isHittable }, "the sidebar still shown")
     }
 
-    /// The window at its smallest, against its screen's trailing edge, a
-    /// session's mixer opened: the window makes room for the mixer beside
-    /// the steps and the player, so the Rig choice and the player's title
-    /// lie whole between them, the title on one line, as the window lays
-    /// it out with the sidebar hidden, the status on one line and its
+    /// The window at its smallest, against its screen's trailing edge,
+    /// the player's status whole beside the sidebar; a session's mixer
+    /// opened, the sidebar hidden: the window makes room for the mixer
+    /// beside the steps and the player, so the Rig choice and the player's
+    /// title lie whole between them, the title on one line, as the window
+    /// lays it out with the sidebar hidden, the status on one line and its
     /// Change… whole, and stays on its screen. The sidebar the person
     /// shows beside the mixer gets room too, where the screen holds it,
     /// the window still on its screen. Closing the mixer gives the width
@@ -129,14 +130,16 @@ final class MixerUITests: UITestCase {
     @MainActor
     func testTheSmallestWindowMakesRoomForTheSessionsMixer() throws {
         // Arrange: Song Parts' step, in the window at its smallest, at the
-        // screen's trailing edge, the sidebar hidden, so the player's title
-        // is on one line
+        // screen's trailing edge, its status whole beside the sidebar; then
+        // the sidebar hidden, so the player's title is on one line
         var library = FixtureLibrary(songs: ["Song Parts"], screen: "800x600")
         library.windowAtTrailingEdge = true
         let app = library.launch()
         app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        keepPicture(of: app, named: "session-sidebar-smallest-window")
+        assertTheStatusIsWhole(in: app)
         app.buttons["Hide Sidebar"].firstMatch.click()
         XCTAssertTrue(
             app.outlines["Songs"].satisfies(within: 5) { !$0.exists || !$0.isHittable },
@@ -160,8 +163,8 @@ final class MixerUITests: UITestCase {
         // Act: the sidebar shown beside the mixer
         app.buttons["Show Sidebar"].firstMatch.click()
 
-        // Assert: room for the sidebar too, where the screen holds the
-        // sidebar's 240 beside the mixer's 841; the window on its screen
+        // Assert: room for the sidebar too, where the screen holds it
+        // beside the mixer's room; the window on its screen
         XCTAssertTrue(
             app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
         XCTAssertTrue(app.switches["No guitar"].exists, "the mixer still shown beside it")
@@ -369,7 +372,8 @@ final class MixerUITests: UITestCase {
 extension MixerUITests {
     /// The player's status, "Not sorted yet", on one line, as long as the
     /// waveform's "Show:" is high, and Change… beside or under it with
-    /// its title whole, between the steps and the mixer.
+    /// its title whole, between the steps and the mixer, or the window's
+    /// edge while the mixer is put away.
     @MainActor
     private func assertTheStatusIsWhole(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
@@ -385,8 +389,10 @@ extension MixerUITests {
             change.frame.width, Self.wholeChange, "Change… whole", file: file, line: line)
         XCTAssertGreaterThanOrEqual(
             change.frame.minX, stepsEdge, "Change… clear of the steps", file: file, line: line)
+        let mixer = mixer(in: app)
+        let rightEdge = mixer.exists ? mixer.frame.minX : app.windows.firstMatch.frame.maxX
         XCTAssertLessThanOrEqual(
-            change.frame.maxX, mixer(in: app).frame.minX, "Change… clear of the mixer",
+            change.frame.maxX, rightEdge, "Change… clear of the mixer and the window's edge",
             file: file, line: line)
     }
 
