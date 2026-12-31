@@ -63,7 +63,7 @@ extension WindowPicture {
     /// The ground of `pixels`, whose color is `color`: the pixels within
     /// ``groundLike`` of it, and those reached from them through pixels
     /// that each lie within ``shadeStep`` of every pixel beside them, as a
-    /// material shades across a frame (``Pixels/isSmooth(at:)``). An
+    /// material shades across a frame (``Pixels/smoothness()``). An
     /// edge steps across from the ground to what is drawn, a glyph's, a
     /// chip's corner, or a faint mark's whose edge slants a level a pixel
     /// along it, so no step enters a mark. Its shades are the darkest and
@@ -74,13 +74,14 @@ extension WindowPicture {
         let standing = colors.map { luminance($0) + 0.05 }
         let groundStanding = luminance(color) + 0.05
         let ratio = { (first: Double, second: Double) in max(first, second) / min(first, second) }
+        let isSmooth = pixels.smoothness()
         var isGround = standing.map { ratio($0, groundStanding) < groundLike }
         let besideTheRest = pixels.within(1, of: isGround.map { !$0 })
         var reached = isGround.indices.filter { isGround[$0] && besideTheRest[$0] }
         var shaded: [Int] = []
         while let index = reached.popLast() {
             for neighbor in pixels.neighbors(of: index)
-            where !isGround[neighbor] && pixels.isSmooth(at: neighbor) {
+            where !isGround[neighbor] && isSmooth[neighbor] {
                 isGround[neighbor] = true
                 reached.append(neighbor)
                 shaded.append(neighbor)
@@ -283,18 +284,34 @@ extension WindowPicture {
             }
         }
 
-        /// Whether the pixel at `index` lies within
-        /// ``WindowPicture/shadeStep`` levels of every pixel beside it, in
-        /// red, green and blue: where a material shades, not where an edge
-        /// steps across from one color to another.
-        func isSmooth(at index: Int) -> Bool {
-            let channels = { (color: UInt32) in [16, 8, 0].map { Int(color >> $0 & 0xFF) } }
-            let own = channels(colors[index])
-            return neighbors(of: index).allSatisfy { neighbor in
-                zip(channels(colors[neighbor]), own).allSatisfy {
-                    abs($0 - $1) <= WindowPicture.shadeStep
+        /// Whether each pixel lies within ``WindowPicture/shadeStep``
+        /// levels of every pixel beside it, in red, green and blue: where
+        /// a material shades, not where an edge steps across from one
+        /// color to another. Each pair beside one another is compared
+        /// once, for the whole frame: a walk over a large frame asked it
+        /// of each pixel many times.
+        func smoothness() -> [Bool] {
+            let height = colors.count / width
+            let step = WindowPicture.shadeStep
+            let isStep = { (first: UInt32, second: UInt32) in
+                abs(Int(first >> 16 & 0xFF) - Int(second >> 16 & 0xFF)) > step
+                    || abs(Int(first >> 8 & 0xFF) - Int(second >> 8 & 0xFF)) > step
+                    || abs(Int(first & 0xFF) - Int(second & 0xFF)) > step
+            }
+            let onward = [(0, 1), (1, -1), (1, 0), (1, 1)]
+            var isSmooth = [Bool](repeating: true, count: colors.count)
+            for index in colors.indices {
+                let (row, column) = index.quotientAndRemainder(dividingBy: width)
+                for (down, across) in onward
+                where row + down < height && (0..<width).contains(column + across) {
+                    let other = (row + down) * width + column + across
+                    if isStep(colors[index], colors[other]) {
+                        isSmooth[index] = false
+                        isSmooth[other] = false
+                    }
                 }
             }
+            return isSmooth
         }
 
         /// `indices` in groups of pixels beside one another.
