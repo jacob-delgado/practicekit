@@ -71,7 +71,7 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
         // Act
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.appears(within: 5))
         mute.click()
@@ -91,7 +91,7 @@ final class PlayerUITests: UITestCase {
         app.typeKey("1", modifierFlags: [.command, .control])
 
         // Assert: at the mixer's end, which the form draws only in view
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mixer = app.scrollViews.containing(.radioGroup, identifier: "Drums speaker").firstMatch
         XCTAssertTrue(mixer.appears(within: 5))
         mixer.scroll(byDeltaX: 0, deltaY: -3_000)
@@ -107,7 +107,7 @@ final class PlayerUITests: UITestCase {
         let sidebar = app.outlines["Songs"]
         sidebar.staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let mute = app.switches["Mute Guitar & Other"]
         XCTAssertTrue(mute.appears(within: 5))
         mute.click()
@@ -127,9 +127,9 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(songBOpened, "Song B opens at its own speed")
         XCTAssertTrue(
             app.staticTexts["95%"].appears(within: 10), "Song A keeps its speed")
-        // The toolbar button names the mixer's state; the switch itself may
+        // The toolbar's Mixer says whether it shows; the switch itself may
         // be redrawing for the song just opened.
-        if app.buttons["Show Mixer"].exists { app.buttons["Show Mixer"].click() }
+        if app.mixerToggle.value as? Int == 0 { app.mixerToggle.click() }
         let muted = app.switches.matching(
             NSPredicate(format: "label == 'Mute Guitar & Other' AND value == 1"))
         XCTAssertTrue(muted.firstMatch.appears(within: 5), "Song A keeps its mix")
@@ -141,7 +141,7 @@ final class PlayerUITests: UITestCase {
         let app = try launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
 
         // Act & Assert
         try app.auditAccessibility()

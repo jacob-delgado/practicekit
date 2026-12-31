@@ -308,11 +308,11 @@ struct PlayerView: View {
         // Not for a song that can't play: there is nothing to mix.
         if !model.cannotPlay {
             ToolbarItem(placement: .primaryAction) {
-                let shown = showsMixer.wrappedValue
-                Button(shown ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
-                    showsMixer.wrappedValue.toggle()
-                }
-                .help(shown ? "Hide Mixer (⌥⌘I)" : "Show Mixer (⌥⌘I)")
+                // A toggle, so it looks pressed while the mixer shows, and
+                // VoiceOver says which, as Focus's does.
+                Toggle("Mixer", systemImage: "slider.vertical.3", isOn: showsMixer)
+                    .toggleStyle(.button)
+                    .help(showsMixer.wrappedValue ? "Hide Mixer (⌥⌘I)" : "Show Mixer (⌥⌘I)")
             }
         }
     }

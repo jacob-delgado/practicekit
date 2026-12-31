@@ -283,7 +283,7 @@ final class ReviewUITests: UITestCase {
             app.typeKey(.rightArrow, modifierFlags: .command)
         }
         XCTAssertTrue(songAsStep.exists, "on Song A's last step")
-        let show = app.buttons["Show Mixer"]
+        let show = app.mixerToggle
         XCTAssertTrue(show.appears(within: 10))
         show.click()
         let noGuitar = app.switches["No guitar"]

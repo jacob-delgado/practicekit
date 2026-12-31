@@ -43,7 +43,7 @@ final class AccessibilityAuditUITests: UITestCase {
         let sidebar = app.outlines["Songs"]
         sidebar.staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         XCTAssertTrue(
             app.staticTexts["Text too faint to read, in the inspector"].appears(within: 5),
             "the faint text in the mixer")

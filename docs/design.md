@@ -3282,7 +3282,7 @@ suggestion the user takes is recorded.
   action Apple's accessibility audit doesn't find in a grouped form.
   Escape closes it, as Done does. Export shifts by the tuning.
 - **A song that can't play** ("Can't Play “Harbor Road”", named for the
-  song) has no mixer: its button leaves the toolbar, and an open mixer
+  song) has no mixer: its toggle leaves the toolbar, and an open mixer
   closes, with nothing to mix; a session's mixer kept open shows again
   on the next step whose song plays. The player's own can't-play pages (tracks
   unreadable, speakers unreachable) name the song the same way.
@@ -3623,7 +3623,9 @@ suggestion the user takes is recorded.
   sounds), so all four show at the window's least height, Guitar &
   Other's among them; then each part's Mute, its Solo (whose help tag
   and VoiceOver name the instrument, "Solo Drums", as Solo also names a
-  song's part) and its place, Left, Center or Right. *Pick Out a
+  song's part) and its place, Left, Center or Right. The toolbar's
+  Mixer is a toggle, which looks pressed while the mixer shows and
+  which VoiceOver reads as on or off, as Focus's does. *Pick Out a
   Range* (not "Hear Only", as Solo already means hearing only a part)
   filters the faders to Lows, Low Mids, High Mids or Highs, each saying
   what it holds and its frequencies in a help tag; while one is on, the

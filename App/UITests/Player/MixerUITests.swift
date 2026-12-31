@@ -229,8 +229,9 @@ final class MixerUITests: UITestCase {
         app.menuBars.menuBarItems["View"].click()
         app.menuBars.menuItems["Show Mixer"].click()
 
-        // Assert: shown, the menu saying Hide
+        // Assert: shown, the toolbar's Mixer on, the menu saying Hide
         XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown")
+        XCTAssertEqual(app.mixerToggle.value as? Int, 1, "the toolbar's Mixer on")
         app.menuBars.menuBarItems["View"].click()
         XCTAssertTrue(app.menuBars.menuItems["Hide Mixer"].appears(within: 5), "Hide Mixer")
         app.typeKey(.escape, modifierFlags: [])
@@ -240,7 +241,7 @@ final class MixerUITests: UITestCase {
 
         // Assert
         XCTAssertTrue(noGuitar.disappears(within: 5), "the mixer hidden")
-        XCTAssertTrue(app.buttons["Show Mixer"].exists, "the toolbar's button says Show")
+        XCTAssertEqual(app.mixerToggle.value as? Int, 0, "the toolbar's Mixer off")
     }
 
     /// The one switch a guitarist playing along wants, first in the mixer.
@@ -250,7 +251,7 @@ final class MixerUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
-        app.buttons["Show Mixer"].click()
+        app.mixerToggle.click()
         let noGuitar = app.switches["No guitar"]
         XCTAssertTrue(noGuitar.appears(within: 5))
 
@@ -416,5 +417,12 @@ extension MixerUITests {
     @MainActor
     private func mixer(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "Inspector").firstMatch
+    }
+}
+
+/// The toolbar's Mixer, a toggle on while the mixer shows.
+extension XCUIApplication {
+    @MainActor var mixerToggle: XCUIElement {
+        toolbars.descendants(matching: .any)["Mixer"].firstMatch
     }
 }
