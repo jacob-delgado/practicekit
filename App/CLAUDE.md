@@ -812,7 +812,12 @@ The root's binding references apply; these are the decisions already made:
   show, kept as a failure under 4.5:1. The picture reads a frame's
   ground as the color with the most pixels like it, a material's dither
   a level apart counted together, which heavy figures outnumber level by
-  level; and its marks: the commonest color drawn, with its mixes with
+  level, and the shades it takes across the frame, through pixels each
+  within a few levels of every pixel beside it, as no edge's is, a
+  glass popover lighter at its top than a line of text below
+  (DrillStep's chords, 2026-12-30): a mark is measured against the
+  shade that comes nearest it. Then its
+  marks: the commonest color drawn, with its mixes with
   the ground within a point of it, its glyphs' edges; then the commonest
   of what is left, and so on, up to three. A mix further from the
   ground is drawn on something else, a chip or a badge inside the
