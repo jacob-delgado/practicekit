@@ -77,10 +77,10 @@ public final class SoundSequence {
     /// Ends the sequence playing; a sound already started plays out.
     public func stop() {
         playing?.cancel()
-        playing = nil
     }
 
-    /// Waits for the sequence playing, if any, to end.
+    /// Waits for the sequence playing, or the last, to end, stopped or
+    /// played through.
     public func played() async {
         await playing?.value
     }

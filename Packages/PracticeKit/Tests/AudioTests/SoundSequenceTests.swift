@@ -43,7 +43,7 @@ struct SoundSequenceTests {
         #expect(heard.sounds == ["A", "B"])
     }
 
-    @Test func stopEndsTheSequence() async throws {
+    @Test func stopEndsTheSequence() async {
         // Arrange
         let heard = Heard()
         let sequence = SoundSequence(sleep: { _ in await Task.yield() })
@@ -51,8 +51,7 @@ struct SoundSequenceTests {
 
         // Act
         sequence.stop()
-        // Time for a sequence that went on to be heard.
-        try await Task.sleep(for: .milliseconds(50))
+        await sequence.played()
 
         // Assert
         #expect(heard.sounds.isEmpty)
@@ -117,18 +116,38 @@ struct SoundSequenceTests {
     }
 
     /// Answering a card while its melody plays: the note sounding rings
-    /// out, and none after it plays.
-    @Test func stopAfterASoundEndsTheRest() async throws {
-        // Arrange: C heard, E and G waiting their turn
+    /// out, and none after it plays. A Stop that missed the wait would
+    /// hold the test an hour: the time limit says so sooner.
+    @Test(.timeLimit(.minutes(1))) func stopAfterASoundEndsTheRest() async {
+        // Arrange: C heard, E and G waiting their turn, a wait only Stop
+        // ends
         let heard = Heard()
-        let sequence = SoundSequence(sleep: { _ in try await Task.sleep(for: .milliseconds(100)) })
+        let sequence = SoundSequence(sleep: { _ in try await Task.sleep(for: .seconds(3_600)) })
         sequence.play(heard.steps(["C", "E", "G"]))
         while heard.sounds.isEmpty { await Task.yield() }
 
         // Act
         sequence.stop()
-        // Time for the rest to be heard, were they still to play.
-        try await Task.sleep(for: .milliseconds(400))
+        await sequence.played()
+
+        // Assert
+        #expect(heard.sounds == ["C"])
+    }
+
+    /// Stop while a step's wait goes on regardless, as a clock that
+    /// can't be cancelled would: the steps after it never play.
+    @Test func stopDuringAWaitThatGoesOnEndsTheRest() async {
+        // Arrange: C heard, E's wait under way
+        let heard = Heard()
+        let sequence = SoundSequence(sleep: { _ in
+            for _ in 0..<10 { await Task.yield() }
+        })
+        sequence.play(heard.steps(["C", "E", "G"]))
+        while heard.sounds.isEmpty { await Task.yield() }
+
+        // Act
+        sequence.stop()
+        await sequence.played()
 
         // Assert
         #expect(heard.sounds == ["C"])
