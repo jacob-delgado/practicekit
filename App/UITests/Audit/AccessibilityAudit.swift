@@ -97,7 +97,9 @@ extension XCUIApplication {
     ///   and one beside an icon or a cover, on a chip inside its frame, or
     ///   drawing nothing, isn't measured: each stays a failure, the
     ///   audit's verdict standing. Every rule fails closed so: an issue is
-    ///   left out only where the picture shows what is drawn reads well.
+    ///   left out only where the picture shows what is drawn reads well,
+    ///   measured in the frame of the element flagged, looked up, never a
+    ///   read element of the same words.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
@@ -260,10 +262,14 @@ extension XCUIApplication {
             // Checked before anything that queries the element: cheap.
             if issue.auditType == .contrast, lowResolution { return true }
             // Settled by the read when every element of it the issue could
-            // name is one to ignore: an element's description is known
-            // without looking the element up, as a property of it is not.
+            // name is one to ignore by where it is: an element's
+            // description is known without looking the element up, as a
+            // property of it is not. Never by what the picture draws in
+            // the read's frame: the element flagged may not be the one
+            // read, as a menu's text, outside the windows read, may share
+            // its words.
             let named = elements(describedAs: element.description)
-            if !named.isEmpty, named.allSatisfy({ ignores(issue, on: $0) }) {
+            if !named.isEmpty, named.allSatisfy({ ignoresByPlace(issue, on: $0) }) {
                 return true
             }
             // Otherwise read once. Each property of an element looks it up
@@ -304,11 +310,23 @@ extension XCUIApplication {
         /// Whether `issue` is to be ignored on the element `read`.
         @MainActor
         private func ignores(_ issue: XCUIAccessibilityAuditIssue, on read: Read) -> Bool {
-            if sheet != nil, !read.isOnSheet { return true }
-            // A tooltip the pointer left showing (it stays where the last test
-            // put it) is the system's, and its text is the control's help.
-            if read.element.elementType == .helpTag { return true }
-            return isExpected(issue, on: read)
+            isOutOfReach(read) || isExpected(issue, on: read)
+        }
+
+        /// Whether `issue` is to be ignored on the element `read` by where
+        /// it is alone, its contrast never measured in the picture.
+        @MainActor
+        private func ignoresByPlace(_ issue: XCUIAccessibilityAuditIssue, on read: Read) -> Bool {
+            guard issue.auditType == .contrast else { return ignores(issue, on: read) }
+            return isOutOfReach(read) || leavesOutContrastByPlace(on: read.element)
+        }
+
+        /// Whether `read` is out of a person's reach: behind a sheet, or a
+        /// tooltip the pointer left showing (it stays where the last test
+        /// put it), which is the system's, its text the control's help.
+        @MainActor
+        private func isOutOfReach(_ read: Read) -> Bool {
+            (sheet != nil && !read.isOnSheet) || read.element.elementType == .helpTag
         }
 
         /// The inspector column's content and the bottom bar's display, as
@@ -491,12 +509,22 @@ extension XCUIApplication {
         @MainActor
         func leavesOutContrast(on element: any XCUIElementSnapshot) -> Bool {
             let identity = Identity(element)
-            return undrawn.contains(identity) || systemDrawn.contains(identity)
+            return leavesOutContrastByPlace(on: element)
                 || (onSelection.contains(identity)
                     && Self.isSelectionLabel(framed: element.frame, in: picture, sidebar: sidebar))
                 || (onMaterial.contains(identity) && isLeftOutOnMaterial(element))
                 || (inSidebar.contains(identity) && isLeftOutInSidebar(element))
-                || !window.contains(element.frame) || isMisjudgedText(element)
+                || isMisjudgedText(element)
+        }
+
+        /// Whether a contrast issue on `element` is left out by where it
+        /// is alone: not drawn whole, drawn by the system on its
+        /// material, or past the window's frame, which the picture holds.
+        @MainActor
+        private func leavesOutContrastByPlace(on element: any XCUIElementSnapshot) -> Bool {
+            let identity = Identity(element)
+            return undrawn.contains(identity) || systemDrawn.contains(identity)
+                || !window.contains(element.frame)
         }
     }
 
