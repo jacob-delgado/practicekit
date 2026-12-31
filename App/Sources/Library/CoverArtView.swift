@@ -1,9 +1,11 @@
 import Library
 import SwiftUI
 
-/// A song's artwork, or a symbol when it has none, in a rounded square.
-/// Decorative: the song's name always sits beside it. The artwork is
-/// decoded at the size drawn, never whole.
+/// A song's artwork in a rounded square, `size` points across, or, where
+/// it has none or its artwork can't be read, a symbol: on a gray tile of
+/// the artwork's shape, or alone, as a sidebar row's icon is
+/// (``Fallback``). Decorative: the song's name always sits beside it. The
+/// artwork is decoded at the size drawn, never whole.
 struct CoverArtView: View {
     let cover: CoverArtFile?
     let fallbackSymbol: String
@@ -14,20 +16,30 @@ struct CoverArtView: View {
     @State private var image: CGImage?
 
     var body: some View {
-        Group {
-            if let image {
-                Image(decorative: image, scale: displayScale).resizable().scaledToFill()
-            } else {
-                switch fallback {
-                case .onATile: tile
-                case .alone: Image(systemName: fallbackSymbol)
-                }
+        drawn
+            .accessibilityHidden(true)
+            .task(id: Drawn(cover: cover, pixels: pixels)) { image = await thumbnail() }
+    }
+
+    /// The artwork, or the symbol as `fallback` draws it.
+    @ViewBuilder private var drawn: some View {
+        if let image {
+            Image(decorative: image, scale: displayScale).resizable().scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(.rect(cornerRadius: size * 0.15))
+        } else {
+            switch fallback {
+            case .onATile:
+                tile
+                    .frame(width: size, height: size)
+                    .clipShape(.rect(cornerRadius: size * 0.15))
+            case .alone:
+                // As wide as the artwork, as tall as the symbol is drawn:
+                // a sidebar set to Large draws it taller than a square
+                // of the artwork's would hold.
+                Image(systemName: fallbackSymbol).frame(width: size)
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: size * 0.15))
-        .accessibilityHidden(true)
-        .task(id: Drawn(cover: cover, pixels: pixels)) { image = await thumbnail() }
     }
 
     /// How a song with no artwork, or artwork that can't be read, is
@@ -36,8 +48,8 @@ struct CoverArtView: View {
         /// The symbol on a gray square, the artwork's shape and size.
         case onATile
         /// The symbol alone, in the style of what holds it: a sidebar
-        /// row's icon, which the system tints with the accent, and draws
-        /// white on the selection.
+        /// row's icon, which the system tints with the accent, draws white
+        /// on the selection, and sizes with the sidebar's icon size.
         case alone
     }
 
@@ -103,4 +115,9 @@ struct CoverArtView: View {
     CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 56)
         .padding()
         .preferredColorScheme(.dark)
+}
+
+#Preview("No artwork, alone, a sidebar row's size") {
+    CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 18, fallback: .alone)
+        .padding()
 }
