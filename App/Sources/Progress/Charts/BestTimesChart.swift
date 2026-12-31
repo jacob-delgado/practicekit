@@ -213,24 +213,20 @@ struct BestTimesChart: View {
 }
 
 #Preview("Evenings and mornings all week") {
-    // One morning of a single rep, the rest a handful or more
-    let slots: [ProgressModel.BestSlot] = (1...7).flatMap { (weekday: Int) in
-        let evening = ProgressModel.BestSlot(
-            weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06,
-            reps: 12 + weekday * 3)
-        let morning = ProgressModel.BestSlot(
-            weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1,
-            reps: weekday == 4 ? 1 : 6)
-        return [evening, morning]
-    }
-    // The scale's two ends, the least clean beside a cell with no practice
-    let ends = [
-        ProgressModel.BestSlot(weekday: 2, part: .afternoon, share: 0, reps: 4),
-        ProgressModel.BestSlot(weekday: 6, part: .lateNight, share: 1, reps: 8),
-    ]
-    return BestTimesChart(slots: slots + ends)
+    BestTimesChart(slots: eveningsAndMorningsAllWeek())
         .frame(width: 812)
         .padding()
+}
+
+// The accent as light as the page: the cells are the chart series', so
+// they read the same whichever accent the person picks.
+#Preview("Evenings and mornings all week, yellow and graphite") {
+    VStack(spacing: 16) {
+        BestTimesChart(slots: eveningsAndMorningsAllWeek()).tint(.yellow)
+        BestTimesChart(slots: eveningsAndMorningsAllWeek()).tint(.gray)
+    }
+    .frame(width: 812)
+    .padding()
 }
 
 #Preview("Not enough yet") {
@@ -240,4 +236,24 @@ struct BestTimesChart: View {
     ])
     .frame(width: 812)
     .padding()
+}
+
+/// A week of evenings and mornings for the previews: one morning of a
+/// single rep, the rest a handful or more, and the scale's two ends, the
+/// least clean beside a cell with no practice.
+private func eveningsAndMorningsAllWeek() -> [ProgressModel.BestSlot] {
+    let slots: [ProgressModel.BestSlot] = (1...7).flatMap { (weekday: Int) in
+        let evening = ProgressModel.BestSlot(
+            weekday: weekday, part: .evening, share: 0.5 + Double(weekday) * 0.06,
+            reps: 12 + weekday * 3)
+        let morning = ProgressModel.BestSlot(
+            weekday: weekday, part: .morning, share: 0.3 + Double(weekday % 3) * 0.1,
+            reps: weekday == 4 ? 1 : 6)
+        return [evening, morning]
+    }
+    let ends = [
+        ProgressModel.BestSlot(weekday: 2, part: .afternoon, share: 0, reps: 4),
+        ProgressModel.BestSlot(weekday: 6, part: .lateNight, share: 1, reps: 8),
+    ]
+    return slots + ends
 }
