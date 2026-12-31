@@ -389,10 +389,14 @@ no longer keeps:
   26, it went with every journal set aside, and tracks already scaled
   can't give it back, so each song added again played quieter by its
   headroom, and so did its exports.
-- `tempo` (`SongTempo`): the tempo found in the recording as it was
-  imported (`foundTempoBPM`), and the one a person confirmed in Song
-  Tempo (`confirmedTempoBPM`), kept apart: the confirmed is the song's
-  full speed, else the found. A correction is one write of the
+- `tempo` (`SongTempo`): two tempos, kept apart. The found
+  (`foundTempoBPM`) is the one found in the recording as it was
+  imported, or, for a song with no tempo at all, the tempo of the beats
+  the player finds in its drums as it first opens, where that gives a
+  song's beat (40–240 BPM); a song with a tempo, found or confirmed,
+  never takes the beats' over it. The confirmed (`confirmedTempoBPM`)
+  is the one a person confirmed in Song Tempo. The confirmed is the
+  song's full speed, else the found. A correction is one write of the
   confirmed, and Undo takes it back; Import Again finds the tempo anew
   and leaves the confirmed. Every rep and goal on the song keeps a share
   of its full speed, so none changes.

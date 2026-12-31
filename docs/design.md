@@ -444,7 +444,10 @@ Two strips stay visible on every screen, and the bar holds the click:
    own click or the metronome; the click's said to VoiceOver as the
    click's, "Click at 80 BPM", apart from a song's "92 BPM", and shown
    only while it clicks or the step has a tempo of its own, so Tune or
-   Rest shows "–", no tempo left over from the step before), key
+   Rest shows "–", no tempo left over from the step before; a song's
+   estimated tempo said "about 92 BPM", its help tag saying it is
+   estimated, to check with Song Tempo (⌥⌘B), as the figure has no room
+   for the word; "–" said "No tempo"), key
    and the step's count of clean in a row, "0 of 5" over "in a row" (not
    "0 clean", which read just after a clean cold run as the Clean not
    taken), which VoiceOver hears as the dots say it; on a step that asks
@@ -463,7 +466,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    from it. The place keeps its width, so the bar holds still as the
    step's stage changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
-   or "Down 1", never a bare "+2"; without a session it takes the room
+   or "Down 1", never a bare "+2", and with no song "–", said "No
+   key"; without a session it takes the room
    of the widest it says anywhere the song moves, "Down 12" or the
    widest key, so moving the key never moves the bar's other parts as
    the song plays. With no song open it says "Choose a
@@ -3248,10 +3252,14 @@ suggestion the user takes is recorded.
   unreadable, speakers unreachable) name the song the same way.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
-  measure runs against. Found on import, it reads "92 BPM, estimated"
-  (in the player's controls) beside *Check
-  Tempo…*; once confirmed, *Change Tempo…*; with none found, "Not
-  found" and *Set Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
+  measure runs against. Found on import, or else, for a song with no
+  tempo at all, the first time it opens, from the beats found in its
+  drums (kept as its found tempo where it gives 40–240 BPM, a song's
+  beat), it reads "92 BPM, estimated" (in the player's controls) beside
+  *Check Tempo…*; while the beats are being looked for, "Finding the
+  tempo…", the button held back until they are; once confirmed,
+  *Change Tempo…*; with no beats found either, "Not found" and *Set
+  Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
   goes from 25% to 125%, and reads "100% · 92 BPM", the tempo the speed
   plays the song at, "about" while it is estimated. With a tempo, the
   slider stops on every whole BPM, and *Slower* and *Faster* (− and =, a
