@@ -10,7 +10,7 @@ extension WindowPicture {
     private static let mostMarks = 3
     /// The contrast WCAG asks of body text: a run drawn solid in a mix of
     /// a mark and the ground, fainter than this, is a mark of its own
-    /// (``fainterRuns(among:in:ground:mark:)``).
+    /// (``fainterRuns(among:in:on:mark:)``).
     private static let readable = 4.5
 
     /// How many pixels show each color of `colors`.
@@ -157,7 +157,7 @@ extension WindowPicture {
     /// mark's or its edges', the rest being where two marks' edges meet.
     /// Each run drawn solid in a mark's mixes, which no edge is, apart
     /// from the others, is a mark of its own
-    /// (``fainterRuns(among:in:ground:mark:)``), with its pixels and edges
+    /// (``fainterRuns(among:in:on:mark:)``), with its pixels and edges
     /// as a mark's (``isOwn(_:of:in:on:near:)``). None where nothing but
     /// the ground is drawn. Nil past ``mostMarks``, or where what is left
     /// holds a mark too small to count
@@ -177,9 +177,7 @@ extension WindowPicture {
             }
             marks.append(mark)
             left.subtract(edges)
-            for fainter in fainterRuns(
-                among: edges, in: pixels, ground: ground.color, mark: mark)
-            {
+            for fainter in fainterRuns(among: edges, in: pixels, on: ground, mark: mark) {
                 marks.append(fainter)
                 left = left.filter {
                     !isOwn($0, of: fainter, in: colors, on: ground.color, near: nearTheGround)
@@ -222,14 +220,16 @@ extension WindowPicture {
         return pixels.groups(of: unexplained).contains { $0.count >= 2 }
     }
 
-    /// The colors of the runs drawn solid in `mark`'s mixes with `ground`,
-    /// among `edges`, the pixels of those mixes, the largest first: a
-    /// fainter text or symbol of the mark's hue beside it, under 4.5:1 on
-    /// the ground, which only its being drawn solid tells from the mark's
-    /// edges, as both lie on the line between the two colors. Each pixel
-    /// of a glyph's edge has one beside it that stands further from the
-    /// ground, of the stroke it edges, whichever mark's; a run's have
-    /// none, and three or more lie together. A readable glyph's thinnest
+    /// The colors of the runs drawn solid in `mark`'s mixes with
+    /// `ground`'s color, among `edges`, the pixels of those mixes, the
+    /// largest first: a fainter text or symbol of the mark's hue beside
+    /// it, under 4.5:1 on the ground, which only its being drawn solid
+    /// tells from the mark's edges, as both lie on the line between the
+    /// two colors. Each pixel of a glyph's edge has one beside it that
+    /// stands further from the ground's color, of the stroke it edges,
+    /// whichever mark's; a run's have none but the ground's own, as a
+    /// ground that shades can stand further from its color beside a run
+    /// than the run does, and three or more lie together. A readable glyph's thinnest
     /// stroke at 2x, drawn between two pixels, is a run like it, but at
     /// 5:1 or more. Runs with two pixels or fewer between them are one
     /// drawing, in the color most of their pixels show, as a symbol's thin
@@ -238,14 +238,16 @@ extension WindowPicture {
     /// faint count after a row's name is beside graphite's gray icon, but
     /// one within ``sameStanding`` of another, a level of its dither.
     private static func fainterRuns(
-        among edges: Set<Int>, in pixels: Pixels, ground: UInt32, mark: UInt32
+        among edges: Set<Int>, in pixels: Pixels, on ground: Ground, mark: UInt32
     ) -> [UInt32] {
         let colors = pixels.colors
-        let standing = { (index: Int) in contrast(colors[index], ground) }
+        let standing = { (index: Int) in contrast(colors[index], ground.color) }
         let tops = edges.filter { index in
             let own = standing(index)
             guard own < readable, contrast(colors[index], mark) >= groundLike else { return false }
-            return pixels.neighbors(of: index).allSatisfy { standing($0) <= own * sameStanding }
+            return pixels.neighbors(of: index).allSatisfy {
+                ground.pixels[$0] || standing($0) <= own * sameStanding
+            }
         }
         let runs = Set(pixels.groups(of: tops).filter { $0.count >= 3 }.joined())
         let isRun = colors.indices.map { runs.contains($0) }
