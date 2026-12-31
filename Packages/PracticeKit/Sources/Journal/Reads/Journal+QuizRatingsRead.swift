@@ -41,90 +41,43 @@ extension Journal {
             let underWayFrom = refolded.days.first?.day
             let endedBefore = try Self.endedQuizDayCount(
                 of: personID, before: underWayFrom, in: reading)
-            var slices = QuizStandingSlices(
-                of: personID, from: first, before: underWayFrom, daysASlice: daysASlice,
-                in: reading, fetched: fetched)
             var kept: [DayNumber: [QuizTopic: QuizStanding]] = [:]
-            while let slice = try slices.next() {
-                kept.merge(slice) { first, _ in first }
-                try read.checkCancellation()
-                try await between()
+            try await read.bySlices(
+                of: try Self.endedQuizDays(
+                    of: personID, from: first, before: underWayFrom, in: reading),
+                daysASlice: daysASlice, firstSpan: 366, between: between
+            ) { days in
+                kept.merge(
+                    try Self.keptStandings(of: personID, on: days, in: reading, fetched: fetched)
+                ) { first, _ in first }
             }
             return Self.ratings(
                 from: first, kept: kept, refolded: refolded, endedBefore: endedBefore)
         }
     }
-}
 
-/// The standings a person's ended quiz days keep, of those holding an
-/// answer the quiz names, read a span of days at a time, oldest first,
-/// through the (person, day) index, up to a day the read folds itself.
-@MainActor
-private struct QuizStandingSlices {
-    private let person: PersistentIdentifier
-    private let first: Int
-    /// The day the slices stop before, a raw value: the first under way
-    /// as the read began, folded from its answers instead.
-    private let before: Int
-    private let fixedSpan: Int?
-    private let reading: ModelContext
-    /// Told how many days each slice fetched.
-    private let fetched: (Int) -> Void
-    /// The first day of the next slice and the day after the last,
-    /// once found.
-    private var cursor: Int?
-    private var end: Int?
-    private var span = DaySpan(days: 366)
-
-    /// The slices of the standings of the person `personID` from `first`
-    /// on, up to `before` if any, `daysASlice` days each, or as long as
-    /// ``SliceSize/aim`` allows, read in `reading`, each one's days
-    /// fetched told to `fetched`.
-    init(
+    /// The days, ``DayNumber`` raw values, from the person `personID`'s
+    /// oldest ended quiz day from `first` on to their newest before
+    /// `before`, of those holding an answer the quiz names, read in
+    /// `reading` through the (person, day) index; nil without one.
+    private static func endedQuizDays(
         of personID: PersistentIdentifier, from first: DayNumber, before: DayNumber?,
-        daysASlice: Int?, in reading: ModelContext, fetched: @escaping (Int) -> Void
-    ) {
-        person = personID
-        self.first = first.rawValue
-        self.before = before?.rawValue ?? .max
-        fixedSpan = daysASlice
-        self.reading = reading
-        self.fetched = fetched
-    }
-
-    /// The next slice's standings, by day; nil past the last day.
-    mutating func next() throws -> [DayNumber: [QuizTopic: QuizStanding]]? {
-        if cursor == nil {
-            guard let oldest = try edgeDay(newest: false), let newest = try edgeDay(newest: true)
-            else { return nil }
-            (cursor, end) = (oldest, min(newest + 1, before))
+        in reading: ModelContext
+    ) throws -> Range<Int>? {
+        let (start, end) = (first.rawValue, before?.rawValue ?? .max)
+        func edge(newest: Bool) throws -> Int? {
+            var edge = FetchDescriptor<QuizDay>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.dayValue >= start
+                        && $0.dayValue < end && $0.endedAt != nil && $0.namedAnswerCount > 0
+                },
+                sortBy: [SortDescriptor(\.dayValue, order: newest ? .reverse : .forward)])
+            edge.fetchLimit = 1
+            edge.propertiesToFetch = [\.dayValue]
+            return try reading.fetch(edge).first?.dayValue
         }
-        guard let start = cursor, let end, start < end else { return nil }
-        let began = ContinuousClock.now
-        let days = start..<min(start + (fixedSpan ?? span.days), end)
-        let standings = try standings(on: days)
-        cursor = days.upperBound
-        span.adjust(took: ContinuousClock.now - began)
-        return standings
-    }
-
-    /// The standings `days`, ``DayNumber`` raw values, keep, by day.
-    private func standings(on days: Range<Int>) throws -> [DayNumber: [QuizTopic: QuizStanding]] {
-        try Journal.keptStandings(of: person, on: days, in: reading, fetched: fetched)
-    }
-
-    /// The person's oldest, or newest, ended quiz day from the first on
-    /// that holds an answer the quiz names, a raw value; nil without one.
-    private func edgeDay(newest: Bool) throws -> Int? {
-        let (personID, first) = (person, first)
-        var edge = FetchDescriptor<QuizDay>(
-            predicate: #Predicate {
-                $0.person.persistentModelID == personID && $0.dayValue >= first
-                    && $0.endedAt != nil && $0.namedAnswerCount > 0
-            },
-            sortBy: [SortDescriptor(\.dayValue, order: newest ? .reverse : .forward)])
-        edge.fetchLimit = 1
-        edge.propertiesToFetch = [\.dayValue]
-        return try reading.fetch(edge).first?.dayValue
+        guard let oldest = try edge(newest: false), let newest = try edge(newest: true)
+        else { return nil }
+        return oldest..<newest + 1
     }
 }

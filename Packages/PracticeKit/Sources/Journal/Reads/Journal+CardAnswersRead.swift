@@ -29,70 +29,36 @@ extension Journal {
         between: () async throws -> Void, fetched: @escaping (Int) -> Void
     ) async throws -> [CardAnswer.Kept] {
         try await readAtLength(of: person) { read in
-            var slices = CardAnswerSlices(
-                of: person.persistentModelID, in: interval, daysASlice: daysASlice,
-                reading: readingContext(), fetched: fetched)
+            let rows = CardAnswerRows(of: person.persistentModelID, reading: readingContext())
             var answers: [CardAnswer.Kept] = []
-            while let slice = try slices.next() {
-                answers += slice
-                try read.checkCancellation()
-                try await between()
+            try await read.bySlices(
+                of: try rows.firstAnswer(in: interval).map { $0..<interval.end },
+                daysASlice: daysASlice, firstSpan: 32, between: between
+            ) { span in
+                answers += try rows.answers(in: span, fetched: fetched)
             }
             return answers
         }
     }
 }
 
-/// A person's flash card answers in a time read a span of days at a
-/// time, oldest first.
+/// A person's flash card answers, as a long read fetches them a span of
+/// days at a time (``LongRead/bySlices(of:daysASlice:firstSpan:between:_:)``).
 @MainActor
-private struct CardAnswerSlices {
-    private static let dayLength: TimeInterval = 86_400
-
+private struct CardAnswerRows {
     private let person: PersistentIdentifier
-    private let end: Date
-    private let fixedSpan: Int?
     private let reading: ModelContext
-    /// Told how many rows each slice fetched.
-    private let fetched: (Int) -> Void
-    /// When the next slice starts, once the first answer is found.
-    private var cursor: Date?
-    private let start: Date
-    private var span = DaySpan(days: 32)
 
-    /// The slices of the answers of the person `personID` in `interval`,
-    /// `daysASlice` days each, or as long as ``SliceSize/aim`` allows,
-    /// read in `reading`, each one's rows fetched told to `fetched`.
-    init(
-        of personID: PersistentIdentifier, in interval: DateInterval, daysASlice: Int?,
-        reading: ModelContext, fetched: @escaping (Int) -> Void
-    ) {
+    /// The answers of the person `personID`, read in `reading`.
+    init(of personID: PersistentIdentifier, reading: ModelContext) {
         person = personID
-        start = interval.start
-        end = interval.end
-        fixedSpan = daysASlice
         self.reading = reading
-        self.fetched = fetched
     }
 
-    /// The next slice's answers, oldest first; nil past the last.
-    mutating func next() throws -> [CardAnswer.Kept]? {
-        if cursor == nil {
-            guard let first = try firstAnswer() else { return nil }
-            cursor = first
-        }
-        guard let from = cursor, from < end else { return nil }
-        let began = ContinuousClock.now
-        let to = min(from + Double(fixedSpan ?? span.days) * Self.dayLength, end)
-        let answers = try answers(from: from, to: to)
-        cursor = to
-        span.adjust(took: ContinuousClock.now - began)
-        return answers
-    }
-
-    /// The answers given from `from` up to `to`, oldest first.
-    private func answers(from: Date, to: Date) throws -> [CardAnswer.Kept] {
-        let personID = person
+    /// The answers given in `span`, oldest first, how many told to
+    /// `fetched`.
+    func answers(in span: Range<Date>, fetched: (Int) -> Void) throws -> [CardAnswer.Kept] {
+        let (personID, from, to) = (person, span.lowerBound, span.upperBound)
         var descriptor = FetchDescriptor<CardAnswer>(
             predicate: #Predicate {
                 $0.review.person.persistentModelID == personID && $0.answeredAt >= from
@@ -107,10 +73,10 @@ private struct CardAnswerSlices {
         }
     }
 
-    /// When the person's first answer in the time was given; nil without
-    /// one.
-    private func firstAnswer() throws -> Date? {
-        let (personID, start, end) = (person, start, end)
+    /// When the person's first answer in `interval` was given; nil
+    /// without one.
+    func firstAnswer(in interval: DateInterval) throws -> Date? {
+        let (personID, start, end) = (person, interval.start, interval.end)
         var first = FetchDescriptor<CardAnswer>(
             predicate: #Predicate {
                 $0.review.person.persistentModelID == personID && $0.answeredAt >= start
