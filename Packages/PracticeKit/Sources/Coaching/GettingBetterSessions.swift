@@ -12,7 +12,7 @@ import PracticeVocabulary
 public struct GettingBetterSessions {
     /// Each item's fastest tempo held for the method's clean runs in a
     /// row, cold runs aside, on each day.
-    private var heldEachDay: [PracticeItem: [DayNumber: Int]] = [:]
+    public private(set) var heldEachDay: [PracticeItem: [DayNumber: Int]] = [:]
     /// Each session's share of reps played clean, cold runs aside; none
     /// for a session without a rep.
     public private(set) var cleanShares: [Double] = []
@@ -21,11 +21,6 @@ public struct GettingBetterSessions {
 
     /// None gathered yet.
     public init() {}
-
-    /// Each item's tempos held, a day each, oldest first.
-    public var heldTempos: [PracticeItem: [Int]] {
-        heldEachDay.mapValues { days in days.sorted { $0.key < $1.key }.map(\.value) }
-    }
 
     /// Adds `sessions`, `journal` reading their reps against their items.
     public mutating func add(_ sessions: [PracticeSession], from journal: Journal) {
