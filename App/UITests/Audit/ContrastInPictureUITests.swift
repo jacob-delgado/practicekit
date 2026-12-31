@@ -327,6 +327,39 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertTrue(isLeftOut, "a row whose gray icon and white words read well is left out")
     }
 
+    /// Graphite's row in Dark Mode with a faint count after its name: an
+    /// icon, #808486, 3.9:1, and the count, #4A4E50, 1.8:1, each drawn
+    /// solid in a mix of the sidebar and the name's white. Each is a mark
+    /// of its own, so the count is measured, and the row kept. Only the
+    /// commonest such run, the icon's, was a mark, and the count, taken
+    /// for the name's edges, was left out with the row.
+    func testEveryFainterRunOfTheNamesHueIsAMark() throws {
+        // Arrange
+        let frame = CGRect(x: 102, y: 104, width: 26, height: 12)
+        let label = LabelWidths(whole: 12, firstWord: 4)
+        let row = try WindowPicture.drawn(
+            (0..<2_400).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 60)
+                let ground = WindowPicture.darkSidebar[(row + column) % 2]
+                guard (12...25).contains(row) else { return ground }
+                if (13...24).contains(row), (6...13).contains(column) { return 0x808486 }
+                if (20...41).contains(column), column % 4 < 2 { return 0xFFFFFF }
+                if (16...23).contains(row), [46, 47, 50, 51].contains(column) { return 0x4A4E50 }
+                return ground
+            },
+            width: 60)
+
+        // Act
+        let marks = row.drawing(in: frame)?.marks
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: frame, labeled: label, in: row)
+
+        // Assert
+        XCTAssertEqual(
+            marks?.count, 3, "the icon, the name and the count: \(row.reading(of: frame))")
+        XCTAssertFalse(isLeftOut, "a row with a faint count is kept")
+    }
+
     /// Black text and, after it, four pixels of a pale yellow, 1.3:1, a
     /// faint dot of another hue, too few to count as a mark: no mix of the
     /// text's colors explains it, so the frame isn't one text's, and the

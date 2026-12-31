@@ -10,7 +10,7 @@ extension WindowPicture {
     private static let mostMarks = 3
     /// The contrast WCAG asks of body text: a run drawn solid in a mix of
     /// a mark and the ground, fainter than this, is a mark of its own
-    /// (``fainterRun(among:in:ground:mark:)``).
+    /// (``fainterRuns(among:in:ground:mark:)``).
     private static let readable = 4.5
 
     /// How many pixels show each color of `colors`.
@@ -113,11 +113,12 @@ extension WindowPicture {
     /// mixes with the ground within ``edgeReach`` of it, its edges; then
     /// the same of what is left, until 98 in 100 of what is drawn is a
     /// mark's or its edges', the rest being where two marks' edges meet.
-    /// A run drawn solid in one of a mark's mixes, which no edge is, is a
-    /// mark of its own (``fainterRun(among:in:ground:mark:)``), with its
-    /// pixels and edges as a mark's (``isOwn(_:of:in:on:near:)``). None where
-    /// nothing but the ground is drawn. Nil past ``mostMarks``, or where
-    /// what is left holds a mark too small to count
+    /// Each run drawn solid in a mark's mixes, which no edge is, apart
+    /// from the others, is a mark of its own
+    /// (``fainterRuns(among:in:ground:mark:)``), with its pixels and edges
+    /// as a mark's (``isOwn(_:of:in:on:near:)``). None where nothing but
+    /// the ground is drawn. Nil past ``mostMarks``, or where what is left
+    /// holds a mark too small to count
     /// (``holdsAnUnexplainedMark(_:in:among:)``).
     static func marks(in pixels: Pixels, on ground: Ground) -> [UInt32]? {
         let colors = pixels.colors
@@ -134,7 +135,7 @@ extension WindowPicture {
             }
             marks.append(mark)
             left.subtract(edges)
-            if let fainter = fainterRun(
+            for fainter in fainterRuns(
                 among: edges, in: pixels, ground: ground.color, mark: mark)
             {
                 marks.append(fainter)
@@ -179,8 +180,8 @@ extension WindowPicture {
         return pixels.groups(of: unexplained).contains { $0.count >= 2 }
     }
 
-    /// The color of a run drawn solid in one of `mark`'s mixes with
-    /// `ground`, among `edges`, the pixels of those mixes, if one is: a
+    /// The colors of the runs drawn solid in `mark`'s mixes with `ground`,
+    /// among `edges`, the pixels of those mixes, the largest first: a
     /// fainter text or symbol of the mark's hue beside it, under 4.5:1 on
     /// the ground, which only its being drawn solid tells from the mark's
     /// edges, as both lie on the line between the two colors. Each pixel
@@ -188,10 +189,15 @@ extension WindowPicture {
     /// ground, of the stroke it edges, whichever mark's; a run's have
     /// none, and three or more lie together. A readable glyph's thinnest
     /// stroke at 2x, drawn between two pixels, is a run like it, but at
-    /// 5:1 or more.
-    private static func fainterRun(
+    /// 5:1 or more. Runs with two pixels or fewer between them are one
+    /// drawing, in the color most of their pixels show, as a symbol's thin
+    /// strokes draw fainter than its thick ones (graphite's Play icon,
+    /// 2.8:1 beside 4.3:1); each drawing apart is a mark of its own, as a
+    /// faint count after a row's name is beside graphite's gray icon, but
+    /// one within ``sameStanding`` of another, a level of its dither.
+    private static func fainterRuns(
         among edges: Set<Int>, in pixels: Pixels, ground: UInt32, mark: UInt32
-    ) -> UInt32? {
+    ) -> [UInt32] {
         let colors = pixels.colors
         let standing = { (index: Int) in contrast(colors[index], ground) }
         let tops = edges.filter { index in
@@ -199,8 +205,21 @@ extension WindowPicture {
             guard own < readable, contrast(colors[index], mark) >= groundLike else { return false }
             return pixels.neighbors(of: index).allSatisfy { standing($0) <= own * sameStanding }
         }
-        let runs = pixels.groups(of: tops).filter { $0.count >= 3 }.joined()
-        return commonest(in: counts(of: runs.map { colors[$0] }))
+        let runs = Set(pixels.groups(of: tops).filter { $0.count >= 3 }.joined())
+        let isRun = colors.indices.map { runs.contains($0) }
+        let reach = pixels.within(1, of: isRun)
+        func drawn(_ drawing: [Int]) -> (count: Int, color: UInt32)? {
+            let own = drawing.filter { isRun[$0] }
+            return commonest(in: counts(of: own.map { colors[$0] })).map { (own.count, $0) }
+        }
+        let drawings = pixels.groups(of: Set(colors.indices.filter { reach[$0] }))
+            .compactMap(drawn).sorted { ($0.count, $0.color) > ($1.count, $1.color) }
+        var fainter: [UInt32] = []
+        for drawing in drawings
+        where !fainter.contains(where: { contrast($0, drawing.color) < sameStanding }) {
+            fainter.append(drawing.color)
+        }
+        return fainter
     }
 
     /// How much further from the ground a pixel may stand than the one
