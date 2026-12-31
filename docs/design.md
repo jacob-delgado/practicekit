@@ -4500,8 +4500,9 @@ suggestion the user takes is recorded.
   soon to compare. Practice each day and your first comparison comes
   Dec 23.", the first day the last 7 days could hold 3 days of practice
   and the 30 before them 5, practicing each day from today.
-- **Totals:** practiced, the day streak ("One day off a week keeps
-  it"; and the longest ever, as the range above it doesn't bound it),
+- **Totals:** practiced, the day streak ("Survives one missed day a
+  week", never "One day off a week keeps it", which reads as an
+  instruction to take one; and the longest ever, as the range above it doesn't bound it),
   sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each; a chart over
   days runs along the range's whole days to today, each session on the

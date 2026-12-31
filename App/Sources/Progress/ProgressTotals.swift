@@ -37,11 +37,13 @@ struct ProgressTotals: View {
 
     @ViewBuilder private var counts: some View {
         // Not "in a row": the method lets a run survive one day off a
-        // week (Streak.days).
+        // week (Streak.days). Said as what the streak allows, never as
+        // "One day off a week keeps it", which read as an instruction to
+        // take one.
         Total(
             value: "\(model.streak.current)",
             label: "Day streak (longest ever \(model.streak.longest))",
-            note: "One day off a week keeps it")
+            note: "Survives one missed day a week")
         Total(value: "\(model.sessionCount)", label: "Sessions")
         Total(value: "\(model.lessons)", label: "Lessons")
         Total(value: "\(model.cards.learned)", label: "Cards learned")
