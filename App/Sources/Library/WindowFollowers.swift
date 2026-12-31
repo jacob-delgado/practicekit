@@ -120,10 +120,12 @@ struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
-    /// The window's columns, the sidebar's among them unless put away.
-    let columns: NavigationSplitViewVisibility
-    /// The window, whose screen it stays on.
-    let window: NSWindow?
+    /// The window's columns, the sidebar's among them unless put away:
+    /// read here, so showing the sidebar runs this, not the window's body.
+    @Binding var columns: NavigationSplitViewVisibility
+    /// The window's models, its window among them, whose screen it stays
+    /// on: read here for the same reason.
+    let models: WindowModels
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer as it opens. The panel's 300 is `StepsPanel`'s frame in
@@ -135,6 +137,8 @@ struct RoomForTheSessionsMixer: ViewModifier {
         return content.frame(minWidth: least.map { CGFloat($0) })
             .windowResizeAnchor(anchor(growingTo: least))
     }
+
+    private var window: NSWindow? { models.window }
 
     private var leastWidth: Double? {
         let room = SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
