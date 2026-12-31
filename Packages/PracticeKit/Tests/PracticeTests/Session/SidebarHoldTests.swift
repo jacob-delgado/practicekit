@@ -118,3 +118,65 @@ struct SidebarHoldTests {
         #expect(closed.hold == .persons)
     }
 }
+
+/// The window's least width for the session's room: the mixer's room
+/// while the person keeps it open, with the sidebar's while it shows,
+/// never past the screen.
+extension SidebarHoldTests {
+    /// The steps, the player at its floor and the mixer as it opens.
+    private static let besideTheMixer = 841.0
+    /// The sidebar at its usual width.
+    private static let sidebar = 240.0
+
+    @Test func theMixerKeptOpenKeepsItsRoomWhicheverStepShows() {
+        // Arrange: a song's step and one without a song, the mixer kept
+        // open on both; the room reads the person's choice alone
+        let onEitherStep = Self.room(mixer: true)
+
+        // Act
+        let least = onEitherStep.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: nil, screen: 1512)
+
+        // Assert
+        #expect(least == Self.besideTheMixer)
+    }
+
+    @Test func aSidebarShownBesideTheMixerAddsItsWidth() {
+        // Arrange
+        let open = Self.room(mixer: true)
+
+        // Act
+        let least = open.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: Self.sidebar, screen: 1512)
+
+        // Assert
+        #expect(least == Self.besideTheMixer + Self.sidebar)
+    }
+
+    @Test(arguments: [(nil, 841.0), (240.0, 1024.0)] as [(Double?, Double)])
+    func theWindowNeverOutgrowsItsScreen(sidebar: Double?, least expected: Double) {
+        // Arrange: CI's 1024-point display
+        let open = Self.room(mixer: true)
+
+        // Act
+        let least = open.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: sidebar, screen: 1024)
+
+        // Assert
+        #expect(least == expected)
+    }
+
+    @Test(arguments: [
+        SessionRoom(focus: true, mixerKeptOpen: false, onTheSessionsScreen: true),
+        SessionRoom(focus: false, mixerKeptOpen: true, onTheSessionsScreen: false),
+        .none,
+    ])
+    func withoutTheMixerKeptOpenOnItsScreenTheWindowKeepsItsOwnMinimum(_ room: SessionRoom) {
+        // Act
+        let least = room.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: Self.sidebar, screen: 1512)
+
+        // Assert
+        #expect(least == nil)
+    }
+}

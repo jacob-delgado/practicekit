@@ -28,6 +28,20 @@ public struct SessionRoom: Equatable, Sendable {
     func addsAReason(to earlier: Self) -> Bool {
         (focus && !earlier.focus) || (mixer && !earlier.mixer)
     }
+
+    /// The least width the window keeps while the mixer is kept open on
+    /// the session's screen: `beside`, the steps, the player at its floor
+    /// and the mixer as it opens, and `sidebar`, the sidebar's width while
+    /// it shows (nil while it's put away), never past `screen`, the width
+    /// of the screen the window is on, so the window stays on it. Nil
+    /// otherwise, the window's own minimum holding. The step doesn't
+    /// count, so the window grows once, as the person opens the mixer,
+    /// and holds still from a step with a song to one without.
+    public func leastWindowWidth(beside: Double, sidebar: Double?, screen: Double?) -> Double? {
+        guard mixer else { return nil }
+        let wanted = beside + (sidebar ?? 0)
+        return screen.map { min(wanted, $0) } ?? wanted
+    }
 }
 
 /// A window's split-view columns, as the app's view names them: one value
