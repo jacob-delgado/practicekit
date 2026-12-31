@@ -20,9 +20,17 @@ struct BestTimesChart: View {
         weekdays.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
     }
     private static let parts = BestTimes.PartOfDay.allCases.map { name($0) }
-    /// The lightest step is well clear of the no-practice gray.
+    /// The app's chart series, light to full, never the accent, which the
+    /// person picks: a graphite one ran gray to gray, the no-practice gray
+    /// among them, and a yellow one's lightest step all but vanished on
+    /// white. Full, it holds 3.5:1 on the page light (#0088FF on #FFFFFF)
+    /// and 5.2:1 dark (#0091FF on #1E1E1E); the lightest step, #A6D6FF
+    /// and #14476D, only 1.25:1 against the no-practice gray (#E8E8E9,
+    /// #363637), as a scale's light end does, so it is told apart by its
+    /// hue and by the count of reps on it, which no empty cell has, and
+    /// each cell's share is in the values listed (the previews' renders).
     private static let ramp = Gradient(colors: [
-        Color.accentColor.opacity(0.35), Color.accentColor,
+        Color.chartSeries.opacity(0.35), Color.chartSeries,
     ])
     private static let noPractice = Color.gray.opacity(0.2)
 
@@ -215,7 +223,12 @@ struct BestTimesChart: View {
             reps: weekday == 4 ? 1 : 6)
         return [evening, morning]
     }
-    return BestTimesChart(slots: slots)
+    // The scale's two ends, the least clean beside a cell with no practice
+    let ends = [
+        ProgressModel.BestSlot(weekday: 2, part: .afternoon, share: 0, reps: 4),
+        ProgressModel.BestSlot(weekday: 6, part: .lateNight, share: 1, reps: 8),
+    ]
+    return BestTimesChart(slots: slots + ends)
         .frame(width: 812)
         .padding()
 }
