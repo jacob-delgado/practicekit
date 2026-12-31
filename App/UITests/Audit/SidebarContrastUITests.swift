@@ -14,16 +14,12 @@ final class SidebarContrastUITests: UITestCase {
     /// past its icon, two and a half points, its first word all of it.
     private let rowsWords = LabelWidths(whole: 2.5, firstWord: 2.5)
 
-    /// The sidebar's material in Dark Mode, as a UI test's window drew
-    /// it, a level apart where it dithers.
-    private let sidebar: [UInt32] = [0x24282A, 0x25292B]
-
     /// The canary's line in the sidebar (`UITestFaintText`), its glyphs
     /// #4A4E50 on the sidebar's #24282A, 1.8:1, as a caption added to the
     /// sidebar in the quaternary gray: measured, and kept.
     func testAFaintTextOnTheSidebarIsKept() throws {
         // Arrange
-        let caption = try WindowPicture.dotted(ground: sidebar, glyph: 0x4A4E50)
+        let caption = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x4A4E50)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -38,7 +34,7 @@ final class SidebarContrastUITests: UITestCase {
     /// the picture takes for the ground where they tie: left out.
     func testAReadableTextOnTheSidebarIsLeftOut() throws {
         // Arrange
-        let name = try WindowPicture.dotted(ground: sidebar, glyph: 0xFFFFFF)
+        let name = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0xFFFFFF)
 
         // Act
         let contrast = name.contrast(of: onAWholePoint)
@@ -259,7 +255,7 @@ final class SidebarContrastUITests: UITestCase {
     func testATextOnTheSidebarBesideADarkSquareIsKept() throws {
         // Arrange
         let name = try WindowPicture.text(
-            0xFFFFFF, beside: 0x5A1E1E, at: onAWholePoint, on: sidebar[0])
+            0xFFFFFF, beside: 0x5A1E1E, at: onAWholePoint, on: WindowPicture.darkSidebar[0])
 
         // Act
         let contrast = name.contrast(of: onAWholePoint)
@@ -275,7 +271,7 @@ final class SidebarContrastUITests: UITestCase {
     /// 1.8:1: measured, and kept, its label being text.
     func testAFaintControlOnTheSidebarIsKept() throws {
         // Arrange
-        let button = try WindowPicture.dotted(ground: sidebar, glyph: 0x4A4E50)
+        let button = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x4A4E50)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isControlLeftOutOnMaterial(
@@ -295,10 +291,10 @@ final class SidebarContrastUITests: UITestCase {
         return try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return sidebar[0] }
+                guard rows.contains(row) else { return WindowPicture.darkSidebar[0] }
                 if (10..<14).contains(column) { return icon }
                 if column == 24 || column == 28 { return glyph }
-                return sidebar[0]
+                return WindowPicture.darkSidebar[0]
             },
             width: 40)
     }
@@ -315,11 +311,11 @@ final class SidebarContrastUITests: UITestCase {
         return try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                guard rows.contains(row) else { return sidebar[0] }
+                guard rows.contains(row) else { return WindowPicture.darkSidebar[0] }
                 if column == 12, (6...9).contains(row) { return 0xFFFFFF }
                 if (10..<16).contains(column) || column == 25 || column == 27 { return cover }
                 if column == 26 || column == 28 { return 0xFFFFFF }
-                return sidebar[0]
+                return WindowPicture.darkSidebar[0]
             },
             width: 40)
     }
@@ -333,7 +329,7 @@ final class SidebarContrastUITests: UITestCase {
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
                 if rows.contains(row), let color = columns[column] { return color }
-                return sidebar[column % 2]
+                return WindowPicture.darkSidebar[column % 2]
             },
             width: 40)
     }
@@ -427,7 +423,7 @@ final class SidebarContrastUITests: UITestCase {
     /// read well.
     func testATextDrawnInTheSidebarsOwnColorIsKept() throws {
         // Arrange
-        let unseen = try WindowPicture.dotted(ground: sidebar, glyph: 0x282C2E)
+        let unseen = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x282C2E)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
@@ -492,7 +488,7 @@ final class SidebarContrastUITests: UITestCase {
     /// WCAG asks of a graphic, so kept.
     func testAFaintGraphicInTheSidebarIsKept() throws {
         // Arrange
-        let symbol = try WindowPicture.dotted(ground: sidebar, glyph: 0x565656)
+        let symbol = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x565656)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutInSidebar(
@@ -506,7 +502,7 @@ final class SidebarContrastUITests: UITestCase {
     /// is held to 3:1.
     func testAGraphicAtThreeToOneInTheSidebarIsLeftOut() throws {
         // Arrange
-        let symbol = try WindowPicture.dotted(ground: sidebar, glyph: 0x787878)
+        let symbol = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x787878)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutInSidebar(

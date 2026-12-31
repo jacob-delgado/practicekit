@@ -341,7 +341,7 @@ final class AccessibilityAuditUITests: UITestCase {
     ) throws -> (XCUIApplication.AuditFilter, ElementSnapshotDouble) {
         let symbol = ElementSnapshotDouble(
             .image, label: "Symbol", frame: CGRect(x: 105, y: 102, width: 10, height: 4))
-        let picture = try WindowPicture.dotted(ground: [0x24282A, 0x25292B], glyph: 0x787878)
+        let picture = try WindowPicture.dotted(ground: WindowPicture.darkSidebar, glyph: 0x787878)
         let filter = XCUIApplication.AuditFilter(
             windows: [placing(symbol)], lowResolution: false, picture: picture)
         return (filter, symbol)

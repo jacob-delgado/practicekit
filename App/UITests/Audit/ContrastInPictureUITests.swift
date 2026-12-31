@@ -294,9 +294,6 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isMisjudged, "a faint text on a chip is kept")
     }
 
-    /// The sidebar's material, dithered a level apart pixel by pixel.
-    private let dither: [UInt32] = [0x24282A, 0x25292B]
-
     /// Heavy white figures, two columns in three, which outnumber each
     /// level of the ground's dither though not the two together, and
     /// after them a faint run, #4A4E50, 1.8:1, as " bpm" after a tempo:
@@ -307,7 +304,7 @@ final class ContrastInPictureUITests: UITestCase {
         let tempo = try WindowPicture.drawn(
             (0..<1_600).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
-                let ground = dither[(row + column) % 2]
+                let ground = WindowPicture.darkSidebar[(row + column) % 2]
                 guard (10...25).contains(row) else { return ground }
                 if (4...25).contains(column), column % 3 != 2 { return 0xFFFFFF }
                 if (29...33).contains(column), (14...21).contains(row), column % 2 == 1 {
@@ -346,7 +343,7 @@ final class ContrastInPictureUITests: UITestCase {
                 if (10...25).contains(row), (18...34).contains(column), column % 2 == 0 {
                     return 0xFFFFFF
                 }
-                return dither[(row + column) % 2]
+                return WindowPicture.darkSidebar[(row + column) % 2]
             },
             width: 40)
 
