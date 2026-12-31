@@ -852,11 +852,12 @@ The root's binding references apply; these are the decisions already made:
   (a faint text as dark as the ground lower down), the ground settled
   only in its largest smooth stretch, so a faint shape with an inside
   apart from it holds such a run too (a faint dot or bar, a scroll
-  bar's knob or a button's fill a text's frame reaches over), or a
-  frame of no place, or a picture of part of the window, whose scale
-  reads 0 and fails the audit. A rule
-  needing a fact the filter lacks takes the stricter reading: a first
-  mark whose label isn't known is a word, held to 4.5:1. An issue is
+  bar's knob or a button's fill a text's frame reaches over, so a text
+  a knob lies over fails its UI test though it reads well), or a frame
+  of no place, or a picture of part of the window, whose scale reads 0
+  and fails the audit. A rule needing a fact the filter lacks takes the
+  stricter reading: a first mark whose label isn't known is a word,
+  held to 4.5:1. An issue is
   settled by the windows' read, without looking its element up, only
   by where its element is (behind a sheet, not drawn whole, past the
   window): what the picture shows is measured in the frame of the
