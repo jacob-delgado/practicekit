@@ -1,3 +1,13 @@
+/// Where the window is, for the room the session's mixer asks of it.
+public enum WindowSpace: Equatable, Sendable {
+    /// On a screen whose visible width is `width`: the window grows to
+    /// the room, never past it.
+    case screen(width: Double)
+    /// Full screen, or a tile of full-screen Split View: the Mac sizes
+    /// the window, so the room asks nothing of it.
+    case fullScreen
+}
+
 /// Why a session needs the window's width: the person's own two choices
 /// on the session's screen, Focus and the mixer kept open, each counted
 /// only while the window shows that screen. Whether the step's player
@@ -32,15 +42,24 @@ public struct SessionRoom: Equatable, Sendable {
     /// The least width the window keeps while the mixer is kept open on
     /// the session's screen: `beside`, the steps, the player at its floor
     /// and the mixer as it opens, and `sidebar`, the sidebar's width while
-    /// it shows (nil while it's put away), never past `screen`, the width
-    /// of the screen the window is on, so the window stays on it. Nil
-    /// otherwise, the window's own minimum holding. The step doesn't
-    /// count, so the window grows once, as the person opens the mixer,
-    /// and holds still from a step with a song to one without.
-    public func leastWindowWidth(beside: Double, sidebar: Double?, screen: Double?) -> Double? {
+    /// it shows (nil while it's put away), never past the screen the
+    /// window is on, `space`, so the window stays on it. Nil full screen,
+    /// where the Mac sizes the window and the player takes what's left,
+    /// and nil without the mixer, the window's own minimum holding. The
+    /// step doesn't count, so the window grows once, as the person opens
+    /// the mixer, and holds still from a step with a song to one without.
+    public func leastWindowWidth(
+        beside: Double, sidebar: Double?, in space: WindowSpace?
+    )
+        -> Double?
+    {
         guard mixer else { return nil }
         let wanted = beside + (sidebar ?? 0)
-        return screen.map { min(wanted, $0) } ?? wanted
+        switch space {
+        case .screen(let width): return min(wanted, width)
+        case .fullScreen: return nil
+        case nil: return wanted
+        }
     }
 
     /// Where a window spanning `window`, left edge to right, holds still

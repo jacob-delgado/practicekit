@@ -135,7 +135,7 @@ extension SidebarHoldTests {
 
         // Act
         let least = onEitherStep.leastWindowWidth(
-            beside: Self.besideTheMixer, sidebar: nil, screen: 1512)
+            beside: Self.besideTheMixer, sidebar: nil, in: .screen(width: 1512))
 
         // Assert
         #expect(least == Self.besideTheMixer)
@@ -147,7 +147,7 @@ extension SidebarHoldTests {
 
         // Act
         let least = open.leastWindowWidth(
-            beside: Self.besideTheMixer, sidebar: Self.sidebar, screen: 1512)
+            beside: Self.besideTheMixer, sidebar: Self.sidebar, in: .screen(width: 1512))
 
         // Assert
         #expect(least == Self.besideTheMixer + Self.sidebar)
@@ -160,10 +160,38 @@ extension SidebarHoldTests {
 
         // Act
         let least = open.leastWindowWidth(
-            beside: Self.besideTheMixer, sidebar: sidebar, screen: 1024)
+            beside: Self.besideTheMixer, sidebar: sidebar, in: .screen(width: 1024))
 
         // Assert
         #expect(least == expected)
+    }
+
+    /// Full screen, or a tile of full-screen Split View, the Mac sizes the
+    /// window: the room asks nothing of it, and the player takes what's
+    /// left, as on a small screen.
+    @Test(arguments: [nil, 240.0])
+    func aFullScreenWindowIsSizedByTheMac(sidebar: Double?) {
+        // Arrange
+        let open = Self.room(mixer: true)
+
+        // Act
+        let least = open.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: sidebar, in: .fullScreen)
+
+        // Assert
+        #expect(least == nil)
+    }
+
+    @Test func aWindowNotYetOnAScreenKeepsTheWholeRoom() {
+        // Arrange
+        let open = Self.room(mixer: true)
+
+        // Act
+        let least = open.leastWindowWidth(
+            beside: Self.besideTheMixer, sidebar: Self.sidebar, in: nil)
+
+        // Assert
+        #expect(least == Self.besideTheMixer + Self.sidebar)
     }
 
     @Test(arguments: [
@@ -174,7 +202,7 @@ extension SidebarHoldTests {
     func withoutTheMixerKeptOpenOnItsScreenTheWindowKeepsItsOwnMinimum(_ room: SessionRoom) {
         // Act
         let least = room.leastWindowWidth(
-            beside: Self.besideTheMixer, sidebar: Self.sidebar, screen: 1512)
+            beside: Self.besideTheMixer, sidebar: Self.sidebar, in: .screen(width: 1512))
 
         // Assert
         #expect(least == nil)
