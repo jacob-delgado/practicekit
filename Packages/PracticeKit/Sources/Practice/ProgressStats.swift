@@ -195,9 +195,10 @@ public enum BestTimes {
         let usual = Dictionary(grouping: reps, by: \.item).mapValues(cleanShare)
         let overall = cleanShare(reps)
         var slots: [Int: [PartOfDay: [Double]]] = [:]
+        var hours = LocalHours(calendar: calendar)
         for rep in reps {
-            let weekday = calendar.component(.weekday, from: rep.at)
-            let part = PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
+            let (weekday, hour) = hours.weekdayAndHour(of: rep.at)
+            let part = PartOfDay.of(hour: hour)
             let difference = (rep.isClean ? 1 : 0) - (usual[rep.item] ?? overall)
             slots[weekday, default: [:]][part, default: []].append(difference)
         }
@@ -265,16 +266,19 @@ public enum Noticed {
 
     /// Late at night (10 PM to 5 AM) against the rest of the day.
     public static func lateNights(_ reps: [Rep], calendar: Calendar = .current) -> String? {
-        let warm = reps.filter { !$0.isColdRun }
-        let late = warm.filter {
-            BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: $0.at)) == .lateNight
-        }
-        let rest = warm.filter {
-            BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: $0.at)) != .lateNight
+        var hours = LocalHours(calendar: calendar)
+        var late = Tally()
+        var rest = Tally()
+        for rep in reps where !rep.isColdRun {
+            if BestTimes.PartOfDay.of(hour: hours.weekdayAndHour(of: rep.at).hour) == .lateNight {
+                late.add(rep)
+            } else {
+                rest.add(rep)
+            }
         }
         guard let (lateShare, restShare) = compare(late, rest, floor: repFloor) else { return nil }
         return
-            "Late at night, \(lateShare)% of your reps are clean, against \(restShare)% the rest of the day (from \(late.count) late reps and \(rest.count) others)."
+            "Late at night, \(lateShare)% of your reps are clean, against \(restShare)% the rest of the day (from \(late.reps) late reps and \(rest.reps) others)."
     }
 
     /// Cold runs after two or more days off against after a day or less.
@@ -286,59 +290,157 @@ public enum Noticed {
             daysSince[day] = day.rawValue - earlier.rawValue
         }
         let cold = reps.filter(\.isColdRun)
-        let apart = cold.filter { (daysSince[$0.day] ?? 0) >= 3 }
-        let close = cold.filter { (1...2).contains(daysSince[$0.day] ?? 0) }
+        let apart = Tally(cold.filter { (daysSince[$0.day] ?? 0) >= 3 })
+        let close = Tally(cold.filter { (1...2).contains(daysSince[$0.day] ?? 0) })
         guard let (apartShare, closeShare) = compare(apart, close, floor: coldRunFloor) else {
             return nil
         }
         return
-            "After two or more days off, \(apartShare)% of your cold runs are clean, against \(closeShare)% after a day or less (from \(apart.count) and \(close.count) cold runs)."
+            "After two or more days off, \(apartShare)% of your cold runs are clean, against \(closeShare)% after a day or less (from \(apart.reps) and \(close.reps) cold runs)."
     }
 
-    /// The week after each lesson day against the week before it.
+    /// The week after each lesson day against the week before it. A day
+    /// in the weeks of two lessons counts for each.
     public static func lessons(_ reps: [Rep], lessonDays: [DayNumber]) -> String? {
-        let warm = reps.filter { !$0.isColdRun }
-        var before: [Rep] = []
-        var after: [Rep] = []
+        // Each day's reps tallied once: every lesson filtering every rep
+        // took the main actor a tenth of a second over a decade's All.
+        var byDay: [Int: Tally] = [:]
+        for rep in reps where !rep.isColdRun { byDay[rep.day.rawValue, default: Tally()].add(rep) }
+        let onDays = { (days: Range<Int>) in
+            days.reduce(into: Tally()) { tally, day in tally.add(byDay[day] ?? Tally()) }
+        }
+        var before = Tally()
+        var after = Tally()
         for lesson in lessonDays.map(\.rawValue) {
-            before += warm.filter { (lesson - 7..<lesson).contains($0.day.rawValue) }
-            after += warm.filter { (lesson + 1..<lesson + 8).contains($0.day.rawValue) }
+            before.add(onDays(lesson - 7..<lesson))
+            after.add(onDays(lesson + 1..<lesson + 8))
         }
         guard let (afterShare, beforeShare) = compare(after, before, floor: repFloor) else {
             return nil
         }
         return
-            "In the week after a lesson, \(afterShare)% of your reps are clean, against \(beforeShare)% in the week before (from \(after.count) and \(before.count) reps)."
+            "In the week after a lesson, \(afterShare)% of your reps are clean, against \(beforeShare)% in the week before (from \(after.reps) and \(before.reps) reps)."
     }
 
     /// How long before and after slowing down counts as "just".
     public static let slowDownWindow: TimeInterval = 10 * 60
 
     /// The minutes after each time the person slowed down against the
-    /// minutes just before.
+    /// minutes just before. A rep in the minutes of two slow-downs counts
+    /// for each.
     public static func slowingDown(_ reps: [Rep], slowDowns: [Date]) -> String? {
-        let warm = reps.filter { !$0.isColdRun }
-        var before: [Rep] = []
-        var after: [Rep] = []
+        // The warm reps in time order, each window two searches of them:
+        // every slow-down filtering every rep took the main actor nearly
+        // three seconds over a decade's All.
+        let warm = RepsInTime(reps.filter { !$0.isColdRun })
+        var before = Tally()
+        var after = Tally()
         for slowed in slowDowns {
-            before += warm.filter { $0.at >= slowed - slowDownWindow && $0.at < slowed }
-            after += warm.filter { $0.at >= slowed && $0.at < slowed + slowDownWindow }
+            before.add(warm.tally(from: slowed - slowDownWindow, to: slowed))
+            after.add(warm.tally(from: slowed, to: slowed + slowDownWindow))
         }
         guard let (afterShare, beforeShare) = compare(after, before, floor: repFloor) else {
             return nil
         }
         return
-            "After slowing down, \(afterShare)% of your reps were clean, against \(beforeShare)% in the minutes before (from \(after.count) and \(before.count) reps)."
+            "After slowing down, \(afterShare)% of your reps were clean, against \(beforeShare)% in the minutes before (from \(after.reps) and \(before.reps) reps)."
     }
 
     /// Both sides' clean shares in whole percent, when each has `floor` reps
     /// and they differ by at least ``gap`` points.
-    private static func compare(_ first: [Rep], _ second: [Rep], floor: Int) -> (Int, Int)? {
-        guard first.count >= floor, second.count >= floor else { return nil }
-        let share = { (reps: [Rep]) in
-            Int((Double(reps.filter(\.isClean).count) / Double(reps.count) * 100).rounded())
-        }
-        let (one, two) = (share(first), share(second))
+    private static func compare(_ first: Tally, _ second: Tally, floor: Int) -> (Int, Int)? {
+        guard first.reps >= floor, second.reps >= floor else { return nil }
+        let (one, two) = (first.cleanPercent, second.cleanPercent)
         return abs(one - two) >= gap ? (one, two) : nil
+    }
+
+    /// How many reps, and how many of them clean.
+    private struct Tally {
+        var reps = 0
+        var clean = 0
+
+        init() {}
+
+        init(reps: Int, clean: Int) {
+            self.reps = reps
+            self.clean = clean
+        }
+
+        init(_ reps: [Rep]) {
+            for rep in reps { add(rep) }
+        }
+
+        /// The share clean, in whole percent.
+        var cleanPercent: Int { Int((Double(clean) / Double(reps) * 100).rounded()) }
+
+        mutating func add(_ rep: Rep) {
+            reps += 1
+            if rep.isClean { clean += 1 }
+        }
+
+        mutating func add(_ other: Tally) {
+            reps += other.reps
+            clean += other.clean
+        }
+    }
+
+    /// Reps in the order they were played, with how many were clean before
+    /// each, to tally any stretch of time in two searches.
+    private struct RepsInTime {
+        private let times: [Date]
+        /// How many reps before each index were clean; one more than
+        /// `times`, the last all of them.
+        private let cleanBefore: [Int]
+
+        init(_ reps: [Rep]) {
+            let sorted = reps.sorted { $0.at < $1.at }
+            times = sorted.map(\.at)
+            var clean = 0
+            cleanBefore =
+                [0]
+                + sorted.map { rep in
+                    if rep.isClean { clean += 1 }
+                    return clean
+                }
+        }
+
+        /// The reps played from `start` until `end`, `end` itself not.
+        func tally(from start: Date, to end: Date) -> Tally {
+            let (first, past) = (firstIndex(atOrAfter: start), firstIndex(atOrAfter: end))
+            guard past > first else { return Tally() }
+            return Tally(reps: past - first, clean: cleanBefore[past] - cleanBefore[first])
+        }
+
+        private func firstIndex(atOrAfter date: Date) -> Int {
+            var (low, high) = (0, times.count)
+            while low < high {
+                let middle = (low + high) / 2
+                if times[middle] < date { low = middle + 1 } else { high = middle }
+            }
+            return low
+        }
+    }
+}
+
+/// The weekday and hour of the day of a time in `calendar`, read from the
+/// calendar once an hour of times in a row: read for each of a decade's
+/// reps, they took the main actor a tenth of a second.
+private struct LocalHours {
+    let calendar: Calendar
+    /// The hour the last time read was in, and its weekday and hour of
+    /// the day.
+    private var hour: DateInterval?
+    private var last = (weekday: 1, hour: 0)
+
+    init(calendar: Calendar) {
+        self.calendar = calendar
+    }
+
+    /// `date`'s weekday (1 is Sunday) and hour of the day.
+    mutating func weekdayAndHour(of date: Date) -> (weekday: Int, hour: Int) {
+        if let hour, date >= hour.start, date < hour.end { return last }
+        last = (calendar.component(.weekday, from: date), calendar.component(.hour, from: date))
+        hour = calendar.dateInterval(of: .hour, for: date)
+        return last
     }
 }
