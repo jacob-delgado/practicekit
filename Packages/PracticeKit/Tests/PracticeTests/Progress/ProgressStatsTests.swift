@@ -424,6 +424,42 @@ struct NoticedTests {
         )
     }
 
+    /// A warm rep on the first day, at `at`.
+    private static func warmRep(at: Date, isClean: Bool) -> Noticed.Rep {
+        Noticed.Rep(at: at, day: day(0), isClean: isClean, isColdRun: false)
+    }
+
+    @Test func aRepOnTheEdgeOfTheMinutesCountsWhereTheyBegin() {
+        // Arrange: slowing down at 6:30 PM; 20 reps inside the ten minutes
+        // before, 6 clean, and 20 inside the ten after, 16 clean; a rep on
+        // each edge: ten minutes before, clean, at the slow-down, missed,
+        // and ten minutes after, clean
+        let slowed = Self.monday + 18.5 * 3_600
+        let inside: [Noticed.Rep] = (0..<20).flatMap { (index: Int) -> [Noticed.Rep] in
+            let offset = Double(index) * 20
+            return [
+                Self.warmRep(at: slowed - 590 + offset, isClean: index < 6),
+                Self.warmRep(at: slowed + 10 + offset, isClean: index < 16),
+            ]
+        }
+        let window = Noticed.slowDownWindow
+        let edges = [
+            Self.warmRep(at: slowed - window, isClean: true),
+            Self.warmRep(at: slowed, isClean: false),
+            Self.warmRep(at: slowed + window, isClean: true),
+        ]
+
+        // Act
+        let finding = Noticed.slowingDown(edges + inside, slowDowns: [slowed])
+
+        // Assert: the first edge is the minutes before's, the second the
+        // minutes after's, and the third neither's
+        #expect(
+            finding
+                == "After slowing down, 76% of your reps were clean, against 33% in the minutes before (from 21 and 21 reps)."
+        )
+    }
+
     @Test func slowingDownIsComparedWithTheMinutesJustBefore() {
         // Arrange: slowing down at 6:30 PM; 20 reps in the ten minutes
         // before, 6 clean; 20 in the ten after, 16 clean; one an hour later

@@ -86,6 +86,9 @@ struct ProgressStatsAtLengthTests {
                 at += Double.random(in: 1...90, using: &random)
             }
         }
+        // The app's reps come session by session, not always in the
+        // order played.
+        if seed.isMultiple(of: 2) { history.reps.shuffle(using: &random) }
         return history
     }
 
@@ -144,6 +147,32 @@ struct ProgressStatsAtLengthTests {
 }
 
 extension ProgressStatsAtLengthTests {
+    /// A rep on the hour is that hour's, though one a second before it
+    /// was the hour before's.
+    @Test func aRepOnTheHourIsTheHoursItBegins() {
+        // Arrange: on each of ten days, a rep a second before 10 PM and
+        // one at 10 PM
+        let reps = (0..<10).flatMap { offset in
+            let tenPM =
+                DayNumber(Self.first + Double(offset) * 86_400 + 43_200, in: Self.calendar)
+                .start(in: Self.calendar) + 22 * 3_600
+            return [
+                BestTimes.Rep(at: tenPM - 1, isClean: true),
+                BestTimes.Rep(at: tenPM, isClean: false),
+            ]
+        }
+
+        // Act
+        let grid = BestTimes.grid([nil: reps], calendar: Self.calendar)
+
+        // Assert: ten in the evening, ten late at night
+        let repsIn = { (part: BestTimes.PartOfDay) in
+            grid.values.compactMap { $0[part]?.reps }.reduce(0, +)
+        }
+        #expect(repsIn(.evening) == 10)
+        #expect(repsIn(.lateNight) == 10)
+    }
+
     @Test(arguments: 0..<UInt64(12))
     func eachDaysShareRightTheFirstTimeIsWhatItSaysAnswerByAnswer(seed: UInt64) {
         // Arrange
