@@ -77,6 +77,16 @@ struct SongRow: View {
     .frame(width: 240, height: 220)
 }
 
+#Preview("Songs in the sidebar, one with artwork") {
+    List {
+        Section("Songs") {
+            ForEach(PreviewLibrary.songsOneWithArtwork) { SongRow(song: $0) }
+        }
+    }
+    .listStyle(.sidebar)
+    .frame(width: 240, height: 220)
+}
+
 /// The preview songs as the sidebar lists them, the first chosen, so a
 /// row on the selection shows: its note white, as the system draws a
 /// chosen row's icon. The sidebar takes its icons' tint and its
