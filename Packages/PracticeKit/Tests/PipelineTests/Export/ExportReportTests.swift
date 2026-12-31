@@ -176,4 +176,19 @@ struct ExportReportTests {
         // Assert
         #expect(report.summary == summary)
     }
+
+    /// Mixes of several songs renamed are said renamed for their song's
+    /// tempo, never "the song's", which names none of them.
+    @Test func mixesOfSeveralSongsRenamedAreSaidForTheirSongsTempo() {
+        // Arrange
+        var report = ExportReport()
+
+        // Act
+        report.add(filesRenamed: 8)
+        report.add(filesRenamed: 0)
+        report.add(filesRenamed: 4)
+
+        // Assert
+        #expect(report.summary == "Renamed 12 mixes for their song's tempo now.")
+    }
 }

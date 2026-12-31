@@ -36,6 +36,8 @@ public struct ExportPlan: Equatable, Sendable {
     /// Of ``filesRenamed``, those named without a tempo, made before
     /// their song had one.
     private var filesRenamedUntimed = 0
+    /// The songs counted with mixes to rename for their tempo now.
+    private var songsRenamed: [Song] = []
     /// The mixes kept that were made before their song's artwork
     /// changed, which it gives the artwork rather than make again.
     public private(set) var filesGivenArtwork = 0
@@ -72,8 +74,8 @@ public struct ExportPlan: Equatable, Sendable {
     }
 
     /// A plan counted elsewhere, as given: for a preview, which counts
-    /// nothing on disk. Of the `renamed` mixes, `renamedUntimed` were
-    /// named before their song had a tempo.
+    /// nothing on disk. Of the `renamed` mixes, every song's,
+    /// `renamedUntimed` were named before their song had a tempo.
     public init(
         songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, renamed: Int = 0,
         renamedUntimed: Int = 0, givenArtwork: Int = 0, retuned: [Retuning] = [],
@@ -84,6 +86,7 @@ public struct ExportPlan: Equatable, Sendable {
         filesKept = kept
         filesRenamed = renamed
         filesRenamedUntimed = renamedUntimed
+        songsRenamed = renamed > 0 ? songs.all : []
         filesGivenArtwork = givenArtwork
         retunings = retuned
         self.offPitch = offPitch
@@ -121,12 +124,14 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Counts `count` mixes kept that it renames for their song's tempo
-    /// now, `untimed` of them named without one, as made before their
-    /// song had a tempo.
-    mutating func add(renamed count: Int, untimed: Int) {
+    /// Counts `count` mixes of `song` kept that it renames for its tempo
+    /// now, `untimed` of them named without one, as made before it had a
+    /// tempo.
+    mutating func add(renamed count: Int, untimed: Int, of song: Song) {
+        guard count > 0 else { return }
         filesRenamed += count
         filesRenamedUntimed += untimed
+        songsRenamed.append(song)
     }
 
     /// Notes `song`, whose files couldn't be read to count them.
@@ -192,11 +197,14 @@ public struct ExportPlan: Equatable, Sendable {
             if let givingArtwork { sentences.append(givingArtwork) }
             sentences.append(place)
         } else if filesKept > 0 {
+            // What Export does to some comes before how to make them all
+            // again, never read as what Replace does.
+            sentences.append("Every mix of \(what) is already made, \(placeMade).")
+            let doing = [renaming, givingArtwork].compactMap(\.self)
+            sentences += doing
             sentences.append(
-                "Every mix of \(what) is already made, \(placeMade). To make them again, turn on "
-                    + "“Replace mixes already made”.")
-            if let renaming { sentences.append(renaming) }
-            if let givingArtwork { sentences.append(givingArtwork) }
+                "To make \(doing.isEmpty ? "them" : "every mix") again, turn on “Replace mixes "
+                    + "already made”.")
         }
         sentences += artworkLeftOff.map(\.sentence)
         if songsUncounted > 0 {
@@ -223,23 +231,6 @@ public struct ExportPlan: Equatable, Sendable {
         var sentences = [guitar] + MixRecipe.all.compactMap(\.nameMeans) + speeds
         if let retuning = retunings.first { sentences.append(retuning.bracketMeans) }
         return sentences.map { "\($0)." }
-    }
-
-    /// The mixes it renames for their song's tempo now, said apart from
-    /// those it makes: those whose names give an old tempo, and those
-    /// named before their song had one, to give it; and that only their
-    /// names change. Nil with none.
-    private var renaming: String? {
-        guard filesRenamed > 0 else { return nil }
-        let timed = filesRenamed - filesRenamedUntimed
-        let fromOldTempo =
-            timed > 0
-            ? "\(Self.mixes(timed)) whose \(timed == 1 ? "name gives" : "names give") "
-                + "the song's old tempo" : nil
-        let untimed = timed > 0 ? "\(filesRenamedUntimed)" : Self.mixes(filesRenamedUntimed)
-        let toGiveIt = filesRenamedUntimed > 0 ? "\(untimed) to give the song's tempo" : nil
-        let renamed = [fromOldTempo, toGiveIt].compactMap(\.self).joined(separator: ", and ")
-        return "Renames \(renamed). \(filesRenamed == 1 ? "Its" : "Their") sound doesn't change."
     }
 
     /// The mixes it gives their song's new artwork, said apart from those
@@ -362,6 +353,65 @@ public struct ExportPlan: Equatable, Sendable {
     /// "1 mix", "12 mixes".
     static func mixes(_ count: Int) -> String {
         "\(count) \(count == 1 ? "mix" : "mixes")"
+    }
+}
+
+/// What a plan says of the mixes it renames for their song's tempo now.
+extension ExportPlan {
+    /// The mixes it renames for their song's tempo now, said apart from
+    /// those it makes: what they were named, with an old tempo or
+    /// without one, the tempo they show, and that only their names
+    /// change; and, with a tempo found and not confirmed, that it's
+    /// estimated and where to check it before the names go to other
+    /// players. Nil with none.
+    fileprivate var renaming: String? {
+        guard filesRenamed > 0 else { return nil }
+        let timed = filesRenamed - filesRenamedUntimed
+        let untimed = filesRenamedUntimed
+        let renames =
+            switch (timed, untimed) {
+            case (_, 0):
+                "Renames \(Self.mixes(timed)) named with an old tempo to show \(tempoShown)."
+            case (0, _):
+                "Renames \(Self.mixes(untimed)) named without a tempo to show \(tempoShown)."
+            default:
+                "Renames \(Self.mixes(filesRenamed)) to show \(tempoShown): \(timed) named with an "
+                    + "old tempo and \(untimed) named without one."
+            }
+        let sound = "\(filesRenamed == 1 ? "Its" : "Their") sound doesn't change."
+        return [renames, sound, checkingEstimates].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// The tempo the mixes renamed show: "the song's tempo, 76 BPM", "the
+    /// song's estimated tempo, about 92 BPM", or, for many songs, "their
+    /// song's tempo".
+    private var tempoShown: String {
+        guard case .chosen(let song) = songs, let bpm = song.tempo.fullSpeedBPM else {
+            return "their song's tempo"
+        }
+        return song.tempo.isConfirmed
+            ? "the song's tempo, \(bpm) BPM" : "the song's estimated tempo, about \(bpm) BPM"
+    }
+
+    /// Where to check the estimated tempos the mixes renamed show; nil
+    /// with none.
+    private var checkingEstimates: String? {
+        let estimated = songsRenamed.filter {
+            $0.tempo.fullSpeedBPM != nil && !$0.tempo.isConfirmed
+        }
+        .map(\.name)
+        let menu = "Song › Song Tempo… (⌥⌘B)"
+        switch (songs, estimated.count) {
+        case (_, 0): return nil
+        case (.chosen, _): return "To check it first, choose Cancel, then \(menu)."
+        case (.every, 1):
+            let song = estimated[0]
+            return "\(song)'s tempo is estimated: to check it first, choose Cancel, choose "
+                + "\(song) in the sidebar, then \(menu)."
+        case (.every, _):
+            return "\(Self.named(estimated)) have estimated tempos: to check them first, choose "
+                + "Cancel, choose each in the sidebar, then \(menu)."
+        }
     }
 }
 

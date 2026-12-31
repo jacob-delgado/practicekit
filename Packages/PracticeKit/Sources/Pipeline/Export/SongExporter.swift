@@ -365,7 +365,7 @@ extension SongExporter {
                         $0.variant.namesTempo(
                             SongTempo(), in: $0.file,
                             fileExtension: songOptions.format.fileExtension)
-                    })
+                    }, of: song)
                 let saved = song.withCoverAsSaved()
                 plan.addArtwork(
                     of: saved, toMixes: try songOptions.madeBeforeTheArtwork(of: saved).count)
