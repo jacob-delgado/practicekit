@@ -55,7 +55,8 @@ struct TakeSavesTests {
     /// it: were they two, a take accepted lost while it saved would be
     /// asked about again as it failed.
     @Test func aTakesSaveAndItsTryAgainAreTheTakesOwn() async throws {
-        // Arrange
+        // Arrange: the take saved, then its sound gone, as a save that
+        // failed leaves none
         let song = FileManager.default.temporaryDirectory.appending(
             path: "TakeSaves-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
@@ -63,18 +64,19 @@ struct TakeSavesTests {
         let sam = UUID()
         let save = TakeSave(
             try Self.recording(), recordedBy: sam, at: .now, in: song, sampleRate: 44_100)
+        let saved = try await save.start().value
+        let sound = TakeFiles.sound(of: save.id, recordedBy: sam, in: song)
+        try FileManager.default.removeItem(at: sound)
 
         // Act
-        let saved = try await save.start().value
         let savedAgain = try save.again()
 
-        // Assert: one take, its sound under its ID
+        // Assert: one take, its sound written again under its ID, alone
         #expect(saved.id == save.id)
         #expect(savedAgain.id == save.id)
-        #expect(
-            FileManager.default.fileExists(
-                atPath: TakeFiles.sound(of: save.id, recordedBy: sam, in: song)
-                    .path(percentEncoded: false)))
+        let theirs = try FileManager.default.contentsOfDirectory(
+            atPath: TakeFiles.folder(recordedBy: sam, in: song).path(percentEncoded: false))
+        #expect(theirs == [sound.lastPathComponent])
     }
 
     /// A save that hangs, as on a drive that stopped answering, holds
