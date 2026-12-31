@@ -50,6 +50,33 @@ struct TakeSavesTests {
         #expect(try await saving.value.id == take)
     }
 
+    /// A take's save is known by the take's ID, the one Quit and leaving
+    /// ask about while it saves, and Try Again writes the same take under
+    /// it: were they two, a take accepted lost while it saved would be
+    /// asked about again as it failed.
+    @Test func aTakesSaveAndItsTryAgainAreTheTakesOwn() async throws {
+        // Arrange
+        let song = FileManager.default.temporaryDirectory.appending(
+            path: "TakeSaves-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: song) }
+        let sam = UUID()
+        let save = TakeSave(
+            try Self.recording(), recordedBy: sam, at: .now, in: song, sampleRate: 44_100)
+
+        // Act
+        let saved = try await save.start().value
+        let savedAgain = try save.again()
+
+        // Assert: one take, its sound under its ID
+        #expect(saved.id == save.id)
+        #expect(savedAgain.id == save.id)
+        #expect(
+            FileManager.default.fileExists(
+                atPath: TakeFiles.sound(of: save.id, recordedBy: sam, in: song)
+                    .path(percentEncoded: false)))
+    }
+
     /// A save that hangs, as on a drive that stopped answering, holds
     /// Quit up only until the limit, then is said as not saved.
     @Test func aSaveHeldPastTheLimitIsNotWaitedForBeyondIt() async throws {
