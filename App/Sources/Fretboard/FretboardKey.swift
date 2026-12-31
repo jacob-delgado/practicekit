@@ -275,6 +275,16 @@ extension FretboardKey.Mark {
         .markAccent(.yellow)
 }
 
+#Preview("A chord's marks, two columns") {
+    FretboardKey(marks: [
+        .home, .lit("Bright: the chord's notes, to land on"),
+        .blank("Blank fret: a sharp or flat, between two letters"), .openString,
+        .faded(.restOfTheScale, withOpenStrings: false), .playable,
+    ])
+    .frame(width: 852, alignment: .leading)
+    .padding()
+}
+
 #Preview("Every mark, narrow") {
     FretboardKey(marks: FretboardKey.Mark.all)
         .frame(width: 380, alignment: .leading)
