@@ -1251,6 +1251,18 @@ and *Clear*, always there and unavailable while nothing is assigned, so
 the buttons keep one column. A device that sends nothing the Mac can hear
 is reported plainly, in that action's row where its pedal would be named,
 and to VoiceOver, and can still be the sound source or audio input.
+A MIDI pedal's press is a note on, a program change, or a controller
+rising to 64 or more from up: it comes up again only once it falls to
+40 or below, so a half-damper or expression pedal resting near its
+middle, its values wavering across 64, doesn't press over and over; the
+same value of 64 or more sent again after a quarter of a second with
+nothing between is a press too, as some footswitches send only their
+"on"; each device's controllers are its own, and all come up as
+devices connect or go, or as one sends Reset All Controllers. A
+latching footswitch, "down" on one press and "up" on the next, works
+on every other press, so under how to assign one the pane says "Set a
+MIDI footswitch to momentary: a latching one works on every other
+press."
 
 **Looper** (#124), under a disclosure at the page's end, closed until
 opened (then kept open, for the person who opened it), as most visits to Play are to play through the
