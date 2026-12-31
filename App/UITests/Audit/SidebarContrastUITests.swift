@@ -487,4 +487,32 @@ final class SidebarContrastUITests: UITestCase {
         // Assert
         XCTAssertFalse(isLeftOut, "a start before less than the whole label is held to 4.5:1")
     }
+
+    /// A symbol in the sidebar in a gray at 2:1, #565656: under the 3:1
+    /// WCAG asks of a graphic, so kept.
+    func testAFaintGraphicInTheSidebarIsKept() throws {
+        // Arrange
+        let symbol = try WindowPicture.dotted(ground: sidebar, glyph: 0x565656)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutInSidebar(
+            framed: onAWholePoint, in: symbol)
+
+        // Assert
+        XCTAssertFalse(isLeftOut, "a symbol at 2:1 in the sidebar is kept")
+    }
+
+    /// A symbol in the sidebar at 3.3:1, #787878: left out, as a graphic
+    /// is held to 3:1.
+    func testAGraphicAtThreeToOneInTheSidebarIsLeftOut() throws {
+        // Arrange
+        let symbol = try WindowPicture.dotted(ground: sidebar, glyph: 0x787878)
+
+        // Act
+        let isLeftOut = XCUIApplication.AuditFilter.isGraphicLeftOutInSidebar(
+            framed: onAWholePoint, in: symbol)
+
+        // Assert
+        XCTAssertTrue(isLeftOut, "a symbol at 3.3:1 in the sidebar is left out")
+    }
 }
