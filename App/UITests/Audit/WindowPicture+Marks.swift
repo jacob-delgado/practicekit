@@ -45,24 +45,36 @@ extension WindowPicture {
             .max { ($0.alike, $0.count, $0.color) < ($1.alike, $1.count, $1.color) }?.color
     }
 
+    /// How far, in pixels, an edge lies from the ground it blends into:
+    /// a glyph's antialiasing reaches a pixel into it, and a thin stroke
+    /// is all edge. A mix of the ground and a mark further in is drawn on
+    /// something else, a chip, a badge or a highlight inside the frame,
+    /// and is no edge of the mark.
+    private static let edgeReach = 2
+
     /// The marks `pixels` draws on `ground`, the commonest first: the
-    /// color most of what is drawn shows, with its mixes with the ground,
-    /// its edges; then the same of what is left, until 98 in 100 of what
-    /// is drawn is a mark's or its edges', the rest being where two
-    /// marks' edges meet. A run drawn solid in one of a mark's mixes,
-    /// which no edge is, is a mark of its own
+    /// color most of what is drawn shows, with its mixes with the ground
+    /// within ``edgeReach`` of it, its edges; then the same of what is
+    /// left, until 98 in 100 of what is drawn is a mark's or its edges',
+    /// the rest being where two marks' edges meet. A run drawn solid in
+    /// one of a mark's mixes, which no edge is, is a mark of its own
     /// (``fainterRun(among:in:ground:mark:)``). None where nothing but the
     /// ground is drawn. Nil past ``mostMarks``.
     static func marks(in pixels: Pixels, on ground: UInt32) -> [UInt32]? {
         let colors = pixels.colors
-        var left = Set(colors.indices.filter { contrast(colors[$0], ground) >= groundLike })
+        let isGroundLike = colors.map { contrast($0, ground) < groundLike }
+        let nearTheGround = pixels.within(edgeReach, of: isGroundLike)
+        var left = Set(colors.indices.filter { !isGroundLike[$0] })
         let drawn = left.count
         var marks: [UInt32] = []
         while left.count * 50 > drawn {
             guard marks.count < mostMarks,
                 let mark = commonest(in: counts(of: left.lazy.map { colors[$0] }))
             else { return nil }
-            let edges = left.filter { isMix(colors[$0], of: ground, and: mark) }
+            let edges = left.filter { index in
+                isMix(colors[index], of: ground, and: mark)
+                    && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
+            }
             marks.append(mark)
             if let fainter = fainterRun(among: edges, in: pixels, ground: ground, mark: mark) {
                 marks.append(fainter)
@@ -138,6 +150,22 @@ extension WindowPicture {
             let columns = max(column - 1, 0)...min(column + 1, width - 1)
             return rows.flatMap { row in columns.map { row * width + $0 } }.filter {
                 $0 != index && colors.indices.contains($0)
+            }
+        }
+
+        /// Whether each pixel lies within `reach` pixels, across, down or
+        /// corner to corner, of one `marked` says is so.
+        func within(_ reach: Int, of marked: [Bool]) -> [Bool] {
+            let height = colors.count / width
+            let across = marked.indices.map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: width)
+                let columns = max(column - reach, 0)...min(column + reach, width - 1)
+                return columns.contains { marked[row * width + $0] }
+            }
+            return across.indices.map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: width)
+                let rows = max(row - reach, 0)...min(row + reach, height - 1)
+                return rows.contains { across[$0 * width + column] }
             }
         }
 
