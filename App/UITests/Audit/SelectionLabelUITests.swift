@@ -145,4 +145,106 @@ final class SelectionLabelUITests: UITestCase {
         // Assert
         XCTAssertTrue(isLabel, "white on the graphite highlight is the system's label")
     }
+
+    /// The yellow accent's selection in Dark Mode, #FFC600.
+    private let yellowHighlight: UInt32 = 0xFFC600
+
+    /// A window at (100, 100), 40 points by 60, drawn at 2x.
+    private let tallWindow = CGRect(x: 100, y: 100, width: 40, height: 60)
+
+    /// A frame across a selected row's label and what follows it: pixels
+    /// 4 to 75 across, rows 10 to 29, of `tallWindow`.
+    private let acrossTheRow = CGRect(x: 102, y: 105, width: 36, height: 10)
+
+    /// `share` of the way from `ground` to `glyph`, as the Mac blends a
+    /// glyph's edge into its ground: in levels raised to the power 1.8,
+    /// not in sRGB levels. On a ground as saturated as yellow, its blends
+    /// lie up to eight levels off the straight line between the two.
+    private func textBlend(_ ground: UInt32, _ glyph: UInt32, _ share: Double) -> UInt32 {
+        [16, 8, 0].reduce(UInt32(0)) { color, shift in
+            let lifted = [ground, glyph].map { pow(Double($0 >> UInt32(shift) & 0xFF) / 255, 1.8) }
+            let level = pow(lifted[0] + share * (lifted[1] - lifted[0]), 1 / 1.8) * 255
+            return color | UInt32(level.rounded()) << UInt32(shift)
+        }
+    }
+
+    /// A row selected on the yellow highlight in Dark Mode, rows 8 to 31
+    /// of `tallWindow`, the rest the dark sidebar: its label's strokes in
+    /// rows 12 to 27, columns 6 to 39, three pixels wide, `name` of the
+    /// way from the highlight to white, each with edges 40 and 70 in 100
+    /// of the way to it, blended as the Mac blends text; then, if
+    /// `caption` is given, a caption's strokes two pixels wide, white
+    /// `caption` of the way over the highlight, in rows 15 to 27, columns
+    /// 46 to 73, each with an edge half way to it.
+    private func yellowSelectedRow(
+        name: Double = 1, caption: Double? = nil
+    ) throws
+        -> WindowPicture
+    {
+        let nameColor = textBlend(yellowHighlight, 0xFFFFFF, name)
+        let captionColor = caption.map { textBlend(yellowHighlight, 0xFFFFFF, $0) }
+        return try WindowPicture.drawn(
+            (0..<9_600).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 80)
+                guard (8...31).contains(row) else { return WindowPicture.darkSidebar[0] }
+                if (12...27).contains(row), (6...39).contains(column) {
+                    return [
+                        yellowHighlight, textBlend(yellowHighlight, nameColor, 0.4), nameColor,
+                        nameColor, nameColor, textBlend(yellowHighlight, nameColor, 0.7),
+                    ][column % 6]
+                }
+                if let captionColor, (15...27).contains(row), (46...73).contains(column) {
+                    return [
+                        yellowHighlight, captionColor, captionColor,
+                        textBlend(yellowHighlight, captionColor, 0.5), yellowHighlight,
+                    ][column % 5]
+                }
+                return yellowHighlight
+            },
+            width: 80)
+    }
+
+    /// The label AppKit draws white on the yellow selection in Dark
+    /// Mode, its edges blended as the Mac blends text: the system's, and
+    /// left out. Those edges lie up to eight levels off the straight line
+    /// from the highlight to white, so they were read as a second mark,
+    /// #FFDE99, and the label was kept: Tab and Modes failed in yellow
+    /// Dark Mode on "Song Tabbed" and "Theory and Cards" (2026-12-31).
+    func testTheSystemsLabelWithTheMacsEdgesOnAYellowSelectionIsLeftOut() throws {
+        // Arrange
+        let row = try yellowSelectedRow()
+
+        // Act
+        let isLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: acrossTheRow, in: row, sidebar: tallWindow)
+
+        // Assert
+        XCTAssertTrue(
+            isLabel, "the system's label with its edges: \(row.reading(of: acrossTheRow))")
+    }
+
+    /// A text the app draws on the yellow selection in white at 55 in
+    /// 100 of the way over the highlight, as the secondary label color
+    /// draws: drawn solid, it is a mark of its own, not the label's
+    /// edges, whether beside the system's label or the whole of what the
+    /// row draws, and it is kept.
+    func testAHalfWhiteTextOnAYellowSelectionIsKept() throws {
+        // Arrange
+        let withCaption = try yellowSelectedRow(caption: 0.55)
+        let halfWhiteName = try yellowSelectedRow(name: 0.55)
+
+        // Act
+        let isLabelWithCaption = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: acrossTheRow, in: withCaption, sidebar: tallWindow)
+        let isHalfWhiteLabel = XCUIApplication.AuditFilter.isSelectionLabel(
+            framed: acrossTheRow, in: halfWhiteName, sidebar: tallWindow)
+
+        // Assert
+        XCTAssertFalse(
+            isLabelWithCaption,
+            "a half-white caption is the app's: \(withCaption.reading(of: acrossTheRow))")
+        XCTAssertFalse(
+            isHalfWhiteLabel,
+            "a half-white name is the app's: \(halfWhiteName.reading(of: acrossTheRow))")
+    }
 }

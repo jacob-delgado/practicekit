@@ -186,15 +186,20 @@ struct WindowPicture {
     /// mix of the others explains, or a faint run on a ground that
     /// shades, like the ground elsewhere in the frame but not beside it.
     func drawing(in frame: CGRect) -> Drawing? {
-        measured(frame)?.drawing
+        measured(frame, blend: .straight)?.drawing
     }
 
-    /// What `frame` draws (``drawing(in:)``), and its pixels.
-    private func measured(_ frame: CGRect) -> (drawing: Drawing, pixels: Pixels)? {
+    /// What `frame` draws (``drawing(in:)``), its edges read as `blend`
+    /// takes them, and its pixels.
+    private func measured(
+        _ frame: CGRect, blend: EdgeBlend
+    ) -> (
+        drawing: Drawing, pixels: Pixels
+    )? {
         guard let pixels = pixels(in: frame),
             let color = Self.ground(of: pixels.colors),
             let ground = Self.ground(in: pixels, colored: color),
-            let marks = Self.marks(in: pixels, on: ground)
+            let marks = Self.marks(in: pixels, on: ground, blend: blend)
         else { return nil }
         return (Drawing(ground: color, shades: ground.shades, marks: marks), pixels)
     }
@@ -257,7 +262,7 @@ struct WindowPicture {
     /// isn't all in the picture, or the picture can't tell its marks
     /// apart (``drawing(in:)``).
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
-        guard let measured = measured(frame) else { return nil }
+        guard let measured = measured(frame, blend: .straight) else { return nil }
         let (drawing, pixels) = measured
         let marks = MarkPlaces(
             solid: drawing.marks.map {
@@ -289,9 +294,11 @@ struct WindowPicture {
     /// other than `place`'s in the window: as the system draws its
     /// selected row's label in the sidebar, white on the selection's
     /// highlight. The sidebar's outline runs past the window, so its
-    /// ground is read from the part the window draws.
+    /// ground is read from the part the window draws. Its edges are read
+    /// as the Mac blends text (``EdgeBlend/text``), as the system's label
+    /// on the yellow selection draws them off the straight line.
     func drawsOnly(_ color: UInt32, framed frame: CGRect, offTheGroundOf place: CGRect) -> Bool {
-        guard let drawing = drawing(in: frame), !drawing.marks.isEmpty,
+        guard let drawing = measured(frame, blend: .text)?.drawing, !drawing.marks.isEmpty,
             let pixels = pixels(in: place.intersection(window)),
             let placeGround = Self.ground(of: pixels.colors)
         else { return false }
