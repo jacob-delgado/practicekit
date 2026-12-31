@@ -156,7 +156,12 @@ struct WindowPicture {
         }
 
         /// The marks but `icon` drawn solid in a column of its span: drawn
-        /// on it, as a cover's note is.
+        /// on it, as a cover's note is. Any column shared counts, which is
+        /// broad: where the first mark is no icon, a mark of the words
+        /// sharing a column with it is held against it at 4.5:1, and a
+        /// frame whose marks are alike, as two whites of a text, is kept
+        /// though it reads well. That fails closed; no row the UI runs
+        /// read met it (2026-12-31).
         func drawn(on icon: Int) -> [Int] {
             let span = spans[icon]
             return columns.indices.filter { mark in

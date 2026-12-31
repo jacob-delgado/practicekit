@@ -117,9 +117,12 @@ extension WindowPicture {
     /// a few levels of every pixel beside them (`smooth`): a faint dot's
     /// or bar's inside is as smooth, and like the ground's colors, but
     /// stands apart from that stretch, so its edge isn't measured against
-    /// it. A pixel beside what is drawn isn't asked, as glass darkens the
-    /// ground beside a glyph, as its shadow, past the ground a few pixels
-    /// away (DrillStep's chords, 2026-12-30).
+    /// it. So is a scroll bar's knob over a text, or a button's fill a
+    /// text's frame reaches over: the frame isn't measured, and its text
+    /// is kept though it reads well. A pixel beside what is drawn isn't
+    /// asked, as glass darkens the ground beside a glyph, as its shadow,
+    /// past the ground a few pixels away (DrillStep's chords,
+    /// 2026-12-30).
     private static func holdsARunUnlikeTheGround(
         _ isGround: [Bool], in pixels: Pixels, smooth isSmooth: [Bool]
     ) -> Bool {
