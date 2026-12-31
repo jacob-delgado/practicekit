@@ -54,7 +54,8 @@ extension XCUIApplication.AuditFilter {
     /// first word of `label` too, but for the icon it leads with, which a
     /// row's text holds in its frame with no frame of its own, held to the
     /// 3:1 WCAG asks of a graphic (``visible``), as is what is drawn on
-    /// the icon, against it, as a cover's note
+    /// the icon, against it, as a cover's note; on a first mark that
+    /// isn't the icon, it is held to 4.5:1 against that mark
     /// (``WindowPicture/iconAndWords(in:label:)``). The audit failed the
     /// sidebar's own rows there as they read well, white at 14.9:1 beside
     /// their icons at 4.6:1 in Dark Mode, "Play", "Setlists" and "Theory

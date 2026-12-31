@@ -273,17 +273,23 @@ final class SidebarContrastUITests: UITestCase {
 
     /// A song's row with no artwork in `onAWholePoint` (pixels 10 to 29
     /// across) on the sidebar's #24282A: its cover in `cover`, the
-    /// placeholder's #898E90 unless given, in the first six columns, a
-    /// white note on it in column 12, then five points of the sidebar,
-    /// then its name's strokes in white in columns 26 and 28, in
-    /// `wordRows`, each with an edge before it in the cover's gray, as
-    /// white's edges on the sidebar pass through every gray between.
-    private func songRow(cover: UInt32 = 0x898E90) throws -> WindowPicture {
-        try WindowPicture.drawn(
+    /// placeholder's #898E90 unless given, in the first six columns, in
+    /// `coverRows`, `iconRows` unless given, a white note on it in column
+    /// 12, then five points of the sidebar, then its name's strokes in
+    /// white in columns 26 and 28, in `wordRows`, each with an edge before
+    /// it in the cover's gray, as white's edges on the sidebar pass
+    /// through every gray between.
+    private func songRow(
+        cover: UInt32 = 0x898E90, coverRows: Range<Int>? = nil
+    ) throws
+        -> WindowPicture
+    {
+        let coverRows = coverRows ?? iconRows
+        return try WindowPicture.drawn(
             (0..<800).map { index in
                 let (row, column) = index.quotientAndRemainder(dividingBy: 40)
                 if column == 12, wordRows.contains(row) { return 0xFFFFFF }
-                if iconRows.contains(row), (10..<16).contains(column) { return cover }
+                if coverRows.contains(row), (10..<16).contains(column) { return cover }
                 guard wordRows.contains(row) else { return WindowPicture.darkSidebar[0] }
                 if column == 25 || column == 27 { return cover }
                 return column == 26 || column == 28 ? 0xFFFFFF : WindowPicture.darkSidebar[0]
@@ -412,18 +418,28 @@ final class SidebarContrastUITests: UITestCase {
 
     /// A song's row whose cover, #A0A4A6, reads well on the sidebar, but
     /// whose white note on it reads at 2.5:1 against it: what is drawn on
-    /// the icon is held to a graphic's 3:1 against the icon, and the row
-    /// is kept.
+    /// the row's first mark is held against it, to a graphic's 3:1 where
+    /// the cover is the icon, and to the text's 4.5:1 where nothing shows
+    /// it is, drawn no taller than the name or before words not known, so
+    /// the row is kept each time. The note was measured against the
+    /// sidebar alone where the cover wasn't the icon, and left out.
     func testANoteFaintOnItsCoverIsKept() throws {
         // Arrange
         let row = try songRow(cover: 0xA0A4A6)
+        let shortCover = try songRow(cover: 0xA0A4A6, coverRows: wordRows)
 
         // Act
         let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
             framed: onAWholePoint, labeled: rowsWords, in: row)
+        let isShortLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: rowsWords, in: shortCover)
+        let isUnknownLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: onAWholePoint, labeled: LabelWidths(whole: 0, firstWord: 0), in: row)
 
         // Assert
         XCTAssertFalse(isLeftOut, "a note at 2.5:1 on its cover is kept")
+        XCTAssertFalse(isShortLeftOut, "a note on a cover as tall as the words is kept")
+        XCTAssertFalse(isUnknownLeftOut, "a note on its cover before words not known is kept")
     }
 
     /// The same short blue start before white words, the text's words not

@@ -100,6 +100,12 @@ struct WindowPicture {
             columns.map { ($0.first ?? 0)...($0.last ?? 0) }
         }
 
+        /// The mark drawn first, from the frame's left.
+        var leading: Int? {
+            let spans = spans
+            return spans.indices.min { spans[$0].lowerBound < spans[$1].lowerBound }
+        }
+
         /// Which mark is an icon the frame leads with, if one is: the
         /// mark drawn first, no wider than `widest` pixels, every other
         /// mark drawn `apart` pixels or more past it, as a row's words
@@ -107,10 +113,7 @@ struct WindowPicture {
         /// cover's note is, and taller than those others
         /// (``standsTaller(_:)``).
         func leadingIcon(widest: Int, apart: Int) -> Int? {
-            let spans = spans
-            guard columns.count > 1,
-                let first = spans.indices.min(by: { spans[$0].lowerBound < spans[$1].lowerBound })
-            else { return nil }
+            guard columns.count > 1, let first = leading else { return nil }
             let icon = spans[first]
             let isOnOrPast = { (column: Int) in
                 icon.contains(column) || column >= icon.upperBound + apart
@@ -167,7 +170,9 @@ struct WindowPicture {
         /// Each mark's drawn on the icon, against the icon, as a cover's
         /// note is drawn on it.
         let onIcon: [Double]
-        /// Every mark's but the icon's, against the ground.
+        /// Every mark's but the icon's, against the ground, and, where
+        /// the frame leads with no icon, each mark's drawn on the first
+        /// mark, against it.
         let words: [Double]
     }
 
@@ -241,9 +246,14 @@ struct WindowPicture {
     /// than the others, above and below (``MarkPlaces/standsTaller(_:)``),
     /// and the rest holds the whole of `label`, so the first mark is no
     /// word of it (``LabelWidths/isAllDrawn(within:)``); each mark's
-    /// drawn on the icon, against the icon; and every other mark's. Nil
-    /// when the frame isn't all in the picture, or the picture can't tell
-    /// its marks apart (``drawing(in:)``).
+    /// drawn on the icon, against the icon; and every other mark's.
+    /// Where the first mark isn't the icon, what is drawn on it is
+    /// measured against it among the words: a note on a cover the
+    /// picture can't show is an icon, drawn no taller than the name or
+    /// before words not known, is held to the text's reading of it, not
+    /// to the sidebar's ground it doesn't stand on. Nil when the frame
+    /// isn't all in the picture, or the picture can't tell its marks
+    /// apart (``drawing(in:)``).
     func iconAndWords(in frame: CGRect, label: LabelWidths) -> IconAndWords? {
         guard let measured = measured(frame) else { return nil }
         let (drawing, pixels) = measured
@@ -261,11 +271,15 @@ struct WindowPicture {
                 return lead
             }
         let contrasts = drawing.contrasts
+        let drawnOn = { (first: Int) in
+            marks.drawn(on: first).map { Self.contrast(drawing.marks[$0], drawing.marks[first]) }
+        }
+        guard let icon else {
+            return IconAndWords(
+                icon: nil, onIcon: [], words: contrasts + (marks.leading.map(drawnOn) ?? []))
+        }
         return IconAndWords(
-            icon: icon.map { contrasts[$0] },
-            onIcon: icon.map { icon in
-                marks.drawn(on: icon).map { Self.contrast(drawing.marks[$0], drawing.marks[icon]) }
-            } ?? [],
+            icon: contrasts[icon], onIcon: drawnOn(icon),
             words: contrasts.indices.filter { $0 != icon }.map { contrasts[$0] })
     }
 
