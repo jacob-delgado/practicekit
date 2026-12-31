@@ -66,11 +66,10 @@ extension XCUIApplication {
     ///   the mixer (2026-12-30), so `ContrastInPictureUITests`' pictures
     ///   hold these two rules. One the
     ///   picture can't measure, a bezel or a track and its knob around the
-    ///   label, is left to its preview's renders
+    ///   label, is kept, as nothing shows it reads well
     ///   (`isControlLeftOutOnMaterial(framed:in:)`,
-    ///   `isGraphicLeftOutOnMaterial(framed:in:)`), but not in the
-    ///   sidebar, where nothing is drawn around a label; and so is a
-    ///   disabled one, which WCAG exempts and AppKit dims.
+    ///   `isGraphicLeftOutOnMaterial(framed:in:)`); a disabled one is
+    ///   left out, which WCAG exempts and AppKit dims.
     ///   A text running past the window, as a popover's can, is left out
     ///   as any such text is: the picture holds only the window. And the
     ///   bottom bar's display (identified "BarDisplay"), on the bar's
@@ -408,12 +407,11 @@ extension XCUIApplication {
 
         /// Whether `element`, on a material where the app draws, is left
         /// out: a text the window's picture draws readably; a control it
-        /// draws at 4.5:1 or can't measure; a graphic it draws at 3:1 or
-        /// can't measure; a control or graphic that is disabled, as WCAG
-        /// asks nothing of an inactive one (1.4.3) and AppKit dims every
-        /// disabled control; or the bar's display, whose frame holds
-        /// several texts, its strip and its own ground, which the picture
-        /// can't measure as one text.
+        /// draws at 4.5:1; a graphic it draws at 3:1; a control or graphic
+        /// that is disabled, as WCAG asks nothing of an inactive one
+        /// (1.4.3) and AppKit dims every disabled control; or the bar's
+        /// display, whose frame holds several texts, its strip and its own
+        /// ground, which the picture can't measure as one text.
         @MainActor
         private func isLeftOutOnMaterial(_ element: any XCUIElementSnapshot) -> Bool {
             if element.identifier == Self.barDisplay { return true }

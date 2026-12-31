@@ -88,27 +88,27 @@ extension XCUIApplication.AuditFilter {
     }
 
     /// Whether a control of the app's own framed `frame`, on a
-    /// material of the system's, is left out of the audit: unless
-    /// `picture` measures it under 4.5:1, as a borderless button's
-    /// faint label measures, its label being text. One it can't
-    /// measure, a bezel or a track and its knob around the label, is
-    /// left to its preview's renders.
+    /// material of the system's, is left out of the audit: when `picture`
+    /// measures it at 4.5:1 or more, its label being text, as a
+    /// borderless button's measures. Kept where it can't measure it, a
+    /// bezel or a track and its knob around the label: nothing shows the
+    /// label reads well.
     static func isControlLeftOutOnMaterial(
         framed frame: CGRect, in picture: WindowPicture
     ) -> Bool {
-        guard let contrast = picture.contrast(of: frame) else { return true }
+        guard let contrast = picture.contrast(of: frame) else { return false }
         return contrast >= readable
     }
 
     /// Whether a graphic of the app's own framed `frame`, an image or
     /// a symbol, on a material of the system's, is left out of the
-    /// audit: unless `picture` measures it under 3:1, the contrast WCAG
-    /// asks of a graphic (``visible``). One it can't measure is left
-    /// to its preview's renders.
+    /// audit: when `picture` measures it at 3:1 or more, the contrast
+    /// WCAG asks of a graphic (``visible``). Kept where it can't measure
+    /// it.
     static func isGraphicLeftOutOnMaterial(
         framed frame: CGRect, in picture: WindowPicture
     ) -> Bool {
-        guard let contrast = picture.contrast(of: frame) else { return true }
+        guard let contrast = picture.contrast(of: frame) else { return false }
         return contrast >= visible
     }
 }
