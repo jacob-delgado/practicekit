@@ -120,8 +120,8 @@ final class MixerUITests: UITestCase {
     /// lie whole between them, the title on no more lines than the window
     /// at its least lays it out, and stays on its screen. The sidebar the
     /// person shows beside the mixer gets room too, where the screen holds
-    /// it, the window still on its screen. A picture of the window before
-    /// and after, kept, shows the room in the run's look. The only check of
+    /// it, the window still on its screen. A picture of the window at
+    /// each, kept, shows the room in the run's look. The only check of
     /// the window's glue into the room's rule
     /// (`RoomForTheSessionsMixer` reading `SessionRoom`, the columns and
     /// the window's screen), whose rule `SidebarHoldTests` pins.
@@ -157,6 +157,7 @@ final class MixerUITests: UITestCase {
         XCTAssertTrue(
             app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
         XCTAssertTrue(app.switches["No guitar"].exists, "the mixer still shown beside it")
+        keepPicture(of: app, named: "session-mixer-sidebar-smallest-window")
         if screenFrame(of: app).width >= 841 + 240 {
             assertTheRigChoiceIsWhole(in: app)
             assertThePlayersTitleIsWhole("Song Parts", noTallerThan: titleHeight, in: app)
