@@ -229,14 +229,15 @@ extension WindowPicture {
     /// stands further from the ground's color, of the stroke it edges,
     /// whichever mark's; a run's have none but the ground's own, as a
     /// ground that shades can stand further from its color beside a run
-    /// than the run does, and three or more lie together. A readable glyph's thinnest
-    /// stroke at 2x, drawn between two pixels, is a run like it, but at
-    /// 5:1 or more. Runs with two pixels or fewer between them are one
-    /// drawing, in the color most of their pixels show, as a symbol's thin
-    /// strokes draw fainter than its thick ones (graphite's Play icon,
-    /// 2.8:1 beside 4.3:1); each drawing apart is a mark of its own, as a
-    /// faint count after a row's name is beside graphite's gray icon, but
-    /// one within ``sameStanding`` of another, a level of its dither.
+    /// than the run does, and three or more lie together. A readable
+    /// glyph's thinnest stroke at 2x, drawn between two pixels, is a run
+    /// like it, but at 5:1 or more. Runs with two pixels or fewer between
+    /// them are one drawing, in the color most of their pixels show, as a
+    /// symbol's thin strokes draw fainter than its thick ones (graphite's
+    /// Play icon, 2.8:1 beside 4.3:1); each drawing apart is a mark of
+    /// its own, as a faint count after a row's name is beside graphite's
+    /// gray icon, but one within ``sameStanding`` of another, a level of
+    /// its dither.
     private static func fainterRuns(
         among edges: Set<Int>, in pixels: Pixels, on ground: Ground, mark: UInt32
     ) -> [UInt32] {
