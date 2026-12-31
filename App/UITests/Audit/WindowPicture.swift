@@ -59,11 +59,21 @@ struct WindowPicture {
         /// The color most of the frame's pixels show, with the colors
         /// like it (``ground(of:)``).
         let ground: UInt32
+        /// The ground's color and the shades it takes across the frame
+        /// (``Ground/shades``).
+        let shades: [UInt32]
         /// Each mark's color, the commonest first.
         let marks: [UInt32]
 
-        /// Each mark's contrast with the ground, in the marks' order.
-        var contrasts: [Double] { marks.map { WindowPicture.contrast($0, ground) } }
+        /// Each mark's contrast with the ground's shade nearest it, in the
+        /// marks' order: a text on a ground that shades across its frame
+        /// reads only as well as where the ground comes nearest it.
+        var contrasts: [Double] {
+            marks.map { mark in
+                shades.map { WindowPicture.contrast(mark, $0) }.min()
+                    ?? WindowPicture.contrast(mark, ground)
+            }
+        }
     }
 
     /// Where a frame's marks are drawn solid, column by column: what tells
@@ -141,10 +151,11 @@ struct WindowPicture {
     /// What `frame` draws (``drawing(in:)``), and its pixels.
     private func measured(_ frame: CGRect) -> (drawing: Drawing, pixels: Pixels)? {
         guard let pixels = pixels(in: frame),
-            let ground = Self.ground(of: pixels.colors),
-            let marks = Self.marks(in: pixels, on: ground)
+            let color = Self.ground(of: pixels.colors)
         else { return nil }
-        return (Drawing(ground: ground, marks: marks), pixels)
+        let ground = Self.ground(in: pixels, colored: color)
+        guard let marks = Self.marks(in: pixels, on: ground) else { return nil }
+        return (Drawing(ground: color, shades: ground.shades, marks: marks), pixels)
     }
 
     /// The columns of `pixels` that `mark` is drawn solid in: its own
@@ -307,7 +318,7 @@ struct WindowPicture {
     }
 
     /// WCAG's relative luminance of an sRGB color.
-    private static func luminance(_ color: UInt32) -> Double {
+    static func luminance(_ color: UInt32) -> Double {
         func linear(_ channel: UInt32) -> Double {
             let value = Double(channel & 0xFF) / 255
             return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)

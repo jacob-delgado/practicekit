@@ -45,6 +45,62 @@ extension WindowPicture {
             .max { ($0.alike, $0.count, $0.color) < ($1.alike, $1.count, $1.color) }?.color
     }
 
+    /// A frame's ground as drawn: its color, which of the frame's pixels
+    /// are its, and the shades it takes across the frame.
+    struct Ground {
+        /// The color most of the frame's pixels show, with the colors
+        /// like it (``ground(of:)``).
+        let color: UInt32
+        /// Whether each of the frame's pixels is the ground's.
+        let pixels: [Bool]
+        /// The ground's color, and the darkest and the lightest shades it
+        /// takes where it shades across the frame past its color's
+        /// dither, as a glass popover is lighter at its top than a line of
+        /// text further down.
+        let shades: [UInt32]
+    }
+
+    /// The ground of `pixels`, whose color is `color`: the pixels within
+    /// ``groundLike`` of it, and those reached from them through pixels
+    /// that each lie within ``shadeStep`` of every pixel beside them, as a
+    /// material shades across a frame (``Pixels/isSmooth(at:)``). An
+    /// edge steps across from the ground to what is drawn, a glyph's, a
+    /// chip's corner, or a faint mark's whose edge slants a level a pixel
+    /// along it, so no step enters a mark. Its shades are the darkest and
+    /// the lightest so reached; a pixel within them that nothing reaches,
+    /// as the ground inside a glyph's counter, is the ground's as well.
+    static func ground(in pixels: Pixels, colored color: UInt32) -> Ground {
+        let colors = pixels.colors
+        let standing = colors.map { luminance($0) + 0.05 }
+        let groundStanding = luminance(color) + 0.05
+        let ratio = { (first: Double, second: Double) in max(first, second) / min(first, second) }
+        var isGround = standing.map { ratio($0, groundStanding) < groundLike }
+        let besideTheRest = pixels.within(1, of: isGround.map { !$0 })
+        var reached = isGround.indices.filter { isGround[$0] && besideTheRest[$0] }
+        var shaded: [Int] = []
+        while let index = reached.popLast() {
+            for neighbor in pixels.neighbors(of: index)
+            where !isGround[neighbor] && pixels.isSmooth(at: neighbor) {
+                isGround[neighbor] = true
+                reached.append(neighbor)
+                shaded.append(neighbor)
+            }
+        }
+        guard let darkest = shaded.min(by: { standing[$0] < standing[$1] }),
+            let lightest = shaded.max(by: { standing[$0] < standing[$1] })
+        else { return Ground(color: color, pixels: isGround, shades: [color]) }
+        let within =
+            min(standing[darkest], groundStanding)...max(standing[lightest], groundStanding)
+        return Ground(
+            color: color,
+            pixels: isGround.indices.map { isGround[$0] || within.contains(standing[$0]) },
+            shades: [color, colors[darkest], colors[lightest]])
+    }
+
+    /// How many sRGB levels a material's shading, with its dither, moves a
+    /// pixel from those beside it, at most.
+    static let shadeStep = 3
+
     /// How far, in pixels, an edge lies from the ground it blends into:
     /// a glyph's antialiasing reaches a pixel into it, and a thin stroke
     /// is all edge. A mix of the ground and a mark further in is drawn on
@@ -52,20 +108,20 @@ extension WindowPicture {
     /// and is no edge of the mark.
     private static let edgeReach = 2
 
-    /// The marks `pixels` draws on `ground`, the commonest first: the
-    /// color most of what is drawn shows, with its mixes with the ground
-    /// within ``edgeReach`` of it, its edges; then the same of what is
-    /// left, until 98 in 100 of what is drawn is a mark's or its edges',
-    /// the rest being where two marks' edges meet. A run drawn solid in
-    /// one of a mark's mixes, which no edge is, is a mark of its own
-    /// (``fainterRun(among:in:ground:mark:)``). None where nothing but the
-    /// ground is drawn. Nil past ``mostMarks``, or where what is left
-    /// holds a mark too small to count (``holdsAnUnexplainedMark(_:in:among:)``).
-    static func marks(in pixels: Pixels, on ground: UInt32) -> [UInt32]? {
+    /// The marks `pixels` draws on `ground`, in what isn't its, the
+    /// commonest first: the color most of what is drawn shows, with its
+    /// mixes with the ground within ``edgeReach`` of it, its edges; then
+    /// the same of what is left, until 98 in 100 of what is drawn is a
+    /// mark's or its edges', the rest being where two marks' edges meet.
+    /// A run drawn solid in one of a mark's mixes, which no edge is, is a
+    /// mark of its own (``fainterRun(among:in:ground:mark:)``). None where
+    /// nothing but the ground is drawn. Nil past ``mostMarks``, or where
+    /// what is left holds a mark too small to count
+    /// (``holdsAnUnexplainedMark(_:in:among:)``).
+    static func marks(in pixels: Pixels, on ground: Ground) -> [UInt32]? {
         let colors = pixels.colors
-        let isGroundLike = colors.map { contrast($0, ground) < groundLike }
-        let nearTheGround = pixels.within(edgeReach, of: isGroundLike)
-        var left = Set(colors.indices.filter { !isGroundLike[$0] })
+        let nearTheGround = pixels.within(edgeReach, of: ground.pixels)
+        var left = Set(colors.indices.filter { !ground.pixels[$0] })
         let drawn = left.count
         var marks: [UInt32] = []
         while left.count * 50 > drawn {
@@ -73,17 +129,19 @@ extension WindowPicture {
                 let mark = commonest(in: counts(of: left.lazy.map { colors[$0] }))
             else { return nil }
             let edges = left.filter { index in
-                isMix(colors[index], of: ground, and: mark)
+                isMix(colors[index], of: ground.color, and: mark)
                     && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
             }
             marks.append(mark)
-            if let fainter = fainterRun(among: edges, in: pixels, ground: ground, mark: mark) {
+            if let fainter = fainterRun(
+                among: edges, in: pixels, ground: ground.color, mark: mark)
+            {
                 marks.append(fainter)
             }
             left.subtract(edges)
         }
         guard marks.count <= mostMarks,
-            !holdsAnUnexplainedMark(left, in: pixels, among: [ground] + marks)
+            !holdsAnUnexplainedMark(left, in: pixels, among: ground.shades + marks)
         else { return nil }
         return marks
     }
@@ -187,6 +245,20 @@ extension WindowPicture {
                 let (row, column) = index.quotientAndRemainder(dividingBy: width)
                 let rows = max(row - reach, 0)...min(row + reach, height - 1)
                 return rows.contains { across[$0 * width + column] }
+            }
+        }
+
+        /// Whether the pixel at `index` lies within
+        /// ``WindowPicture/shadeStep`` levels of every pixel beside it, in
+        /// red, green and blue: where a material shades, not where an edge
+        /// steps across from one color to another.
+        func isSmooth(at index: Int) -> Bool {
+            let channels = { (color: UInt32) in [16, 8, 0].map { Int(color >> $0 & 0xFF) } }
+            let own = channels(colors[index])
+            return neighbors(of: index).allSatisfy { neighbor in
+                zip(channels(colors[neighbor]), own).allSatisfy {
+                    abs($0 - $1) <= WindowPicture.shadeStep
+                }
             }
         }
 
