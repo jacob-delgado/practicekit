@@ -336,6 +336,46 @@ final class CoachCountUITests: UITestCase {
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", next, next)
             ).firstMatch.appears(within: 5), "next time's tempo")
     }
+
+    /// The only check of the button beside a part's way back out once its
+    /// step passes (`CoachView`'s count, `SessionModel.wayOutLoop`), whose
+    /// stretch and title `PartInContextTests` pins: a hard bar saved
+    /// inside the chorus, passed, offers Loop All of Chorus at the tempo
+    /// it passed at, which loops the chorus from the bar before it to the
+    /// song's end, the bar after, and is gone once it does.
+    @MainActor
+    func testAPartPassedInsideASectionLoopsAllOfIt() throws {
+        // Arrange: a session on Song Parts Nested 120's hard bar, inside
+        // its chorus, looped, its cold run played
+        let app = FixtureLibrary(songs: ["Song Parts Nested 120"]).launch()
+        app.chooseSong("Song Parts Nested 120, Hard bar")
+        app.descendants(matching: .any)["5 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.buttons["Clear Loop"].appears(within: 15), "the hard bar looped")
+        app.buttons["Clean"].click()
+        XCTAssertTrue(
+            app.staticTexts["Next: 5 clean in a row"].appears(within: 5), "the count next")
+
+        // Act: five clean of the hard bar
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+
+        // Assert: passed, and the chorus's loop offered beside it
+        XCTAssertTrue(
+            app.staticTexts["Passed: 5 clean in a row."].appears(within: 5), "passed")
+        let loopAll = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Loop All of Chorus at ")
+        ).firstMatch
+        XCTAssertTrue(loopAll.appears(within: 5), "the chorus's loop offered")
+
+        // Act
+        loopAll.click()
+
+        // Assert: the chorus looped, and the button gone
+        XCTAssertTrue(loopAll.disappears(within: 5), "gone once the chorus loops")
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate.text(beginning: "Loop 0:00.0–0:04.0"))
+                .firstMatch.exists, "the chorus looped from the bar before it")
+    }
 }
 
 /// A loop's runs that failed to be marked as the section it was saved

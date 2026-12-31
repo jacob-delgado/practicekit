@@ -376,19 +376,25 @@
         /// none beside them. One also ending in "Chorded" has them over its
         /// found chords (``keepFoundChords(of:id:in:)``): the verse to 6
         /// seconds, before the first F, and the chorus to 24, holding every
-        /// F, so F is said to sound in the chorus.
+        /// F, so F is said to sound in the chorus. One with "Nested" in it
+        /// also has a hard bar marked inside the chorus.
         @MainActor
         private static func keepSections(of song: String, id: SongID, in journal: Journal) throws {
             guard song.contains("Parts") else { return }
             let chorusStart: Double = song.hasSuffix("Chorded") ? 6 : 2
             let chorusEnd: Double = song.hasSuffix("Chorded") ? 24 : 4
+            let inside =
+                song.contains("Nested")
+                ? [SongSection(name: "Hard bar", start: chorusStart + 0.5, end: chorusEnd - 0.5)]
+                : []
             // None found, so no bar is measured.
             try journal.keepFoundSections([], of: id, barSeconds: { _ in 0 })
             try journal.setSections(
-                SongSections([
-                    SongSection(name: "Verse", start: 0, end: chorusStart),
-                    SongSection(name: "Chorus", start: chorusStart, end: chorusEnd),
-                ]), of: id)
+                SongSections(
+                    [
+                        SongSection(name: "Verse", start: 0, end: chorusStart),
+                        SongSection(name: "Chorus", start: chorusStart, end: chorusEnd),
+                    ] + inside), of: id)
         }
 
         /// Keeps how `person`, the person practicing, set up the test's
