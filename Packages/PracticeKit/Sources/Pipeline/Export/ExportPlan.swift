@@ -72,16 +72,18 @@ public struct ExportPlan: Equatable, Sendable {
     }
 
     /// A plan counted elsewhere, as given: for a preview, which counts
-    /// nothing on disk.
+    /// nothing on disk. Of the `renamed` mixes, `renamedUntimed` were
+    /// named before their song had a tempo.
     public init(
         songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, renamed: Int = 0,
-        givenArtwork: Int = 0, retuned: [Retuning] = [], offPitch: [OffPitch] = [],
-        uncounted: Int = 0
+        renamedUntimed: Int = 0, givenArtwork: Int = 0, retuned: [Retuning] = [],
+        offPitch: [OffPitch] = [], uncounted: Int = 0
     ) {
         self.init(songs: songs, slowerSpeeds: slowerSpeeds)
         filesToMake = toMake
         filesKept = kept
         filesRenamed = renamed
+        filesRenamedUntimed = renamedUntimed
         filesGivenArtwork = givenArtwork
         retunings = retuned
         self.offPitch = offPitch

@@ -205,18 +205,21 @@ extension ExportModel {
     /// The sheet's model open on `mode`, for previews: its library is the
     /// sample songs' (``PreviewLibrary/folder``), whose folders it counts
     /// as holding no mixes yet, the first `retuned` songs recorded a half
-    /// step down, or, with `artworkChangedOn` mixes, every mix made, that
-    /// many before their song's artwork changed; and nothing is exported.
+    /// step down, or, with `artworkChangedOn` or `renamed` mixes, every
+    /// mix made, that many before their song's artwork changed, and
+    /// `renamed` named for another tempo, `renamedUntimed` of them before
+    /// their song had one; and nothing is exported.
     static func preview(
         _ mode: ExportRun.Mode = .choosing, retuned: Int = 0, offPitch: Int = 0,
-        artworkChangedOn mixes: Int = 0
+        artworkChangedOn mixes: Int = 0, renamed: Int = 0, renamedUntimed: Int = 0
     ) -> ExportModel {
         let count: Count = { songs, options in
             let plan = previewPlan(songs, options: options, retuned: retuned, offPitch: offPitch)
-            guard mixes > 0 else { return plan }
+            guard mixes > 0 || renamed > 0 else { return plan }
             return ExportPlan(
                 songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: 0,
-                kept: plan.filesToMake, givenArtwork: mixes)
+                kept: plan.filesToMake, renamed: renamed, renamedUntimed: renamedUntimed,
+                givenArtwork: mixes)
         }
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         return ExportModel(
