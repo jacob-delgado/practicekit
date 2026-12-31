@@ -211,7 +211,7 @@ extension SidebarHoldTests {
 
 /// Where the window grows from as the session's room widens it: from its
 /// left edge where that keeps it on its screen, else moving left only as
-/// far as it must.
+/// far as it must; and a column coming in on the left grows it left.
 extension SidebarHoldTests {
     /// The screen this Mac shows, and a second one, CI's 1024 points, to
     /// its right.
@@ -241,6 +241,81 @@ extension SidebarHoldTests {
         // Assert: grown about the anchor, its left edge where expected
         #expect((0...1).contains(anchor))
         #expect(window.lowerBound - anchor * growth == expected)
+    }
+
+    /// A column coming in on the left, the sidebar beside the mixer,
+    /// grows the window left by its width, so nothing in it moves, and
+    /// right only as far as the screen's left edge needs.
+    @Test(arguments: [
+        // In the screen's middle, it grows left.
+        (400.0...1241, screen, 160.0),
+        // Near the screen's left edge, left as far as the edge, then right.
+        (100.0...941, screen, 0.0),
+        // Against it, it grows right.
+        (0.0...841, screen, 0.0),
+        // On the second screen, near its left edge too.
+        (1600.0...2441, secondScreen, 1512.0),
+    ])
+    func aColumnComingInOnTheLeftGrowsTheWindowLeft(
+        window: ClosedRange<Double>, screen: ClosedRange<Double>, left expected: Double
+    ) throws {
+        // Arrange: the window at the mixer's 841 grows by the sidebar's 240
+        let width = 1081.0
+        let growth = width - (window.upperBound - window.lowerBound)
+
+        // Act
+        let anchor = try #require(
+            SessionRoom.anchorToGrow(window, to: width, leading: 240, within: screen))
+
+        // Assert
+        #expect((0...1).contains(anchor))
+        #expect(window.lowerBound - anchor * growth == expected)
+    }
+
+    /// Of a growth, only the column on the left grows the window left:
+    /// the rest, the mixer's, grows it right.
+    @Test func onlyTheLeftColumnsPartOfAGrowthGoesLeft() throws {
+        // Arrange: from 760 to 1081, 240 of it the sidebar's
+        let window = 300.0...1060
+
+        // Act
+        let anchor = try #require(
+            SessionRoom.anchorToGrow(window, to: 1081, leading: 240, within: Self.screen))
+
+        // Assert: its left edge 240 further left, its right 81 further right
+        #expect(window.lowerBound - anchor * 321 == 60)
+    }
+
+    /// A window growing `from` wide `to` the room, and the part of it on
+    /// its left.
+    struct Growth: Sendable, CustomTestStringConvertible {
+        let from: Double
+        let to: Double
+        let left: Double
+        let why: String
+        var testDescription: String { why }
+    }
+
+    private static let growths: [Growth] = [
+        Growth(from: 841, to: 1081, left: 240, why: "the sidebar shown beside the mixer"),
+        Growth(from: 841, to: 1024, left: 183, why: "the sidebar shown, on CI's screen"),
+        Growth(from: 900, to: 1081, left: 181, why: "the sidebar shown, with some room"),
+        Growth(from: 760, to: 1081, left: 240, why: "the mixer and the sidebar at once"),
+        Growth(from: 760, to: 841, left: 0, why: "the mixer opened, the sidebar away"),
+        Growth(from: 1081, to: 1131, left: 0, why: "the shown sidebar dragged wider"),
+    ]
+
+    /// Only a sidebar coming in where the window had no room for one
+    /// grows it left; one already shown, dragged wider, grows it right
+    /// under the pointer, as the mixer does.
+    @Test(arguments: growths)
+    func onlyASidebarComingInGrowsTheWindowLeft(_ growth: Growth) {
+        // Act
+        let left = SessionRoom.leftGrowth(
+            from: growth.from, to: growth.to, beside: Self.besideTheMixer, sidebarLeast: 200)
+
+        // Assert
+        #expect(left == growth.left)
     }
 
     @Test(arguments: [760.0, 700])

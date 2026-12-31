@@ -62,19 +62,39 @@ public struct SessionRoom: Equatable, Sendable {
         }
     }
 
+    /// Of a window `width` wide growing to `least`, the part on its left:
+    /// a sidebar coming in where the window had no room for one beside
+    /// `beside`, less than `sidebarLeast`, the narrowest a sidebar shows,
+    /// grows it left, so nothing in it moves. A shown sidebar dragged
+    /// wider grows it right, as the mixer does: grown left, the window
+    /// would slide the divider from under the pointer, and the drag widen
+    /// it again.
+    public static func leftGrowth(
+        from width: Double, to least: Double, beside: Double, sidebarLeast: Double
+    ) -> Double {
+        guard width - beside < sidebarLeast else { return 0 }
+        return max(0, least - max(width, beside))
+    }
+
     /// Where a window spanning `window`, left edge to right, holds still
     /// as it grows to `width` to stay on its screen, spanning `screen`: a
-    /// share of its width from its left edge, 0 where it fits growing
-    /// right, as windows do, else as far toward its right edge, 1, as it
-    /// must move left. Nil when it isn't growing, the Mac's own anchor
-    /// holding.
+    /// share of its width from its left edge. It grows left by `leading`,
+    /// a column coming in on the left, so nothing in it moves, and right
+    /// by the rest, as windows do; then moves only as far as it must to
+    /// stay on its screen, left past its right edge, right past its left.
+    /// Nil when it isn't growing, the Mac's own anchor holding.
     public static func anchorToGrow(
-        _ window: ClosedRange<Double>, to width: Double, within screen: ClosedRange<Double>
+        _ window: ClosedRange<Double>, to width: Double, leading: Double = 0,
+        within screen: ClosedRange<Double>
     ) -> Double? {
         let growth = width - (window.upperBound - window.lowerBound)
         guard growth > 0 else { return nil }
-        let pastTheRight = window.lowerBound + width - screen.upperBound
-        return min(max(pastTheRight / growth, 0), 1)
+        var left = min(max(leading, 0), growth)
+        let pastTheRight = window.upperBound + growth - left - screen.upperBound
+        if pastTheRight > 0 { left += pastTheRight }
+        let pastTheLeft = screen.lowerBound - (window.lowerBound - left)
+        if pastTheLeft > 0 { left -= pastTheLeft }
+        return min(max(left / growth, 0), 1)
     }
 }
 
