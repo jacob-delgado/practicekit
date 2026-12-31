@@ -16,7 +16,7 @@ extension ProgressModel {
         let recent = try await sessionFacts(of: person, in: spans.recent)
         let before = try await sessionFacts(of: person, in: spans.before)
         return [
-            Self.bestCleanTempo(recent: recent.heldEachDay, before: before.heldEachDay),
+            bestCleanTempo(recent: recent.heldEachDay, before: before.heldEachDay),
             Self.cleanReps(recent: recent.cleanShares, before: before.cleanShares),
             Self.coldRunsClean(recent: recent.coldRuns, before: before.coldRuns),
             try chordChanges(of: person, in: spans),
@@ -39,22 +39,43 @@ extension ProgressModel {
     /// The tempo held for the method's clean runs in a row, as the tempo
     /// chart draws it: one lucky run, which the verdict once compared,
     /// overstated it.
-    private static func bestCleanTempo(
+    private func bestCleanTempo(
         recent: [PracticeItem: [DayNumber: Int]], before: [PracticeItem: [DayNumber: Int]]
     ) -> Measure {
         let tempos = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
         let inARow = PracticeRules().cleanToPass
+        let toStart = GettingBetter.toStart(
+            recentDays: recent.values.flatMap(\.keys),
+            anyBefore: before.values.contains { !$0.isEmpty })
         return Measure(
             name: "Best clean tempo", comparison: comparison,
             figures: comparison.changeFigure(more: "faster", fewer: "slower"),
             wording: Measure.Wording(
                 about:
-                    "Tempo held for \(inARow) clean runs in a row each day, the slowest of the \(inARow), on the same songs, scales and changes, against their own earlier average",
-                things: "days held",
-                toStart:
-                    "Play a song, scale or change \(inARow) times clean in a row in the last 7 days, as you did in the 30 days before, to start it."
-            ))
+                    "Each day's fastest \(inARow) clean runs in a row, held at the slowest of the \(inARow), on the same songs, sections, scales and chord changes, against their own earlier average: the tempo the chart below draws",
+                things: "days",
+                toStart: tempoToStart(toStart, inARow: inARow)))
+    }
+
+    /// What starts best clean tempo: the goal first, then when it
+    /// compares, by which span holds what was held.
+    private func tempoToStart(_ toStart: GettingBetter.ToStart, inARow: Int) -> String {
+        switch toStart {
+        case .first:
+            "To start it, play a song, section, scale or chord change \(inARow) times clean in a row in a session, then the same one again a week or more later."
+        case .again:
+            "To start it, play a song, section, scale or chord change you held in the 30 days before \(inARow) times clean in a row again, in a session."
+        case .againAWeekAfter(let first):
+            "What you held in the last 7 days compares once it's a week old: to start it, hold it \(inARow) times clean in a row again on or after \(weekAfter(first))."
+        }
+    }
+
+    /// "Jan 7": a week after `day`, when what was done on it falls in the
+    /// 30 days before.
+    private func weekAfter(_ day: DayNumber) -> String {
+        let date = calendar.date(byAdding: .day, value: 7, to: day.start(in: calendar))
+        return (date ?? day.start(in: calendar)).formatted(.dateTime.month().day())
     }
 
     private static func cleanReps(recent: [Double], before: [Double]) -> Measure {
@@ -65,7 +86,9 @@ extension ProgressModel {
             wording: Measure.Wording(
                 about: "Share of reps played clean, at the tempo you were working at",
                 things: "sessions",
-                toStart: "Mark reps Clean or Miss in a session to start it."))
+                toStart:
+                    "To start it, mark reps Clean or Miss in a session. It compares once there are some in the last 7 days and in the 30 before."
+            ))
     }
 
     private static func coldRunsClean(recent: [Double], before: [Double]) -> Measure {
@@ -76,28 +99,45 @@ extension ProgressModel {
                 about:
                     "Each day's first play of a song, before practicing it: what stuck from last time",
                 things: "cold runs",
-                toStart: "A session on a song starts with one."))
+                toStart:
+                    "To start it, begin a session with a song: it starts with a cold run. It compares once there are some in the last 7 days and in the 30 before."
+            ))
     }
 
     private func chordChanges(of person: Person, in spans: GettingBetterSpans) throws -> Measure {
+        let recent = try journal.changeHistory(for: person, in: spans.recent)
+        let before = try journal.changeHistory(for: person, in: spans.before)
         // Each pair against its own earlier drills: a hard new pair is
         // slower, not a sign the old one slipped.
-        func byChange(in span: DateInterval) throws -> [String: [Int]] {
-            let minutes = try journal.changeHistory(for: person, in: span)
-            return Dictionary(grouping: minutes, by: \.change).mapValues { $0.map(\.count) }
+        let byChange = { (minutes: [ChangeMinute]) in
+            Dictionary(grouping: minutes, by: \.change).mapValues { $0.map(\.count) }
         }
         let counts = GettingBetter.sharesOfOwnAverage(
-            recent: try byChange(in: spans.recent), before: try byChange(in: spans.before))
+            recent: byChange(recent), before: byChange(before))
         let comparison = Comparison(recent: counts.recent, before: counts.before)
+        let toStart = GettingBetter.toStart(
+            recentDays: recent.map { DayNumber($0.at, in: calendar) }, anyBefore: !before.isEmpty)
         return Measure(
             name: "Chord changes per minute", comparison: comparison,
             figures: comparison.changeFigure(more: "more", fewer: "fewer"),
             wording: Measure.Wording(
-                about: "One-minute drills of the same pairs, each against its own earlier drills",
+                about:
+                    "One-minute drills of the same chord changes, each against its own earlier drills",
                 things: "drills",
-                toStart:
-                    "Time a minute of a pair in the last 7 days that you timed in the 30 days before, to start it."
-            ))
+                toStart: changesToStart(toStart)))
+    }
+
+    /// What starts chord changes per minute: the goal first, then when it
+    /// compares, by which span holds a timed minute.
+    private func changesToStart(_ toStart: GettingBetter.ToStart) -> String {
+        switch toStart {
+        case .first:
+            "To start it, time a minute of a chord change in a session, then the same change again a week or more later."
+        case .again:
+            "To start it, time a minute of a chord change you timed in the 30 days before again."
+        case .againAWeekAfter(let first):
+            "What you timed in the last 7 days compares once it's a week old: to start it, time the same change again on or after \(weekAfter(first))."
+        }
     }
 
     private func cardsRightFirstTime(
@@ -112,7 +152,9 @@ extension ProgressModel {
             wording: Measure.Wording(
                 about: "Flash cards right the first time they came up each day",
                 things: "days",
-                toStart: "Answer flash cards in Theory and Cards to start it."))
+                toStart:
+                    "To start it, answer flash cards in Theory and Cards. It compares once there are some in the last 7 days and in the 30 before."
+            ))
     }
 
     /// The day the first comparison comes, for someone who practiced on

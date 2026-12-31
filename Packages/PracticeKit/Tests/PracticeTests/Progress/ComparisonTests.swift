@@ -30,7 +30,7 @@ struct ComparisonTests {
         #expect(reading == .soFar(recent: recent, before: before))
         #expect(
             Comparison.said(recent: recent, before: before, counting: "sessions")
-                == "1 of 3 recent sessions and 4 of 5 earlier so far")
+                == "1 of 3 sessions in the last 7 days and 4 of 5 in the 30 before, so far")
     }
 
     @Test func aSpanWithEnoughIsLeftUnsaid() {
@@ -41,8 +41,42 @@ struct ComparisonTests {
             recent: SoFar(3, of: 3), before: SoFar(1, of: 5), counting: "days")
 
         // Assert
-        #expect(recentShort == "1 of 3 recent sessions so far")
-        #expect(beforeShort == "1 of 5 earlier days so far")
+        #expect(recentShort == "1 of 3 sessions in the last 7 days, so far")
+        #expect(beforeShort == "1 of 5 days in the 30 days before, so far")
+    }
+
+    /// A verdict's evidence names the spans as the heading does, "the
+    /// last 7 days against the 30 before them", never "recent" and
+    /// "earlier".
+    @Test(arguments: [
+        ("sessions", "5 sessions in the last 7 days and 9 in the 30 before"),
+        ("days", "5 days in the last 7 and 9 in the 30 before"),
+    ])
+    func aVerdictIsFromTheSpansAsTheHeadingNamesThem(things: String, said: String) {
+        // Act
+        let from = Comparison.from(recent: 5, before: 9, counting: things)
+
+        // Assert
+        #expect(from == said)
+    }
+
+    /// "About the same" beside 60% against 78% reads as a slip glossed
+    /// over unless it says the gap is within the usual ups and downs.
+    @Test(arguments: [
+        ([0.6, 0.6, 0.6], [1, 0.3, 1, 0.6, 1], true),
+        ([0.78, 0.78, 0.78], [1, 0.3, 1, 0.6, 1], false),
+        ([0.9, 0.9, 0.9], [0.5, 0.52, 0.5, 0.48, 0.5], false),
+    ])
+    func aboutTheSameSaysWhenItsFiguresDiffer(recent: [Double], before: [Double], says: Bool) {
+        // Arrange: 78% before across a wide spread, or 50% across a
+        // narrow one
+        let comparison = Comparison(recent: recent, before: before)
+
+        // Act
+        let within = comparison.isWithinUsualThoughDifferent
+
+        // Assert
+        #expect(within == says)
     }
 
     @Test func aVerdictCarriesEachSpansAverage() {

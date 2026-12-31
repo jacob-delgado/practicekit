@@ -16,10 +16,11 @@ import Quiz
 @Observable
 @dynamicMemberLookup
 final class ProgressModel {
-    /// The days the totals and charts cover, counted back from today, so
-    /// each range is named as the last of its days, never as a week,
-    /// which would start on the Mac's first day of the week, nor as the
-    /// Journal's block of 12 weeks, which starts on the first session.
+    /// The days the totals and charts cover, counted back from today,
+    /// whole days with today among them, never a calendar week, which
+    /// starts on the Mac's first day of the week, nor the Journal's block
+    /// of 12 weeks, which starts on the first session. One week is said
+    /// as 7 days; 12 weeks is a length, 84 days, and is named so.
     enum Range: String, CaseIterable, Identifiable {
         case lastSevenDays = "Last 7 Days"
         case lastThirtyDays = "Last 30 Days"
@@ -57,6 +58,10 @@ final class ProgressModel {
         /// The figures behind the verdict ("72% → 75% clean"); nil before
         /// one.
         let figures: String?
+        /// Why About the same sits beside figures that differ: "Within
+        /// your usual ups and downs", which 60% against 78% read as a
+        /// slip glossed over without; nil otherwise.
+        let whyAboutTheSame: String?
         /// What it is built from, and from how many; how far it is from a
         /// verdict; or, with nothing to compare, what starts it.
         let evidence: String
@@ -73,18 +78,22 @@ final class ProgressModel {
         }
 
         /// `name`'s measure from `comparison`, with `figures` behind its
-        /// verdict, said as `wording` says.
+        /// verdict, said as `wording` says, the spans named as the heading
+        /// names them, and About the same beside figures that differ
+        /// saying why.
         init(name: String, comparison: Comparison, figures: String?, wording: Wording) {
             self.name = name
             trend = comparison.trend
             self.figures = figures
+            whyAboutTheSame =
+                comparison.isWithinUsualThoughDifferent ? "Within your usual ups and downs" : nil
             evidence =
                 switch comparison.reading {
                 case .nothingYet: "\(wording.about). \(wording.toStart)"
                 case .soFar(let recent, let before):
                     "\(wording.about): \(Comparison.said(recent: recent, before: before, counting: wording.things))."
                 case .verdict:
-                    "\(wording.about), from \(comparison.recent.count) recent and \(comparison.before.count) earlier \(wording.things)."
+                    "\(wording.about), from \(Comparison.from(recent: comparison.recent.count, before: comparison.before.count, counting: wording.things))."
                 }
         }
     }
@@ -466,15 +475,29 @@ extension ProgressModel {
     /// The range the figures shown cover, or a first read will.
     var range: Range { figures.range }
 
+    /// The days compared, "Dec 25–31" and "Nov 25–Dec 24": a student
+    /// checks the figures against the charts below, whose "Last 30 Days"
+    /// are other days than the 30 before the last 7. Nil past the days
+    /// the journal keeps.
+    var comparedDays: (recent: String, before: String)? {
+        guard let spans = GettingBetterSpans(endingOn: figures.readAt, calendar: calendar) else {
+            return nil
+        }
+        let said = { (span: DateInterval) in
+            (span.start..<span.end.addingTimeInterval(-1)).formatted(.interval.month().day())
+        }
+        return (said(spans.recent), said(spans.before))
+    }
+
     /// What a chart of the range's sessions says while it has none to
     /// draw: once the person has practiced, that the range had none,
     /// `none` and the range ("No steps finished in the last 7 days."), as
     /// explaining the chart to someone who has used it for years reads as
     /// a history lost; before then, or over All, `toStart`, what fills
     /// it.
-    func emptyRange(_ none: String, toStart: String) -> String {
+    func emptyRange(_ none: String, toStart: String, then more: String = "") -> String {
         guard figures.streak.longest > 0, let said = range.said else { return toStart }
-        return "\(none) in \(said)."
+        return "\(none) in \(said)\(more)."
     }
 }
 

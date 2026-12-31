@@ -4403,8 +4403,12 @@ suggestion the user takes is recorded.
   range's sessions with none in a range that has a bound, for someone
   who has practiced, says the range had none instead ("No steps
   finished in the last 7 days.", "No practice in the last 30 days.",
-  "No sessions said how they felt in the last 12 weeks."): explaining a
-  chart to someone who has used it for years reads as a history lost.
+  "No sessions said how they felt in the last 12 weeks.", "No reps
+  marked in the last 7 days.", "Only 1 session had reps marked in the
+  last 7 days; the line needs 2.", "No song or section held 5 clean in
+  a row in the last 7 days.", "No chord changes timed in the last 7
+  days."): explaining a chart to someone who has used it for years
+  reads as a history lost.
 - Filters: time range (Last 7 Days, Last 30 Days, Last 12 Weeks, All;
   each but All that many whole days, today among them, never a calendar
   week, which on the week's first day would be one day), at the head
@@ -4428,7 +4432,11 @@ suggestion the user takes is recorded.
   to the search; a double click or *Choose* charts the
   line, and a search matching none says "Nothing matches".
 - **Are you getting better?** The last 7 days, today's included, against
-  the 30 days before them, whole days where the person is, each session
+  the 30 days before them, named so with their dates under the heading
+  ("Always the last 7 days (Dec 25–31) against the 30 days before them
+  (Nov 25–Dec 24), whatever range you choose below."), as a student
+  checks the figures against the charts below, whose last 30 days are
+  other days; whole days where the person is, each session
   on the day it began where it began, for best clean tempo (first: it answers the question most
   directly), clean reps, cold runs clean, chord changes per minute and
   cards right first time. Best clean tempo takes each song, part, scale or
@@ -4436,25 +4444,42 @@ suggestion the user takes is recorded.
   the 5, cold runs aside, as the tempo chart draws it; one lucky run would
   overstate it), against that item's own earlier average held, so a scale
   at 60 BPM and a song at 120 count alike; only items held in both spans
-  count, and it says so: "…, against their own earlier average". A looped section's runs
+  count, and it says so: "…, against their own earlier average". Each
+  day gives one value, its items' shares averaged, so the evidence floor
+  counts days: a song, its verse and a scale held in one evening are one
+  day, never three. A looped section's runs
   are that section's, and a plain loop's are left out, as for goals.
   Chord changes per minute is read the same way, each pair against its
   own earlier drills, so a hard new pair isn't the old one slipping. Cards right first time is
   each day's share of cards answered right the first time they came up
   that day. Each says *Clearly better*, *Better* or *About the same*
-  (within the person's normal ups and downs), the figures behind it
+  (within the person's normal ups and downs, which it says beside
+  figures that differ, under them: "Within your usual ups and downs"),
+  the figures behind it
   ("72% → 75% clean", "4 of 6 clean, against 3 of 10 before", "4%
-  faster than before") and what it is built from. Below the evidence
+  faster than before") and what it is built from, the spans in the
+  heading's words ("from 5 days in the last 7 and 9 in the 30
+  before"). Below the evidence
   floor it says *Not enough yet* and how far each span is from it ("1
-  of 3 recent sessions and 4 of 5 earlier so far"); with nothing in
-  either span, no counts of nothing, but what starts it. While no
+  of 3 sessions in the last 7 days and 4 of 5 in the 30 before, so
+  far"); with nothing in either span, no counts of nothing, but what
+  starts it, the goal first and then when it compares. Best clean tempo
+  and chord changes, which compare the same items in both spans,
+  choose it by which span holds one: none, "To start it, play a song,
+  section, scale or chord change 5 times clean in a row in a session,
+  then the same one again a week or more later."; the 30 before, one of
+  those again; the last 7 days alone, "What you held in the last 7 days
+  compares once it's a week old: to start it, hold it 5 times clean in
+  a row again on or after Jan 7.", as doing it again today can't count
+  yet. While no
   measure has a verdict and none can come yet, one line stands for the
   five, where five rows of *Not enough yet* told a beginner nothing: "Too
   soon to compare. Practice each day and your first comparison comes
   Dec 23.", the first day the last 7 days could hold 3 days of practice
   and the 30 before them 5, practicing each day from today.
-- **Totals:** practiced, the day streak (one day off a week; and the
-  longest), sessions, songs by status, cards learned, lessons.
+- **Totals:** practiced, the day streak ("One day off a week keeps
+  it"; and the longest ever, as the range above it doesn't bound it),
+  sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each; a chart over
   days runs along the range's whole days to today, each session on the
   day it began where it began, over All from its
@@ -4465,8 +4490,12 @@ suggestion the user takes is recorded.
   slowest rep, cold runs aside; one lucky run would overstate it), a song
   at a time, titled as a record, "Fastest 5 clean runs in a row: Harbor
   Road", not as a tempo to play at, and saying under the title what it
-  plots: "Each day, the tempo you held for 5 clean runs in a row: the
-  slowest of the 5, in BPM (beats per minute)." Its full speed (its
+  plots: "Each day, the tempo you held for 5 clean runs in a row (if it
+  rose during them, the slowest counts), in BPM (beats per minute).",
+  never "fastest" beside "slowest", and best clean tempo's evidence
+  says the same of it, "Each day's fastest 5 clean runs in a row, held
+  at the slowest of the 5, … : the tempo the chart below draws". Its
+  full speed (its
   tempo as found, or as corrected in the player) is the goal line, and
   the tempo axis runs from the lower of the slowest point and 80% of
   full speed, rounded down to 10, to the higher of full speed and the
