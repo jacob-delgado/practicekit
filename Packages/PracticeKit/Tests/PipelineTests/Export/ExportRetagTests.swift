@@ -322,6 +322,79 @@ struct ExportRetagTests {
     }
 }
 
+/// The sheet's sentence on mixes renamed: at an old tempo, or named
+/// before their song had one.
+extension ExportRetagTests {
+    /// A mix made before its song had a tempo, named without one, is
+    /// renamed to give the tempo set since, and said so: never as a name
+    /// that gives an old tempo it never gave.
+    @Test func theSheetSaysMixesNamedWithoutATempoAreRenamedToGiveIt() async throws {
+        // Arrange: every mix made while the song had no tempo
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let imported = try await Self.importedSong(in: workspace)
+        var untimed = imported.facts
+        untimed.tempo = SongTempo()
+        let options = Self.options(.aac)
+        let made = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(
+                Song(
+                    id: imported.id, folder: imported.folder, stems: imported.stems,
+                    facts: untimed, coverArt: imported.coverArt)
+            ).files.count
+
+        // Act: counted once the tempo is set to 76
+        let plan = await SongExporter.plan(.chosen(Self.at(imported, bpm: 76)), options: options)
+
+        // Assert
+        #expect(plan.filesRenamed == made)
+        #expect(
+            plan.sentence
+                == "Every mix of Morning Tone is already made, in “mixes” in the song's folder "
+                + "in your library. To make them again, turn on “Replace mixes already made”. "
+                + "Renames \(made) mixes to give the song's tempo. Their sound doesn't change.")
+    }
+
+    /// Mixes of one song at its old tempo and another's named before it
+    /// had one are renamed together, each said as what it is.
+    @Test func theSheetSaysEachKindOfRenameApart() async throws {
+        // Arrange: Morning Tone's mixes at 152 BPM, Evening Tone's with no
+        // tempo
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let morning = try await Self.importedSong(in: workspace)
+        let file = try await workspace.writeTaggedSong(
+            named: "Evening.m4a", title: "Evening Tone", artist: "The Sines",
+            artwork: try CoverFixture.picture(as: .jpeg))
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: file)
+        let evening = try #require(try workspace.listed().first { $0.name == "Evening Tone" })
+        var untimed = evening.facts
+        untimed.tempo = SongTempo()
+        let options = Self.options(.aac)
+        let exporter = SongExporter(options: options, trashItem: workspace.trash.trash)
+        let timed = try await exporter.export(Self.at(morning, bpm: 152)).files.count
+        let named = try await exporter.export(
+            Song(
+                id: evening.id, folder: evening.folder, stems: evening.stems, facts: untimed,
+                coverArt: evening.coverArt)
+        ).files.count
+
+        // Act: counted once each is set to 76
+        let plan = await SongExporter.plan(
+            .every([Self.at(morning, bpm: 76), Self.at(evening, bpm: 76)]), options: options)
+
+        // Assert
+        #expect(plan.filesRenamed == timed + named)
+        #expect(
+            plan.sentence.contains(
+                "Renames \(timed) mixes whose names give the song's old tempo, and \(named) to "
+                    + "give the song's tempo. Their sound doesn't change."))
+    }
+}
+
 /// A mix's audio as it is stored, read with AudioToolbox.
 private enum StoredAudio {
     /// AudioToolbox's refusal to read a mix, by its status.

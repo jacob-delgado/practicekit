@@ -30,8 +30,12 @@ public struct ExportPlan: Equatable, Sendable {
     /// The mixes already made, which it keeps.
     public private(set) var filesKept = 0
     /// The mixes kept that were made for a tempo their song no longer
-    /// has, which it renames and retags rather than make again.
+    /// has, or before it had one, which it renames and retags rather than
+    /// make again.
     public private(set) var filesRenamed = 0
+    /// Of ``filesRenamed``, those named without a tempo, made before
+    /// their song had one.
+    private var filesRenamedUntimed = 0
     /// The mixes kept that were made before their song's artwork
     /// changed, which it gives the artwork rather than make again.
     public private(set) var filesGivenArtwork = 0
@@ -116,9 +120,11 @@ public struct ExportPlan: Equatable, Sendable {
     }
 
     /// Counts `count` mixes kept that it renames for their song's tempo
-    /// now.
-    mutating func add(renamed count: Int) {
+    /// now, `untimed` of them named without one, as made before their
+    /// song had a tempo.
+    mutating func add(renamed count: Int, untimed: Int) {
         filesRenamed += count
+        filesRenamedUntimed += untimed
     }
 
     /// Notes `song`, whose files couldn't be read to count them.
@@ -218,12 +224,20 @@ public struct ExportPlan: Equatable, Sendable {
     }
 
     /// The mixes it renames for their song's tempo now, said apart from
-    /// those it makes, and that only their names change; nil with none.
+    /// those it makes: those whose names give an old tempo, and those
+    /// named before their song had one, to give it; and that only their
+    /// names change. Nil with none.
     private var renaming: String? {
         guard filesRenamed > 0 else { return nil }
-        let one = filesRenamed == 1
-        return "Renames \(Self.mixes(filesRenamed)) whose \(one ? "name gives" : "names give") "
-            + "the song's old tempo. \(one ? "Its" : "Their") sound doesn't change."
+        let timed = filesRenamed - filesRenamedUntimed
+        let fromOldTempo =
+            timed > 0
+            ? "\(Self.mixes(timed)) whose \(timed == 1 ? "name gives" : "names give") "
+                + "the song's old tempo" : nil
+        let untimed = timed > 0 ? "\(filesRenamedUntimed)" : Self.mixes(filesRenamedUntimed)
+        let toGiveIt = filesRenamedUntimed > 0 ? "\(untimed) to give the song's tempo" : nil
+        let renamed = [fromOldTempo, toGiveIt].compactMap(\.self).joined(separator: ", and ")
+        return "Renames \(renamed). \(filesRenamed == 1 ? "Its" : "Their") sound doesn't change."
     }
 
     /// The mixes it gives their song's new artwork, said apart from those
