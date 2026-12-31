@@ -4517,8 +4517,9 @@ suggestion the user takes is recorded.
   plots: "Each day, the tempo you held for 5 clean runs in a row (if it
   rose during them, the slowest counts), in BPM (beats per minute).",
   never "fastest" beside "slowest", and best clean tempo's evidence
-  says the same of it, "Each day's fastest 5 clean runs in a row, held
-  at the slowest of the 5, … : the tempo the chart below draws". Its
+  says the same of it, "Each day's best tempo held for 5 clean runs in
+  a row (if it rose during them, the slowest counts), … : the tempo the
+  chart below draws". Its
   full speed (its
   tempo as found, or as corrected in the player) is the goal line, and
   the tempo axis runs from the lower of the slowest point and 80% of
