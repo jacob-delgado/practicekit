@@ -159,19 +159,27 @@ extension WindowPicture {
 
     /// The marks `pixels` draws on `ground`, in what isn't its, the
     /// commonest first: the color most of what is drawn shows, with its
-    /// mixes with the ground within ``edgeReach`` of it, its edges; then
-    /// the same of what is left, until 98 in 100 of what is drawn is a
-    /// mark's or its edges', the rest being where two marks' edges meet.
-    /// Each run drawn solid in a mark's mixes, which no edge is, apart
-    /// from the others, is a mark of its own
-    /// (``fainterRuns(among:in:on:mark:)``), with its pixels and edges
-    /// as a mark's (``isOwn(_:of:in:on:near:)``). None where nothing but
-    /// the ground is drawn. Nil past ``mostMarks``, or where what is left
-    /// holds a mark too small to count
-    /// (``holdsAnUnexplainedMark(_:in:among:)``).
-    static func marks(in pixels: Pixels, on ground: Ground) -> [UInt32]? {
+    /// mixes with the ground within ``edgeReach`` of it, its edges, as
+    /// `blend` reads them; then the same of what is left, until 98 in
+    /// 100 of what is drawn is a mark's or its edges', the rest being
+    /// where two marks' edges meet. Each run drawn solid in a mark's
+    /// mixes, which no edge is, apart from the others, is a mark of its
+    /// own (``fainterRuns(among:in:on:mark:)``), with its pixels and
+    /// edges as a mark's. None where nothing but the ground is drawn. Nil
+    /// past ``mostMarks``, or where what is left holds a mark too small
+    /// to count (``holdsAnUnexplainedMark(_:in:among:blend:)``).
+    static func marks(in pixels: Pixels, on ground: Ground, blend: EdgeBlend) -> [UInt32]? {
         let colors = pixels.colors
         let nearTheGround = pixels.within(edgeReach, of: ground.pixels)
+        /// Whether the pixel at `index` is `mark`'s or one of its edges':
+        /// a mix of the ground and the mark, by the ground or like the
+        /// mark. A fainter run's pixels further from the ground are its
+        /// own, so the icon a run of white's mixes draws, as graphite's
+        /// gray icons are, is one mark, not a second of its gray beside it.
+        func isOwn(_ index: Int, of mark: UInt32) -> Bool {
+            isMix(colors[index], of: ground.color, and: mark, blend: blend)
+                && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
+        }
         var left = Set(colors.indices.filter { !ground.pixels[$0] })
         let drawn = left.count
         var marks: [UInt32] = []
@@ -179,35 +187,18 @@ extension WindowPicture {
             guard marks.count < mostMarks,
                 let mark = commonest(in: counts(of: left.lazy.map { colors[$0] }))
             else { return nil }
-            let edges = left.filter {
-                isOwn($0, of: mark, in: colors, on: ground.color, near: nearTheGround)
-            }
+            let edges = left.filter { isOwn($0, of: mark) }
             marks.append(mark)
             left.subtract(edges)
             for fainter in fainterRuns(among: edges, in: pixels, on: ground, mark: mark) {
                 marks.append(fainter)
-                left = left.filter {
-                    !isOwn($0, of: fainter, in: colors, on: ground.color, near: nearTheGround)
-                }
+                left = left.filter { !isOwn($0, of: fainter) }
             }
         }
         guard marks.count <= mostMarks,
-            !holdsAnUnexplainedMark(left, in: pixels, among: ground.shades + marks)
+            !holdsAnUnexplainedMark(left, in: pixels, among: ground.shades + marks, blend: blend)
         else { return nil }
         return marks
-    }
-
-    /// Whether the pixel at `index` is `mark`'s or one of its edges': a
-    /// mix of `ground` and the mark, by the ground (`nearTheGround`) or
-    /// like the mark. A fainter run's pixels further from the ground are
-    /// its own, so the icon a run of white's mixes draws, as graphite's
-    /// gray icons are, is one mark, not a second of its gray beside it.
-    private static func isOwn(
-        _ index: Int, of mark: UInt32, in colors: [UInt32], on ground: UInt32,
-        near nearTheGround: [Bool]
-    ) -> Bool {
-        isMix(colors[index], of: ground, and: mark)
-            && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
     }
 
     /// Whether `left`, drawn pixels no mark's edges hold, holds two or more
@@ -216,13 +207,13 @@ extension WindowPicture {
     /// another hue after a text, which nothing would measure. One alone
     /// is where three colors meet, as at the corner of two marks' edges.
     private static func holdsAnUnexplainedMark(
-        _ left: Set<Int>, in pixels: Pixels, among colors: [UInt32]
+        _ left: Set<Int>, in pixels: Pixels, among colors: [UInt32], blend: EdgeBlend
     ) -> Bool {
         let pairs = colors.indices.flatMap { first in
             colors.indices.dropFirst(first + 1).map { (colors[first], colors[$0]) }
         }
         let unexplained = left.filter { index in
-            !pairs.contains { isMix(pixels.colors[index], of: $0.0, and: $0.1) }
+            !pairs.contains { isMix(pixels.colors[index], of: $0.0, and: $0.1, blend: blend) }
         }
         return pixels.groups(of: unexplained).contains { $0.count >= 2 }
     }
@@ -284,17 +275,78 @@ extension WindowPicture {
     /// the glyphs' edges measured lay within two and a half of it.
     private static let mixTolerance = 6.0
 
-    /// Whether `color` is a mix of `ground` and `glyph`: on the line
-    /// between them, in sRGB levels, within ``mixTolerance``.
-    private static func isMix(_ color: UInt32, of ground: UInt32, and glyph: UInt32) -> Bool {
+    /// How a glyph's edges blend into the ground they are drawn on, as
+    /// a frame's reading takes them.
+    enum EdgeBlend {
+        /// In sRGB levels, on the straight line between the two colors.
+        /// Every rule but the selection label's reads edges so. On the
+        /// dark sidebar and on grays, the Mac's own blend lies within a
+        /// level and a half of the line.
+        case straight
+        /// As the Mac blends text, in levels raised to the power 1.8, or
+        /// straight. On a ground as saturated as the yellow selection, the
+        /// Mac's blend lies up to eight levels off the straight line, past
+        /// ``mixTolerance``, and white's edges read as a second mark. Only
+        /// the selection label's rule, which asks whether a frame draws
+        /// white alone, reads edges so: read so by every rule, hundreds of
+        /// frames the window pictures hold, kept now, would be left out,
+        /// some losing a mark under 4.5:1, each unchecked.
+        case text
+    }
+
+    /// The power the Mac raises levels to as it blends text's edges.
+    private static let textGamma = 1.8
+
+    /// Whether `color` is a mix of `ground` and `glyph`: within
+    /// ``mixTolerance`` sRGB levels of a blend of the two, as `blend`
+    /// reads edges.
+    private static func isMix(
+        _ color: UInt32, of ground: UInt32, and glyph: UInt32, blend: EdgeBlend
+    ) -> Bool {
         let (point, start, end) = (levels(color), levels(ground), levels(glyph))
+        switch blend {
+        case .straight:
+            return isOnTheLine(point, from: start, to: end)
+        case .text:
+            return isOnTheLine(point, from: start, to: end)
+                || isOnTheTextBlend(point, from: start, to: end)
+        }
+    }
+
+    /// Whether `point` lies within ``mixTolerance`` of the straight line
+    /// from `start` to `end`, in sRGB levels.
+    private static func isOnTheLine(
+        _ point: [Double], from start: [Double], to end: [Double]
+    )
+        -> Bool
+    {
         let along = zip(end, start).map(-)
         let toPoint = zip(point, start).map(-)
-        let length = along.map { $0 * $0 }.reduce(0, +)
-        let share =
-            length > 0 ? min(max(zip(toPoint, along).map(*).reduce(0, +) / length, 0), 1) : 0
+        let share = nearestShare(toPoint, along: along)
         let away = zip(toPoint, along).map { $0 - share * $1 }
         return away.map { $0 * $0 }.reduce(0, +) <= mixTolerance * mixTolerance
+    }
+
+    /// Whether `point` lies within ``mixTolerance`` sRGB levels of a blend
+    /// of `start` and `end` made as the Mac blends text's edges, in
+    /// levels raised to the power ``textGamma``.
+    private static func isOnTheTextBlend(
+        _ point: [Double], from start: [Double], to end: [Double]
+    ) -> Bool {
+        let lift = { (levels: [Double]) in levels.map { pow($0 / 255, textGamma) } }
+        let (liftedStart, liftedEnd) = (lift(start), lift(end))
+        let along = zip(liftedEnd, liftedStart).map(-)
+        let share = nearestShare(zip(lift(point), liftedStart).map(-), along: along)
+        let blend = zip(liftedStart, along).map { pow($0 + share * $1, 1 / textGamma) * 255 }
+        let away = zip(point, blend).map(-)
+        return away.map { $0 * $0 }.reduce(0, +) <= mixTolerance * mixTolerance
+    }
+
+    /// The share of `along`, 0 to 1, whose end lies nearest `toPoint`,
+    /// both from the same start.
+    private static func nearestShare(_ toPoint: [Double], along: [Double]) -> Double {
+        let length = along.map { $0 * $0 }.reduce(0, +)
+        return length > 0 ? min(max(zip(toPoint, along).map(*).reduce(0, +) / length, 0), 1) : 0
     }
 
     /// The red, green and blue levels of an sRGB color, 0 to 255.

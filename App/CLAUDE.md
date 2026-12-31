@@ -936,10 +936,12 @@ The root's binding references apply; these are the decisions already made:
   accent tinted by the sidebar's glass (2026-12-30), and the HIG asks
   an app to use the system's selection, not to change it. It is left
   out only as the picture shows it, every mark in its frame white on a
-  ground that isn't the sidebar's, and only in the row and its cell: a
-  text the app colors there, darker or fainter, as forcing a name's
-  color did (`SongRow`), or puts in a group of its own, is judged as
-  the rest of the sidebar is. It is left out whatever the highlight's
+  ground that isn't the sidebar's, its edges read as the Mac blends
+  text, at about gamma 1.8, which on the yellow selection lies up to
+  eight levels off the straight line every other rule reads edges on,
+  and only in the row and its cell: a text the app colors there,
+  darker or fainter, as forcing a name's color did (`SongRow`), or
+  puts in a group of its own, is judged as the rest of the sidebar is. It is left out whatever the highlight's
   contrast, in every accent: the highlight is the person's accent, the
   white on it the system's drawing of it, as for every app, white on
   yellow at 1.6:1 and on graphite at 2.9:1 in Light Mode
