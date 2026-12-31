@@ -838,13 +838,18 @@ The root's binding references apply; these are the decisions already made:
   taken for words that all read (the canary's unseen line, which the
   sidebar's rule left out); so is one whose marks the picture can't tell
   apart (more than three, a cover's), or that holds a mark too small to
-  count of a color no mix of the others explains (a faint dot of another
-  hue after a text), or a frame of no place, or a picture of part of the
-  window, whose scale reads 0 and fails the audit. A rule needing a fact
-  the filter lacks takes the stricter reading: a first mark whose label
-  isn't known is a word, held to 4.5:1. A new rule leaves out only what
-  its picture tests show reads well, each with a test that keeps the
-  issue where it doesn't.
+  count of a color no mix of the others explains (a faint dot of
+  another hue after a text), or a frame of no place, or a picture of
+  part of the window, whose scale reads 0 and fails the audit. A rule
+  needing a fact the filter lacks takes the stricter reading: a first
+  mark whose label isn't known is a word, held to 4.5:1. An issue is
+  settled by the windows' read, without looking its element up, only
+  by where its element is (behind a sheet, not drawn whole, past the
+  window): what the picture shows is measured in the frame of the
+  element flagged, never in a read element of the same words, as a
+  menu's, outside the windows read, may share them. A new rule leaves
+  out only what its picture tests show reads well, each with a test
+  that keeps the issue where it doesn't.
 
   **The app's own text on a material is measured, not left out.** The
   sidebar, a popover's own window and the inspector column hold what
