@@ -31,7 +31,10 @@ public struct TakeSave: Sendable {
     }
 
     /// Saves the take off the main actor, counted as its ID until it is
-    /// written; the task gives its row.
+    /// written; the task gives its row. Once: a second save of the same
+    /// take would write its file twice at once, and the first to end
+    /// would stop the count Quit waits on while the second still writes.
+    /// A save that failed is saved again with ``again()``.
     public func start() -> Task<TakeFacts, any Error> {
         TakeSaves.save(
             recording, as: id, recordedBy: person, at: recordedAt, in: folder,
@@ -39,7 +42,11 @@ public struct TakeSave: Sendable {
     }
 
     /// Saves the take again, now, as Try Again does once its save failed:
-    /// the same take, under the same ID. Returns its row.
+    /// the same take, under the same ID. Returns its row. On the main
+    /// actor, as the window's notice and Quit try every failed save: at
+    /// once, each knowing whether it worked before Quit goes on (the
+    /// library's problems, `LibraryProblems.Work.atOnce`), which a save
+    /// off the main actor couldn't tell them in time.
     public func again() throws -> TakeFacts {
         try TakeFiles.save(
             recording.take(id: id), recordedBy: person, at: recordedAt, in: folder,
