@@ -327,6 +327,39 @@ final class ContrastInPictureUITests: UITestCase {
         XCTAssertFalse(isMisjudged, "a faint run after heavy figures is kept")
     }
 
+    /// Graphite's Journal row in Dark Mode: an icon in a gray that lies
+    /// between the sidebar and white, #8C8D8E, seven pixels wide and nine
+    /// tall, then more pixels of words in white. The icon's pixels by the
+    /// ground are white's edges and drawn solid, a mark of its own; those
+    /// further in are that mark's too, not a second mark of the same
+    /// gray, which, drawn on the first, was measured against it at 1:1.
+    /// So the icon, at 4.4:1, is the row's, and the row is left out: the
+    /// audit failed it in Tab and Modes, where it reads well (2026-12-30).
+    func testAGrayIconWiderThanItsEdgesIsOneMark() throws {
+        // Arrange
+        let frame = CGRect(x: 102, y: 104, width: 16, height: 10)
+        let label = LabelWidths(whole: 8, firstWord: 4)
+        let row = try WindowPicture.drawn(
+            (0..<1_600).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                if (12...20).contains(row), (6...12).contains(column) { return 0x8C8D8E }
+                if (10...25).contains(row), (18...34).contains(column), column % 2 == 0 {
+                    return 0xFFFFFF
+                }
+                return dither[(row + column) % 2]
+            },
+            width: 40)
+
+        // Act
+        let marks = row.drawing(in: frame)?.marks
+        let isLeftOut = XCUIApplication.AuditFilter.isLeftOutInSidebar(
+            framed: frame, labeled: label, in: row)
+
+        // Assert
+        XCTAssertEqual(marks?.count, 2, "the icon and the words: \(row.reading(of: frame))")
+        XCTAssertTrue(isLeftOut, "a row whose gray icon and white words read well is left out")
+    }
+
     /// Black text and, after it, four pixels of a pale yellow, 1.3:1, a
     /// faint dot of another hue, too few to count as a mark: no mix of the
     /// text's colors explains it, so the frame isn't one text's, and the

@@ -114,7 +114,8 @@ extension WindowPicture {
     /// the same of what is left, until 98 in 100 of what is drawn is a
     /// mark's or its edges', the rest being where two marks' edges meet.
     /// A run drawn solid in one of a mark's mixes, which no edge is, is a
-    /// mark of its own (``fainterRun(among:in:ground:mark:)``). None where
+    /// mark of its own (``fainterRun(among:in:ground:mark:)``), with its
+    /// pixels and edges as a mark's (``isOwn(_:of:in:on:near:)``). None where
     /// nothing but the ground is drawn. Nil past ``mostMarks``, or where
     /// what is left holds a mark too small to count
     /// (``holdsAnUnexplainedMark(_:in:among:)``).
@@ -128,22 +129,37 @@ extension WindowPicture {
             guard marks.count < mostMarks,
                 let mark = commonest(in: counts(of: left.lazy.map { colors[$0] }))
             else { return nil }
-            let edges = left.filter { index in
-                isMix(colors[index], of: ground.color, and: mark)
-                    && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
+            let edges = left.filter {
+                isOwn($0, of: mark, in: colors, on: ground.color, near: nearTheGround)
             }
             marks.append(mark)
+            left.subtract(edges)
             if let fainter = fainterRun(
                 among: edges, in: pixels, ground: ground.color, mark: mark)
             {
                 marks.append(fainter)
+                left = left.filter {
+                    !isOwn($0, of: fainter, in: colors, on: ground.color, near: nearTheGround)
+                }
             }
-            left.subtract(edges)
         }
         guard marks.count <= mostMarks,
             !holdsAnUnexplainedMark(left, in: pixels, among: ground.shades + marks)
         else { return nil }
         return marks
+    }
+
+    /// Whether the pixel at `index` is `mark`'s or one of its edges': a
+    /// mix of `ground` and the mark, by the ground (`nearTheGround`) or
+    /// like the mark. A fainter run's pixels further from the ground are
+    /// its own, so the icon a run of white's mixes draws, as graphite's
+    /// gray icons are, is one mark, not a second of its gray beside it.
+    private static func isOwn(
+        _ index: Int, of mark: UInt32, in colors: [UInt32], on ground: UInt32,
+        near nearTheGround: [Bool]
+    ) -> Bool {
+        isMix(colors[index], of: ground, and: mark)
+            && (nearTheGround[index] || contrast(colors[index], mark) < groundLike)
     }
 
     /// Whether `left`, drawn pixels no mark's edges hold, holds two or more
