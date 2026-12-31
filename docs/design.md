@@ -1559,11 +1559,15 @@ shift every later layer; tempo and length lock once a loop exists.
   follows the person's choices, not the window's width. Beside the steps
   the player never goes narrower than 240 points (the session sets it;
   the library's player has no minimum of its own), and has about 320 at
-  a 922-point window. While the session's screen shows the mixer the
-  window is at least 841 points wide (the steps' 300, the player's 240
-  and the mixer's 300 as it opens), so the mixer opened in a narrower
-  window widens it, and never covers the player; elsewhere the window's
-  least is 760.
+  a 922-point window. While the mixer is kept open on the session's
+  screen, whatever the step shows, the window is at least 841 points
+  wide (the steps' 300, the player's 240 and the mixer's 300 as it
+  opens), and 240 more while the person shows the sidebar beside it, so
+  the mixer opened in a narrower window widens it once, and a step
+  without a song doesn't narrow it again. On a screen too narrow for
+  all of it (CI's 1024 points, the sidebar shown) it fills the screen
+  and the player gives up the rest. Elsewhere the window's least is
+  760.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*

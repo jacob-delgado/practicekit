@@ -148,7 +148,8 @@ struct MainWindow: View {
             )
             .modifier(
                 RoomForTheSessionsMixer(
-                    session: session, onTheSessionsScreen: library.selection == .today))
+                    session: session, onTheSessionsScreen: library.selection == .today,
+                    columns: columns, window: models.window))
     }
 
     /// The columns and the bar below them, with the first part of the

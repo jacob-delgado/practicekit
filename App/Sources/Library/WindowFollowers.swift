@@ -102,22 +102,26 @@ struct SidebarGivesWay: ViewModifier {
     }
 
     private var room: SessionRoom {
-        SessionRoom(
-            focus: session?.isFocused == true, mixerKeptOpen: session?.mixerKeptOpen == true,
-            onTheSessionsScreen: onTheSessionsScreen)
+        SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
     }
 }
 
-/// The window kept wide enough, while the session's screen shows its
-/// mixer, for the steps' panel, the player at its floor
-/// (``PlayerView/minimumWidth``) and the mixer as it opens, side by
-/// side: the window grows as the mixer opens in one narrower, as an
-/// inspector's column is never laid over the content. Elsewhere the
-/// window's own minimum holds.
+/// The window kept wide enough, while the mixer is kept open on the
+/// session's screen, for the sidebar as it shows, the steps' panel, the
+/// player at its floor (``PlayerView/minimumWidth``) and the mixer as it
+/// opens, side by side, never past its screen: the window grows as the
+/// person opens the mixer, as an inspector's column is never laid over
+/// the content, and holds still from a step with a song to one without
+/// (``SessionRoom/leastWindowWidth(beside:sidebar:screen:)``). Elsewhere
+/// the window's own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
+    /// The window's columns, the sidebar's among them unless put away.
+    let columns: NavigationSplitViewVisibility
+    /// The window, whose screen it never outgrows.
+    let window: NSWindow?
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer as it opens. The panel's 300 is `StepsPanel`'s frame in
@@ -125,10 +129,27 @@ struct RoomForTheSessionsMixer: ViewModifier {
     static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.idealWidth
 
     func body(content: Content) -> some View {
-        content.frame(minWidth: showsMixer ? Self.width : nil)
+        content.frame(minWidth: leastWidth.map { CGFloat($0) })
     }
 
-    private var showsMixer: Bool { onTheSessionsScreen && session?.showsMixer == true }
+    private var leastWidth: Double? {
+        let room = SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
+        return room.leastWindowWidth(
+            beside: Self.width, sidebar: columns == .sidebarAway ? nil : SidebarWidth.ideal,
+            screen: window?.screen.map { Double($0.visibleFrame.width) })
+    }
+}
+
+extension SessionRoom {
+    /// The room `session` needs, on its screen or not,
+    /// `onTheSessionsScreen`: the person's own choices, Focus and the
+    /// mixer kept open, never what the step shows.
+    @MainActor
+    init(of session: SessionModel?, onTheSessionsScreen: Bool) {
+        self.init(
+            focus: session?.isFocused == true, mixerKeptOpen: session?.mixerKeptOpen == true,
+            onTheSessionsScreen: onTheSessionsScreen)
+    }
 }
 
 /// The split view's columns with the sidebar put away, for the session's

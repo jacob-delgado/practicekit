@@ -93,8 +93,17 @@ struct LibrarySidebar<SongMenu: View>: View {
         // showing faintly behind the link's.
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .navigationTitle("Library")
-        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+        .navigationSplitViewColumnWidth(min: SidebarWidth.least, ideal: SidebarWidth.ideal)
     }
+}
+
+/// The library sidebar's widths, whatever its song menu.
+enum SidebarWidth {
+    /// The narrowest it goes.
+    static let least: CGFloat = 200
+    /// Its width as the window first shows it, which the room for the
+    /// session's mixer counts beside it.
+    static let ideal: CGFloat = 240
 }
 
 /// The sidebar at its width in the window's first size, `groups` listed
