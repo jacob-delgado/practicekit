@@ -103,20 +103,17 @@ struct TempoMarks: ChartContent {
 }
 
 /// The tempo chart's series, by name, with each one's color and shape:
-/// all the song's tempo in one color, warm and cold, told apart by shape;
-/// a miss gray, never red; the whole song behind a section's line gray, a
-/// reference, as the full speed is.
+/// all the song's tempo in one color, warm and cold, told apart by shape:
+/// the app's chart series (`Color.chartSeries`), never the accent, which
+/// the person picks: a yellow one reads about 1.5:1 on white, and a
+/// graphite one is the gray of a miss. A miss is gray, never red; the
+/// whole song behind a section's line gray, a reference, as the full
+/// speed is. The series holds 3.5:1 on the chart's white (#FFFFFF) in
+/// light and 5.2:1 on #1E1E1E in dark (#0088FF and #0091FF in the
+/// renders), but only 3.0:1 on the window's gray (#ECECEC): moved off the
+/// white, it needs measuring again.
 @MainActor
 enum TempoSeries {
-    /// The song's tempo, warm and cold: the system's blue, never the
-    /// accent, which the person picks: a yellow one reads about 1.5:1 on
-    /// white, under the 3:1 a mark needs, and a graphite one is the gray
-    /// of a miss. Measured in the previews' renders, the blue holds 3.5:1
-    /// on the chart's white (#FFFFFF) in light and 5.2:1 on #1E1E1E in
-    /// dark, but only 3.0:1 on the window's gray (#ECECEC): moved off the
-    /// white, it needs measuring again.
-    nonisolated static let tempoColor = Color.blue
-
     /// The line's name, as the legend says it.
     static var held: String { "\(PracticeRules().cleanToPass) clean runs in a row" }
     /// The whole song's line behind a section's.
@@ -124,7 +121,7 @@ enum TempoSeries {
 
     static var names: [String] { [held, wholeSong] + ColdRunKind.allCases.map(\.name) }
     static var colors: [Color] {
-        [tempoColor, Color.gray] + ColdRunKind.allCases.map(\.color)
+        [Color.chartSeries, Color.gray] + ColdRunKind.allCases.map(\.color)
     }
     static var shapes: [AnyChartSymbolShape] {
         [AnyChartSymbolShape(.circle), AnyChartSymbolShape(.circle)]
@@ -171,5 +168,5 @@ enum ColdRunKind: CaseIterable {
         }
     }
 
-    var color: Color { self == .missed ? .gray : TempoSeries.tempoColor }
+    var color: Color { self == .missed ? .gray : .chartSeries }
 }
