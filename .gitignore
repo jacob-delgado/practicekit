@@ -11,9 +11,12 @@ PracticeKit.xcodeproj/project.pbxproj
 PracticeKit.xcodeproj/swift-files.xcfilelist
 DerivedData/
 
-# Claude Code: local settings and memory stay local; path-scoped rules are shared.
+# Claude Code: a person's own settings stay local; the project's rules,
+# reviewer agents and skills are shared.
 .claude/*
 !.claude/rules/
+!.claude/agents/
+!.claude/skills/
 
 # xcode-build-server: a local editor setup (holds this Mac's paths)
 buildServer.json
