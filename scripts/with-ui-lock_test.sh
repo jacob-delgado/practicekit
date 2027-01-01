@@ -32,6 +32,12 @@ fresh() {
 # case instead of hanging the test.
 readonly limit=30
 
+# token_of prints the token a run of the process would hold: its pid and
+# when it started.
+token_of() {
+  printf 'pid %s %s' "$1" "$(LC_ALL=C ps -o lstart= -p "$1")"
+}
+
 expect_output pass "a command runs when no one holds the lock" "ran" \
   within "${limit}" "${locked_run[@]}" echo ran
 expect_exit 7 "a command that fails exits as it does" \
@@ -74,7 +80,7 @@ locks_while_waiting() {
   rm -f "${workdir}/ran-after-lock" "${answers}"
   sleep 30 &
   holder=$!
-  printf 'pid %s 1\nanother run\n' "${holder}" >"${lock_dir}/ui-test.lock"
+  printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
   # The screen is unlocked as the run starts, locked once it has waited.
   # shellcheck disable=SC2016 # the stand-in expands it
   printf '#!/usr/bin/env bash\necho >>"%s"\n[[ $(wc -l <"%s") -gt 1 ]]\n' \
@@ -103,7 +109,7 @@ stopped_while_waiting() {
   fresh
   sleep 30 &
   holder=$!
-  printf 'pid %s 1\nanother run\n' "${holder}" >"${lock_dir}/ui-test.lock"
+  printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
   "${locked_run[@]}" true &
   waiter=$!
   sleep 2
@@ -129,10 +135,11 @@ waits_for() {
   sleep 30 &
   holder=$!
   if [[ "${how}" == lock ]]; then
-    printf 'pid %s 1\nanother run\n' "${holder}" >"${lock_dir}/ui-test.lock"
+    printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
   else
     mkdir -p "${lock_dir}/ui-test.queue"
-    echo "another run" >"${lock_dir}/ui-test.queue/1-${holder}"
+    printf '%s\nanother run\n' "$(token_of "${holder}")" \
+      >"${lock_dir}/ui-test.queue/1-${holder}"
   fi
   "${locked_run[@]}" touch "${marker}" &
   local waiter=$!
@@ -169,6 +176,29 @@ takes_over_a_dead_lock() {
 expect_output pass "a lock left by a process that's gone is taken over" \
   "taking over a lock left by pid" within "${limit}" takes_over_a_dead_lock
 
+# outlives_a_restart <how> leaves a lock (<how> = lock) or an older ticket
+# (<how> = ticket) whose pid a live process has since taken, as after a
+# restart, and fails unless the run takes its turn anyway.
+outlives_a_restart() {
+  local how="$1" other stale
+  fresh
+  sleep 30 &
+  other=$!
+  stale="pid ${other} Thu Jan  1 00:00:00 2026"
+  if [[ "${how}" == lock ]]; then
+    printf '%s\nan old run\n' "${stale}" >"${lock_dir}/ui-test.lock"
+  else
+    mkdir -p "${lock_dir}/ui-test.queue"
+    printf '%s\nan old run\n' "${stale}" >"${lock_dir}/ui-test.queue/1-${other}"
+  fi
+  "${locked_run[@]}" echo ran
+  kill "${other}"
+}
+expect_output pass "a lock whose pid another process took since is taken over" \
+  "ran" within "${limit}" outlives_a_restart lock
+expect_output pass "a ticket whose pid another process took since is dropped" \
+  "ran" within "${limit}" outlives_a_restart ticket
+
 # only_first_in_line_takes_over leaves a lock naming a process that's
 # gone, with a live run queued ahead of the one it starts. Breaking a dead
 # lock while another waiter can take the lock lets both remove it, one of
@@ -185,7 +215,7 @@ only_first_in_line_takes_over() {
   sleep 30 &
   ahead=$!
   mkdir -p "${lock_dir}/ui-test.queue"
-  echo "a run ahead" >"${lock_dir}/ui-test.queue/1-${ahead}"
+  printf '%s\na run ahead\n' "$(token_of "${ahead}")" >"${lock_dir}/ui-test.queue/1-${ahead}"
   "${locked_run[@]}" touch "${marker}" &
   waiter=$!
   sleep 3

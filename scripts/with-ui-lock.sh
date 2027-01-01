@@ -14,10 +14,12 @@
 #
 # First come, first served: each waiter files a ticket, <epoch>-<pid>, in
 # ui-test.queue, and only the oldest live one may take ui-test.lock, so
-# runs back to back can't shut out one that queued earlier. The lock's
-# first line is its holder's token; the exit trap removes the lock only
-# while it holds that token. A lock or ticket whose process is gone is
-# taken over, the lock only by the run first in line.
+# runs back to back can't shut out one that queued earlier. A ticket's
+# first line, and the lock's, is its run's token: its pid and when that
+# process started, so a pid another process takes after a restart doesn't
+# pass for the run. The exit trap removes the lock only while it holds
+# this run's token. A lock or ticket whose process is gone is taken over,
+# the lock only by the run first in line.
 #
 # A locked screen fails every UI test ("Failed to activate"), so nothing
 # runs then. The command runs under caffeinate, so the Mac doesn't sleep
@@ -44,7 +46,13 @@ readonly lock_dir
 readonly lock="${lock_dir}/ui-test.lock" queue="${lock_dir}/ui-test.queue"
 readonly poll="${UI_LOCK_POLL:-20}"
 readonly hold_seconds=2700
-token="pid $$ $(date +%s)"
+# process_start prints when a process started, or nothing once it's gone.
+#   process_start <pid>
+process_start() {
+  LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null || true
+}
+
+token="pid $$ $(process_start $$)"
 readonly token
 ticket=""
 
@@ -68,31 +76,34 @@ release() {
   fi
 }
 
+# holder_alive exits 0 while the run a token names goes on: its pid is a
+# process that started when the token says.
+#   holder_alive <token>
+holder_alive() {
+  local rest="${1#pid }" pid start
+  [[ "$1" == "pid "* ]] || return 1
+  pid="${rest%% *}"
+  start="${rest#* }"
+  [[ -n "${start}" && "$(process_start "${pid}")" == "${start}" ]]
+}
+
 # first_in_queue exits 0 when this run's ticket is the oldest live one,
-# dropping the tickets of processes that are gone.
+# dropping the tickets of runs that are gone.
 first_in_queue() {
-  local entry pid tickets=()
+  local entry tickets=()
   shopt -s nullglob
   tickets=("${queue}"/*)
   shopt -u nullglob
+  # shellcheck disable=SC2310 # holder_alive only returns a status
   while read -r entry; do
     [[ -n "${entry}" ]] || continue
-    pid="${entry#*-}"
-    if kill -0 "${pid}" 2>/dev/null; then
+    if holder_alive "$(head -1 "${queue}/${entry}" 2>/dev/null || true)"; then
       [[ "${entry}" == "${ticket}" ]]
       return
     fi
     rm -f "${queue}/${entry}"
   done < <(printf '%s\n' ${tickets[@]+"${tickets[@]##*/}"} | sort -t- -k1,1n -k2,2n)
   return 0
-}
-
-# holder_alive exits 0 while the process a lock's token names runs.
-#   holder_alive <token>
-holder_alive() {
-  local pid
-  pid="$(awk '$1 == "pid" {print $2}' <<<"$1")"
-  [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null
 }
 
 # break_dead_lock takes a lock whose holder is gone out of the way. It
@@ -119,7 +130,7 @@ take_lock() {
   local label="$1" holder
   mkdir -p "${queue}"
   ticket="$(date +%s)-$$"
-  echo "${label}" >"${queue}/${ticket}"
+  printf '%s\n%s\n' "${token}" "${label}" >"${queue}/${ticket}"
   trap release EXIT
   trap 'release; exit 130' INT
   trap 'release; exit 143' TERM
