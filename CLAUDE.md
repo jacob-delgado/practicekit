@@ -142,7 +142,8 @@ When Xcode's MCP server is connected, build, read diagnostics and render
 previews through it (skill `xcode-mcp`); `just` stays the gate. The project
 file is Xcode's: change it with Xcode's tools. A view change is looked at in
 a rendered preview, not assumed. The `UI` test plan never runs through
-Xcode's test tools. Unattended, builds, unit tests and previews run with the
+Xcode's test tools: before `RunAllTests`, `XcodeListTestPlans` must show
+`Unit` active. Unattended, builds, unit tests and previews run with the
 screen locked, UI tests don't; a tool that hangs or refuses as a session
 starts means Xcode is waiting for the person to approve the agent: say so.
 
