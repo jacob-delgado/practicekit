@@ -5,11 +5,14 @@ import XCTest
 final class MixerDividerUITests: UITestCase {
     /// The mixer's divider dragged narrower moves it, and dragged wider
     /// stops it where the player keeps its floor, never resizing the
-    /// window. Closed after a drag, the mixer gives the window back: the
-    /// glue into the mixer's limit (`ColumnWidths`, read by
-    /// `MixerColumn`), whose rule `SidebarHoldTests` pins.
+    /// window. Closed after a drag, the mixer gives the window back, and
+    /// opened again it comes back at the width it was dragged to, the
+    /// window grown for that width: the glue into the mixer's limit
+    /// (`ColumnWidths`, read by `MixerColumn`) and into what the room
+    /// counts (`RoomCount`), whose rules `SidebarHoldTests` and
+    /// `RoomCountTests` pin.
     @MainActor
-    func testTheMixersDividerStopsAtThePlayersFloorAndGivesTheWindowBack() throws {
+    func testTheMixersDividerStopsAtThePlayersFloorAndOpensAgainWhereLeft() throws {
         // Arrange: Song Parts' step in the smallest window, the mixer shown
         let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
         app.startSession(song: "Song Parts")
@@ -42,6 +45,19 @@ final class MixerDividerUITests: UITestCase {
         XCTAssertLessThan(dragged, opened - 10, "the mixer narrower")
         XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer closed")
         assertTheWindowIsBack(at: beforeTheMixer, in: app)
+
+        // Act: opened again
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: at the width it was dragged to, the window grown for it
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown again")
+        XCTAssertTrue(
+            eventually(within: 5, for: "the mixer's width") {
+                abs(window.frame.width - (Self.stepsAndPlayersFloor + dragged)) < 1
+            },
+            "the window \(window.frame.width) wide for the mixer at \(dragged)")
+        XCTAssertEqual(mixer.frame.width, dragged, accuracy: 1, "the mixer as it was left")
+        assertThePlayerIsAtItsFloor(in: app)
     }
 
     /// The sidebar shown beside the mixer: its divider dragged narrower
@@ -106,6 +122,8 @@ final class MixerDividerUITests: UITestCase {
 /// How a divider is dragged, and what it's checked by: the player at its
 /// floor, and the window still.
 extension MixerDividerUITests {
+    /// The steps' panel and its divider, and the player at its floor.
+    private static let stepsAndPlayersFloor = 541.0
     /// The player's floor beside the steps, `PlayerView.minimumWidth`.
     private static let playersFloor = 240.0
     /// The mixer's least, `MixerInspector.minimumWidth`.
