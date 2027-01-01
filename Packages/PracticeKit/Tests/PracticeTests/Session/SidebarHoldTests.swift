@@ -302,12 +302,12 @@ extension SidebarHoldTests {
         Growth(from: 900, to: 1081, left: 181, why: "the sidebar shown, with some room"),
         Growth(from: 760, to: 1081, left: 240, why: "the mixer and the sidebar at once"),
         Growth(from: 760, to: 841, left: 0, why: "the mixer opened, the sidebar away"),
-        Growth(from: 1081, to: 1131, left: 0, why: "the shown sidebar dragged wider"),
+        Growth(from: 1081, to: 1131, left: 0, why: "the mixer opened wider than it was"),
     ]
 
     /// Only a sidebar coming in where the window had no room for one
-    /// grows it left; one already shown, dragged wider, grows it right
-    /// under the pointer, as the mixer does.
+    /// grows it left; the mixer, opened beside a sidebar shown, grows it
+    /// right.
     @Test(arguments: growths)
     func onlyASidebarComingInGrowsTheWindowLeft(_ growth: Growth) {
         // Act
@@ -316,6 +316,59 @@ extension SidebarHoldTests {
 
         // Assert
         #expect(left == growth.left)
+    }
+
+    /// A column beside the session's player dragged wider in a window
+    /// `window` wide, the other column at `other`, and the widest it
+    /// goes.
+    struct Drag: Sendable, CustomTestStringConvertible {
+        let window: Double
+        let other: Double
+        let least: Double
+        let most: Double?
+        let widest: Double
+        let why: String
+        var testDescription: String { why }
+    }
+
+    /// The steps, their divider and the player at its floor.
+    private static let besideTheColumns = 541.0
+
+    private static let drags: [Drag] = [
+        Drag(
+            window: 1081, other: 300, least: 200, most: nil, widest: 240,
+            why: "the sidebar, in the room made for it, stops where it is"),
+        Drag(
+            window: 1200, other: 300, least: 200, most: nil, widest: 359,
+            why: "the sidebar, in a wider window, stops at the player's floor"),
+        Drag(
+            window: 760, other: 0, least: 200, most: nil, widest: 219,
+            why: "the sidebar, without the mixer, in the smallest window"),
+        Drag(
+            window: 1024, other: 300, least: 200, most: nil, widest: 200,
+            why: "the sidebar keeps its own least where the floor can't hold"),
+        Drag(
+            window: 841, other: 0, least: 260, most: 360, widest: 300,
+            why: "the mixer, in the room made for it, stops where it is"),
+        Drag(
+            window: 1400, other: 240, least: 260, most: 360, widest: 360,
+            why: "the mixer, with room to spare, stops at its own widest"),
+        Drag(
+            window: 1024, other: 240, least: 260, most: 360, widest: 260,
+            why: "the mixer keeps its own least where the floor can't hold"),
+    ]
+
+    /// A divider dragged stops at the player's floor, never resizing the
+    /// window, within the column's own least and widest.
+    @Test(arguments: drags)
+    func aColumnDraggedWiderStopsAtThePlayersFloor(_ drag: Drag) {
+        // Act
+        let widest = SessionRoom.widestColumn(
+            inWindow: drag.window, beside: Self.besideTheColumns, other: drag.other,
+            least: drag.least, most: drag.most)
+
+        // Assert
+        #expect(widest == drag.widest)
     }
 
     @Test(arguments: [760.0, 700])
