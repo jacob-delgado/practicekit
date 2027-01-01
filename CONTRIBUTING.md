@@ -114,7 +114,11 @@ same way:
 - **Project settings** (`.claude/settings.json`) turn on the shared
   plugins and deny the commands that would publish a release, push a
   version tag, run the release workflow or read a signing key: releases
-  are the maintainer's.
+  are the maintainer's. The deny list is a guardrail against a slip, not
+  a boundary: a rule matches a command as it is written, so the same
+  action written another way gets through. The rule in `CLAUDE.md`, the
+  `release` environment's required reviewer and `merge-when-green`'s
+  refusal of the release pull request are what hold.
 
 ### First run, once a clone
 
@@ -248,7 +252,9 @@ One-time setup, in the repository's settings:
 1. Make the update signing key with Sparkle 2's `generate_keys` (in Sparkle's
    release download, `bin/generate_keys`); it keeps the key in your login
    keychain. `generate_keys -p` prints the public key; `generate_keys -x
-   key.txt` exports the private key, to paste into GitHub and then delete.
+   sparkle-private-key.txt` exports the private key, to paste into GitHub
+   and then delete. Claude Code's project settings deny reading a file of
+   that name (or `key.txt`) anywhere on the Mac.
 2. **Variables**: `SPARKLE_PUBLIC_KEY`, the public key. It is built into the
    app; without it the release build stops, because the app could never
    update.
