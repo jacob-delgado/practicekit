@@ -98,6 +98,12 @@ mechanical ones; review looks for:
   amount).
 - **Coverage floors live in `justfile`.** They guard against regressions
   and are not targets: never contort a design to reach a number.
+- **A time limit guards only a wait that might never end**, never work
+  that yields to other tests, and allows for the whole target's run:
+  Swift Testing starts a target's tests together, so a limit counts from
+  then (`Packages/PracticeKit/CLAUDE.md`, *Tests*, has the case). A limit
+  that fails in a full run: one on work comes out; one on a wait gets
+  room.
 - **A rule gets a unit test; a UI test checks what only the app shows**: a
   flow, a screen's state, keyboard and VoiceOver reach, the audit, a view's
   own decisions, and the app's glue into a rule (`App/CLAUDE.md`, *What a
