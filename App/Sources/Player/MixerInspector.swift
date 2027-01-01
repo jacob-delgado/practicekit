@@ -204,15 +204,13 @@ private struct SoloSwitch: View, Equatable {
     let model: PlayerModel
 
     var body: some View {
-        // "Solo" can read as a guitar solo, or a song's part named Solo;
-        // the help and VoiceOver name the instrument it solos, and say
-        // that two parts set to Solo both play.
+        // "Solo", every mixer's word, can read as a song's part named
+        // Solo; the help and VoiceOver say what it does, for the
+        // instrument it solos, and that two parts set to Solo both play.
         Toggle("Solo", isOn: model.stripBinding(stem, \.isSoloed, showing: isOn))
             .accessibilityLabel("Solo \(stem.displayName)")
-            .accessibilityHint("Plays only \(stem.displayName).")
-            .help(
-                "Solo \(stem.displayName): hear only \(stem.displayName), and any other part set "
-                    + "to Solo")
+            .accessibilityHint("Hear only \(stem.displayName).")
+            .help("Hear only \(stem.displayName), and any other part set to Solo")
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
