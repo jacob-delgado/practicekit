@@ -270,6 +270,10 @@ test-ui-shard shard shards: check-launch
 test-ui-coverage folder:
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
 
+# Watch a pull request's CI until a job fails, a new run or attempt starts, or the run ends
+watch-pr pr:
+    scripts/watch-pr.sh {{ pr }}
+
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-targets lint-privacy lint-notice lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
