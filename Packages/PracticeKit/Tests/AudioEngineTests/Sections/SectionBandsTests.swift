@@ -8,12 +8,35 @@ import Testing
 /// at least a letter.
 struct SectionBandsTests {
     /// Where `sections`, one row of a 200-second song, are drawn on a
-    /// strip 200 points wide, a point a second, each letter 7 points.
-    private static func placing(_ sections: [SongSection]) -> [BandPlace] {
+    /// strip 200 points wide, a point a second, each letter 7 points, the
+    /// sections `rigB` names playing Rig B.
+    private static func placing(
+        _ sections: [SongSection], rigB: Set<String> = []
+    ) -> [BandPlace] {
         let placed = SectionBands.placing(
-            [sections], width: 200, duration: 200, title: \.name,
+            [sections], width: 200, duration: 200,
+            title: { section in
+                rigB.contains(section.name)
+                    ? BandTitle(name: section.name, kept: " · Rig B", keptInLetters: "·B")
+                    : BandTitle(name: section.name)
+            },
             measure: { CGFloat($0.count * 7) })
         return sections.compactMap { placed[$0.id] }
+    }
+
+    /// `name`'s band `length` points long between two with no room beside
+    /// it for a flag.
+    private static func hemmedIn(
+        _ name: String, length: Double, rigB: Bool = false
+    ) throws
+        -> BandPlace
+    {
+        let sections = [
+            SongSection(name: name, start: 0, end: length),
+            SongSection(name: "Pre", start: length, end: length + 24),
+            SongSection(name: "Verse", start: length + 24, end: 200),
+        ]
+        return try #require(Self.placing(sections, rigB: rigB ? [name] : []).first)
     }
 
     @Test func aShortBandKeepsItsLengthAndTheNextStartsLater() {
@@ -101,6 +124,43 @@ struct SectionBandsTests {
 
         // Assert
         #expect(intro.name == .letters(letters))
+    }
+
+    /// A name cut short says so, "In…", as "In" or "Int" reads as a
+    /// word.
+    @Test func aCutNameKeepsItsEllipsis() throws {
+        // Arrange: "In…" and "Int" both fit a 32-point band's 24 points
+        let length = 32.0
+
+        // Act
+        let intro = try Self.hemmedIn("Intro", length: length)
+
+        // Assert
+        #expect(intro.name == .letters("In…"))
+    }
+
+    /// A band playing a rig cuts its name first and keeps the rig whole
+    /// inside it, "Guitar… · Rig B", where three letters and "…" fit
+    /// with it; never the rig cut, "Guitar Solo · Ri…".
+    @Test(arguments: [
+        (110.0, BandPlace.Name.inside("Guitar Solo · Rig B")), (90, .letters("Guitar So·B")),
+    ])
+    func aBandCutsItsNameBeforeItsRig(length: Double, name: BandPlace.Name) throws {
+        // Act
+        let solo = try Self.hemmedIn("Guitar Solo", length: length, rigB: true)
+
+        // Assert
+        #expect(solo.name == name)
+    }
+
+    /// A band too narrow for its rig whole keeps it in its letters, "So·B".
+    @Test(arguments: [(48.0, "Sol·B"), (38, "So·B"), (30, "S·B")])
+    func aNarrowBandKeepsItsRigInItsLetters(length: Double, letters: String) throws {
+        // Act
+        let solo = try Self.hemmedIn("Solo", length: length, rigB: true)
+
+        // Assert
+        #expect(solo.name == .letters(letters))
     }
 
     @Test func aBandWithNoRoomForALetterStillShowsItsFirst() throws {

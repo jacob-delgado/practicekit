@@ -40,6 +40,28 @@ public struct BandPlace: Equatable, Sendable {
     }
 }
 
+/// What a band says: its section's name, which a narrow band cuts first,
+/// then what follows it, kept whole, a suggestion's "?" and the rig it
+/// plays (" · Rig B"), the rig kept in its letters too ("So·B").
+public struct BandTitle: Equatable, Sendable {
+    /// The section's name.
+    public let name: String
+    /// What follows the name, never cut: "?", " · Rig B", or nothing.
+    public let kept: String
+    /// What a band's letters keep: the rig's, "·B", or nothing.
+    public let keptInLetters: String
+
+    /// `name`, then `kept`, with `keptInLetters` after a band's letters.
+    public init(name: String, kept: String = "", keptInLetters: String = "") {
+        self.name = name
+        self.kept = kept
+        self.keptInLetters = keptInLetters
+    }
+
+    /// The whole title, as a band that fits it says it.
+    public var whole: String { name + kept }
+}
+
 /// How the strip lays its bands out (``BandPlace``).
 public enum SectionBands {
     /// The narrowest a band is drawn where its row has room, or its
@@ -59,7 +81,7 @@ public enum SectionBands {
     /// `title`, a text `measure` points wide as a band draws it.
     public static func placing(
         _ rows: [[SongSection]], width: CGFloat, duration: Double,
-        title: (SongSection) -> String, measure: (String) -> CGFloat
+        title: (SongSection) -> BandTitle, measure: (String) -> CGFloat
     ) -> [SectionID: BandPlace] {
         let scale = width / max(duration, 1)
         var placed: [SectionID: BandPlace] = [:]
@@ -115,46 +137,61 @@ public enum SectionBands {
 
     /// Where `section`'s name, `title`, goes on a band `length` long with
     /// room `before` and `after` it on its row: inside where it fits; else
-    /// beside it, after it rather than before; else cut short where that
-    /// still reads ("Into Ch…"), inside or on the roomier side; else its
-    /// letters inside ("IC"), never "…" alone. The help tag and VoiceOver
+    /// beside it, after it rather than before; else its name cut short
+    /// where that still reads, what follows it whole ("Into Ch…",
+    /// "Gui… · Rig B"), inside or on the roomier side; else its letters
+    /// inside ("IC", "So·B"), never "…" alone. The help tag and VoiceOver
     /// say it whole.
     private static func naming(
-        _ section: SongSection, titled title: String, length: CGFloat,
+        _ section: SongSection, titled title: BandTitle, length: CGFloat,
         room: (before: CGFloat, after: CGFloat), measure: (String) -> CGFloat
     ) -> BandPlace.Name {
         let (before, after) = room
-        let whole = measure(title) + 2 * namePadding
-        if whole <= length { return .inside(title) }
-        if whole <= after { return .after(title, width: whole) }
-        if whole <= before { return .before(title, width: whole) }
-        let shortest = measure(String(title.prefix(3)) + "…") + 2 * namePadding
-        if length >= shortest { return .inside(title) }
-        if after >= shortest, after >= before { return .after(title, width: after) }
-        if before >= shortest { return .before(title, width: before) }
+        let said = title.whole
+        let whole = measure(said) + 2 * namePadding
+        if whole <= length { return .inside(said) }
+        if whole <= after { return .after(said, width: whole) }
+        if whole <= before { return .before(said, width: whole) }
+        let shortest = measure(String(title.name.prefix(3)) + "…" + title.kept) + 2 * namePadding
+        if length >= shortest { return .inside(said) }
+        if after >= shortest, after >= before { return .after(said, width: after) }
+        if before >= shortest { return .before(said, width: before) }
         return .letters(
-            letters(of: section, fitting: length - 2 * lettersPadding, measure: measure))
+            letters(
+                of: section, keeping: title.keptInLetters,
+                fitting: length - 2 * lettersPadding, measure: measure))
     }
 
-    /// A section's name in as many letters as `room` holds, "?" after a
-    /// suggestion's where it fits too with two letters or more, the
-    /// dashes saying it otherwise, as "I?" reads as the I chord: its
-    /// first three letters or more ("Int"), else the initials of a name of
-    /// words ("IC" for Into Chorus), else its first letter or two ("Be");
-    /// its first letter, clipped, where none fits, so no band is blank.
+    /// A section's name in as many letters as `room` holds: its first
+    /// three letters or more ("Int…"), else the initials of a name of
+    /// words ("IC" for Into Chorus), else its first two ("In…"), a name
+    /// cut short saying so where "…" fits, as "In" and "Int" read as
+    /// words; its first letter or two bare where it doesn't. The rig it
+    /// plays is kept after them ("So·B", "S·B"), marking them short; else
+    /// "?" follows a suggestion's where it fits too with two letters or
+    /// more, the dashes saying it otherwise, as "I?" reads as the I chord.
+    /// Its first letter, clipped, where none fits, so no band is blank.
     private static func letters(
-        of section: SongSection, fitting room: CGFloat, measure: (String) -> CGFloat
+        of section: SongSection, keeping rig: String, fitting room: CGFloat,
+        measure: (String) -> CGFloat
     ) -> String {
-        let words = section.name.split(separator: " ")
-        let initials = words.count > 1 ? String(words.compactMap(\.first)) : nil
-        let starts = (1...max(section.name.count, 1)).reversed().map {
-            String(section.name.prefix($0)).trimmingCharacters(in: .whitespaces)
+        let name = section.name
+        let words = name.split(separator: " ")
+        let initials = words.count > 1 ? [String(words.compactMap(\.first))] : []
+        let starts = (1...max(name.count, 1)).reversed().map {
+            String(name.prefix($0)).trimmingCharacters(in: .whitespaces)
         }
-        let shortened =
-            starts.filter { $0.count >= 3 } + [initials].compactMap(\.self)
-            + starts.filter { $0.count < 3 }
-        let marked = section.isConfirmed ? [] : shortened.filter { $0.count > 1 }.map { $0 + "?" }
-        return (marked + shortened).first { measure($0) <= room }
-            ?? String(section.name.prefix(1))
+        let cut = { (start: String) in start == name || !rig.isEmpty ? start : start + "…" }
+        let saidCut =
+            starts.filter { $0.count >= 3 }.map(cut) + initials
+            + starts.filter { $0.count == 2 }.map(cut)
+        let bare = starts.filter { $0.count >= 3 } + starts.filter { $0.count < 3 }
+        let shortened = saidCut + bare.filter { !saidCut.contains($0) }
+        let kept =
+            rig.isEmpty
+            ? (section.isConfirmed ? [] : shortened.filter { $0.count > 1 }.map { $0 + "?" })
+                + shortened
+            : shortened.map { $0 + rig }
+        return kept.first { measure($0) <= room } ?? String(name.prefix(1)) + rig
     }
 }
