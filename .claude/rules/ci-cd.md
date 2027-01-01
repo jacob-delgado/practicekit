@@ -90,18 +90,18 @@ paths:
   commit-lint, reports on the same commit as the pull request's own.
   Never on a push, since a run there held the macOS runners while the
   next pull request waited.
-- **CodeQL's Swift scan is `ci.yml`'s `codeql-swift`,** after `test` on
-  the runner it frees, so it never holds a macOS runner a UI part is
-  waiting for. It runs wherever `test` does: `main`, nightly, and a pull
-  request onto `main` or labeled `full-ci` (a stack's ends), so every
-  change is scanned before it merges. On macOS 27 the job warns that
-  traced analysis isn't supported, yet it still extracts and runs its
-  rules; its last step fails a scan that extracted next to nothing
+- **CodeQL's Swift scan is `ci.yml`'s `codeql-swift`,** after `test` on the
+  runner it frees, so it never holds a macOS runner a UI part is waiting
+  for. It runs wherever `test` does: `main`, nightly, and a pull request
+  onto `main` or labeled `full-ci` (a stack's ends), so every change is
+  scanned before it merges. On macOS 27 the job warns that traced analysis
+  isn't supported, yet it still extracts and runs its rules; its last step
+  fails a scan that extracted next to nothing
   (`scripts/check-codeql-extraction.sh`, its floor in `ci.yml`).
-  `codeql.yml` scans the workflows on every pull request and weekly. Moving a CodeQL job to another workflow
-  or job id starts a new code-scanning configuration: the old one stays on
-  `main` as stale until it is deleted in the repository's code scanning
-  settings.
+  `codeql.yml` scans the workflows on every pull request and weekly. Moving
+  a CodeQL job to another workflow or job id starts a new code-scanning
+  configuration: the old one stays on `main` as stale until it is deleted in
+  the repository's code scanning settings.
 - **Thread Sanitizer runs nightly** (`thread-sanitizer`): the tests
   whose code crosses threads, the `ThreadSanitizer` test plan's
   (`TestPlans/`), built instrumented, a build of their own. Every pull

@@ -73,11 +73,11 @@ Give each worktree a folder of its own (`…/PracticeKit-<worktree>`): a UI
 run waits its turn only after its build, so two worktrees sharing one
 folder would replace the app the other's run is testing.
 
-Run `CI=true just check` before opening a pull request, and for a change a user can
-see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests`): CI runs the whole UI suite, which takes over an hour
-and a half on one Mac, only nightly on `main` and on a pull request
-labeled `ui-tests`, so these local runs are a pull request's UI check.
+Run `CI=true just check` before opening a pull request, and for a change a
+user can see, the UI suites of the screens it touches (`just test-ui-only
+LearnUITests`): CI runs the whole UI suite, which takes over an hour and a
+half on one Mac, only nightly on `main` and on a pull request labeled
+`ui-tests`, so these local runs are a pull request's UI check.
 
 UI runs take the screen, so they take turns: `just test-ui-only` and
 `just test-ui` build first, then wait until no other UI run on the Mac

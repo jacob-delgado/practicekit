@@ -55,8 +55,9 @@ coordinator routes them, and the builder needs the label.
   of the reviewed commit (`git show <sha>:<path>`) when someone may be
   working in the tree.
 - Build, run tests, run UI tests or use Xcode's MCP tools unless the brief
-  says to; `DocumentationSearch` and Apple's pages are for reading. A harness or probe goes in the session scratchpad or `tmp/`, and
-  evidence you cite goes in the review file, which outlives a restart.
+  says to; `DocumentationSearch` and Apple's pages are for reading. A
+  harness or probe goes in the session scratchpad or `tmp/`, and evidence
+  you cite goes in the review file, which outlives a restart.
 - Put a home folder's path, a person's name or an `@` mention in anything
   you write. The repository is public.
 - Re-raise what the brief lists as settled, or a known failure that isn't

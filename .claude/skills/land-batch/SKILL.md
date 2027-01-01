@@ -134,13 +134,13 @@ nightly run allows it; what it checks, passes over and refuses is in its
 header. A red nightly whose root cause is fixed on `main` is passed with
 `NIGHTLY_CAUSE_FIXED=<run id>`, naming the fixing commit in the report.
 
-Never run it on a stack's pull request; it refuses every one: the
-bottom is the base of another open one, and each above it merges into
-the branch below. A stack lands whole with `gh stack merge <stack> --rebase`, which checks
-none of the above. First check its top is current (`gh api
-repos/<owner>/<repo>/compare/main...<top sha> --jq .behind_by` is 0),
-every pull request's newest `ci-gate` is green with nothing pending, and
-the nightly run allows it. Then watch `main`'s run: `gh run watch <run>
+Never run it on a stack's pull request; it refuses every one: the bottom is
+the base of another open one, and each above it merges into the branch
+below. A stack lands whole with `gh stack merge <stack> --rebase`, which
+checks none of the above. First check its top is current (`gh api
+repos/<owner>/<repo>/compare/main...<top sha> --jq .behind_by` is 0), every
+pull request's newest `ci-gate` is green with nothing pending, and the
+nightly run allows it. Then watch `main`'s run: `gh run watch <run>
 --exit-status`.
 
 While a release waits on the maintainer, the next batches go up as a stack
