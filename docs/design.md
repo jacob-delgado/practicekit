@@ -3517,11 +3517,13 @@ suggestion the user takes is recorded.
   beside it, in a flag the band runs on into, a line in the outline's
   color where the two meet, as that is where the part starts or ends, or
   cut to its letters ("IC"), or its first letter clipped, never blank or
-  "…" alone, the whole name in its help and VoiceOver; a band whose
-  section plays a rig keeps the rig whole, its name cut first ("S… ·
-  Rig B"), as which sound comes in is what a player needs mid-song; a
-  suggestion's
-  "?" goes with two letters or more ("In?"), else the dashes say it
+  "…" alone, the whole name in its help and VoiceOver; a name cut short
+  says so where "…" fits ("In…"), as "In" reads as a word. A band whose
+  section plays a rig keeps the rig whole, its name cut first ("Gui… ·
+  Rig B"), or in its letters ("So·B", "S·B"), never cut itself ("·
+  Ri…"), as which sound comes in is what a player needs mid-song. A
+  suggestion's "?" is kept after a name cut short ("Ver…?"), and in
+  letters goes with two letters or more ("In?"), else the dashes say it
   ("In", never "I?", which reads as the I chord). A section saved
   beside a suggestion, reaching less than a bar into it (a bar of the
   song where it lies, whatever the speed) and more than a bar beyond it,

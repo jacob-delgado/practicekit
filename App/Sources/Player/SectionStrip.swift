@@ -25,7 +25,7 @@ struct SectionStrip: View {
         GeometryReader { geometry in
             let placed = SectionBands.placing(
                 rows, width: geometry.size.width, duration: model.durationSeconds,
-                title: { Self.title(of: $0, rigSlot: model.rigSlot(of: $0)) },
+                title: { Self.bandTitle(of: $0, rigSlot: model.rigSlot(of: $0)) },
                 measure: SectionBand.width(of:))
             ForEach(Array(sections.all.enumerated()), id: \.element.id) { index, section in
                 if let place = placed[section.id] {
@@ -100,12 +100,12 @@ struct SectionBand: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if case .before(let title, let width) = place.name { flag(title, width: width) }
+            if case .before(_, let width) = place.name { flag(width: width) }
             inside
                 .frame(width: place.length, height: 24, alignment: .leading)
                 .background(.tint.opacity(isPlaying ? 0.35 : 0.15))
                 .overlay(alignment: joinEdge) { join }
-            if case .after(let title, let width) = place.name { flag(title, width: width) }
+            if case .after(_, let width) = place.name { flag(width: width) }
         }
         .font(.callout.weight(isPlaying ? .semibold : .regular))
         .lineLimit(1)
@@ -157,7 +157,7 @@ struct SectionBand: View {
     /// it.
     @ViewBuilder private var inside: some View {
         switch place.name {
-        case .inside(let title): named(title).padding(.horizontal, SectionBands.namePadding)
+        case .inside: named.padding(.horizontal, SectionBands.namePadding)
         case .letters(let letters):
             // Clipped by the band, not cut to "…": a letter at least.
             Text(letters).fixedSize().padding(.horizontal, SectionBands.lettersPadding)
@@ -167,23 +167,25 @@ struct SectionBand: View {
 
     /// The name beside the band, `width` wide, on a fainter fill than the
     /// band's own, so the band still shows how long its section lasts.
-    private func flag(_ title: String, width: CGFloat) -> some View {
-        named(title)
+    private func flag(width: CGFloat) -> some View {
+        named
             .padding(.horizontal, SectionBands.namePadding)
             .frame(width: width, height: 24, alignment: .leading)
             .background(.tint.opacity(0.05))
     }
 
-    /// `title`, its name cut short before its rig ("So… · Rig B"), as the
-    /// rig's letter is what a player needs mid-song.
-    @ViewBuilder private func named(_ title: String) -> some View {
-        if let rigSlot {
-            HStack(spacing: 0) {
-                Text(SectionStrip.title(of: section, rigSlot: nil))
-                Text(SectionStrip.rigSaid(rigSlot)).layoutPriority(1)
-            }
+    /// Its title, the name cut short before what follows it ("Ver…?",
+    /// "So… · Rig B"): the rig is what a player needs mid-song, and the
+    /// "?" says it's a suggestion however it's cut.
+    @ViewBuilder private var named: some View {
+        let title = SectionStrip.bandTitle(of: section, rigSlot: rigSlot)
+        if title.kept.isEmpty {
+            Text(title.name)
         } else {
-            Text(title)
+            HStack(spacing: 0) {
+                Text(title.name)
+                Text(title.kept).layoutPriority(1)
+            }
         }
     }
 
@@ -212,7 +214,17 @@ extension SectionStrip {
     /// "Verse", "Chorus?" while suggested, and the rig in `rigSlot` when
     /// it plays one: "Solo · Rig B".
     static func title(of section: SongSection, rigSlot: RigSlot?) -> String {
-        (section.isConfirmed ? section.name : section.name + "?") + (rigSlot.map(rigSaid) ?? "")
+        bandTitle(of: section, rigSlot: rigSlot).whole
+    }
+
+    /// What `section`'s band says: its name, then what a narrow band keeps
+    /// whole, "?" while suggested and the rig in `rigSlot`, kept as "·B"
+    /// in a band's letters.
+    static func bandTitle(of section: SongSection, rigSlot: RigSlot?) -> BandTitle {
+        BandTitle(
+            name: section.name,
+            kept: (section.isConfirmed ? "" : "?") + (rigSlot.map(rigSaid) ?? ""),
+            keptInLetters: rigSlot.map { "·\($0.name)" } ?? "")
     }
 
     /// What a band adds for the rig it plays: " · Rig B".
@@ -435,6 +447,18 @@ struct NameSheet: View {
     )
     .frame(width: 190)
     .padding()
+}
+
+// Its solo on Rig B, in a session's player: a narrow band cuts the name
+// and keeps the rig, "So·B", never "· Ri…".
+#Preview("A solo on Rig B, in a session") {
+    let model = PlayerModel.preview(sections: PlayerModel.previewNestedSections)
+    for solo in model.sections.all where solo.name.hasPrefix("Solo") {
+        model.setRig(.rigB, for: solo)
+    }
+    return SectionStrip(model: model, renaming: .constant(nil))
+        .frame(width: 273)
+        .padding()
 }
 
 #Preview("The form alone, in a session") {
