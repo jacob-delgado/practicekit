@@ -80,11 +80,13 @@ within() {
   shift
   "$@" &
   command_pid=$!
+  # The marker goes first: the command may end the moment it is stopped,
+  # and the watchdog with it, before anything after the stop runs.
   (
     sleep "${seconds}"
     echo "within: stopped after ${seconds} seconds: $*" >&2
-    stop_tree "${command_pid}"
     touch "${workdir}/.testing/stopped.${command_pid}"
+    stop_tree "${command_pid}"
   ) &
   watchdog=$!
   wait "${command_pid}" || status=$?
