@@ -79,6 +79,21 @@ struct ComparisonTests {
         #expect(within == says)
     }
 
+    /// Each span's average is summed in one order, so a verdict comes out
+    /// alike however its values came: a dictionary's order changes from
+    /// launch to launch, and the last bits of a sum with it.
+    @Test func aVerdictComesOutAlikeWhateverItsValuesOrder() {
+        // Arrange: 0.1 + 0.2 + 0.3 and 0.3 + 0.2 + 0.1 differ in the last bit
+        let values = [0.1, 0.2, 0.3, 0.4, 0.5]
+
+        // Act
+        let forward = Comparison(recent: [0.1, 0.2, 0.3], before: values).reading
+        let backward = Comparison(recent: [0.3, 0.2, 0.1], before: values.reversed()).reading
+
+        // Assert
+        #expect(forward == backward)
+    }
+
     @Test func aVerdictCarriesEachSpansAverage() {
         // Arrange: 72% clean before, 75% lately
         let comparison = Comparison(
