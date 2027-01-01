@@ -447,3 +447,110 @@ struct RoomGrownTests {
         #expect(back == nil)
     }
 }
+
+/// The widths the session's room counts for the sidebar and the mixer:
+/// each as laid out as the room or the window's columns change, never as
+/// it's dragged, so a divider dragged never resizes the window.
+struct RoomCountTests {
+    typealias Columns = SidebarHoldTests.Columns
+
+    /// What changed: the room, or the window's columns in a room.
+    enum Change: Sendable {
+        case room(from: SessionRoom, to: SessionRoom)
+        case columns(from: Columns, to: Columns, in: SessionRoom)
+    }
+
+    /// A change, and the widths counted after it, from the sidebar at
+    /// 240 and the mixer at 300, the columns laid out at 219 and 280.
+    struct Count: Sendable, CustomTestStringConvertible {
+        let change: Change
+        let sidebar: Double
+        let mixer: Double
+        let why: String
+        var testDescription: String { why }
+    }
+
+    private static let mixer = SessionRoom(
+        focus: false, mixerKeptOpen: true, onTheSessionsScreen: true)
+    private static let focusAndMixer = SessionRoom(
+        focus: true, mixerKeptOpen: true, onTheSessionsScreen: true)
+    private static let elsewhere = SessionRoom(
+        focus: false, mixerKeptOpen: true, onTheSessionsScreen: false)
+
+    private static let counts: [Count] = [
+        Count(
+            change: .room(from: .none, to: mixer), sidebar: 219, mixer: 300,
+            why: "the mixer opening keeps the width it closed at"),
+        Count(
+            change: .room(from: mixer, to: .none), sidebar: 219, mixer: 280,
+            why: "the mixer closing counts the width it had open"),
+        Count(
+            change: .room(from: mixer, to: elsewhere), sidebar: 219, mixer: 280,
+            why: "leaving the session's screen counts the mixer as it closes"),
+        Count(
+            change: .room(from: mixer, to: focusAndMixer), sidebar: 219, mixer: 300,
+            why: "Focus turning on leaves the mixer as counted"),
+        Count(
+            change: .columns(from: .detailOnly, to: .all, in: mixer), sidebar: 219, mixer: 280,
+            why: "the sidebar coming in beside the mixer counts both"),
+        Count(
+            change: .columns(from: .detailOnly, to: .all, in: .none), sidebar: 219, mixer: 300,
+            why: "the sidebar coming in without the mixer counts only it"),
+        Count(
+            change: .columns(from: .all, to: .detailOnly, in: mixer), sidebar: 219, mixer: 300,
+            why: "the sidebar going away leaves the mixer as counted"),
+    ]
+
+    @Test(arguments: counts)
+    func eachChangeCountsTheColumnsItConcerns(_ count: Count) {
+        // Arrange
+        let before = RoomCount(.init(sidebar: 240, mixer: 300))
+        let laidOut = RoomCount.Widths(sidebar: 219, mixer: 280)
+
+        // Act
+        let after =
+            switch count.change {
+            case .room(let earlier, let now):
+                before.roomChanged(from: earlier, to: now, laidOut: laidOut)
+            case .columns(let earlier, let now, let room):
+                before.columnsChanged(from: earlier, to: now, in: room, laidOut: laidOut)
+            }
+
+        // Assert
+        #expect(after.counted == RoomCount.Widths(sidebar: count.sidebar, mixer: count.mixer))
+    }
+
+    /// The mixer dragged narrower, closed and opened again: it counts at
+    /// the width it closed at, as it opens there, never at the narrower
+    /// width its column reads as it closes.
+    @Test func theMixerOpensAgainCountedAtTheWidthItClosedAt() {
+        // Arrange: opened at 300, then dragged to 280
+        let opened = RoomCount(.init(sidebar: 219, mixer: 300))
+            .roomChanged(from: .none, to: Self.mixer, laidOut: .init(sidebar: 219, mixer: 300))
+
+        // Act: closed at 280, its column read at 260 as it closed; opened
+        let closed = opened.roomChanged(
+            from: Self.mixer, to: .none, laidOut: .init(sidebar: 219, mixer: 280))
+        let openedAgain = closed.roomChanged(
+            from: .none, to: Self.mixer, laidOut: .init(sidebar: 219, mixer: 260))
+
+        // Assert
+        #expect(openedAgain.counted.mixer == 280)
+    }
+
+    /// A column dragged between changes is counted by neither a drag nor
+    /// a change that doesn't concern it: the mixer dragged wider, then
+    /// Focus turning on, keeps the mixer as it opened.
+    @Test func aDraggedMixerIsntCountedByAChangeThatDoesntConcernIt() {
+        // Arrange: opened at 300, then dragged to 340
+        let opened = RoomCount(.init(sidebar: 219, mixer: 300))
+            .roomChanged(from: .none, to: Self.mixer, laidOut: .init(sidebar: 219, mixer: 300))
+
+        // Act
+        let focused = opened.roomChanged(
+            from: Self.mixer, to: Self.focusAndMixer, laidOut: .init(sidebar: 219, mixer: 340))
+
+        // Assert
+        #expect(focused.counted.mixer == 300)
+    }
+}

@@ -160,6 +160,60 @@ public struct RoomGrown: Equatable, Sendable {
     }
 }
 
+/// The widths the session's room counts for the two columns beside the
+/// steps and the player, the sidebar and the mixer: each as laid out as
+/// the room or the window's columns change, never as it's dragged, so a
+/// divider dragged never resizes the window. Driven by events, never
+/// refusing: the room changing (``roomChanged(from:to:laidOut:)``) and
+/// the window's columns changing
+/// (``columnsChanged(from:to:in:laidOut:)``).
+public struct RoomCount: Equatable, Sendable {
+    /// A width for the sidebar and one for the mixer.
+    public struct Widths: Equatable, Sendable {
+        /// The sidebar's width.
+        public let sidebar: Double
+        /// The mixer's width.
+        public let mixer: Double
+
+        /// The sidebar `sidebar` wide and the mixer `mixer` wide.
+        public init(sidebar: Double, mixer: Double) {
+            self.sidebar = sidebar
+            self.mixer = mixer
+        }
+    }
+
+    /// The widths as counted.
+    public let counted: Widths
+
+    /// Counting `widths`, the columns' own before either is laid out.
+    public init(_ widths: Widths) {
+        counted = widths
+    }
+
+    /// The room went from `earlier` to `now`, the columns laid out at
+    /// `laidOut`: the sidebar counts as laid out. The mixer closing counts
+    /// at the width it had open, which it opens at again; as it opens it
+    /// keeps that count, as its column reads narrower as it closes.
+    public func roomChanged(
+        from earlier: SessionRoom, to now: SessionRoom, laidOut: Widths
+    ) -> Self {
+        let closing = earlier.mixer && !now.mixer
+        return Self(.init(sidebar: laidOut.sidebar, mixer: closing ? laidOut.mixer : counted.mixer))
+    }
+
+    /// The window's columns went from `earlier` to `now` in `room`, laid
+    /// out at `laidOut`: the sidebar counts as laid out, and coming in
+    /// beside the mixer kept open, the mixer too, as the two now share
+    /// the window.
+    public func columnsChanged<Columns: SidebarColumns>(
+        from earlier: Columns, to now: Columns, in room: SessionRoom, laidOut: Widths
+    ) -> Self {
+        let besideTheMixer = room.mixer && earlier == .sidebarAway && now != .sidebarAway
+        return Self(
+            .init(sidebar: laidOut.sidebar, mixer: besideTheMixer ? laidOut.mixer : counted.mixer))
+    }
+}
+
 /// A window's split-view columns, as the app's view names them: one value
 /// for the columns with the sidebar put away.
 public protocol SidebarColumns: Equatable {
