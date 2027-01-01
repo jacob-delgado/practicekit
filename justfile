@@ -167,7 +167,7 @@ test-testshape:
 test-scripts:
     # With macOS's own bash first, as on CI: Homebrew's newer bash forgives
     # what bash 3.2 does not (an empty array under set -u).
-    for test in scripts/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
+    for test in scripts/*_test.sh scripts/lib/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
 
 # The listing is the journal's shape, committed so a change of shape shows
 # as its diff; JournalShapeTests fails until it is written again. Its
