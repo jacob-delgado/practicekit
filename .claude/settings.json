@@ -2,7 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "enabledPlugins": {
     "swift-lsp@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true
+    "code-review@claude-plugins-official": true,
+    "clangd-lsp@claude-plugins-official": true
   },
   "permissions": {
     "deny": [
@@ -66,7 +67,9 @@
       "Read(//**/*.p12)",
       "Read(//**/*sparkle*private*)",
       "Read(//**/*ed25519*)",
-      "Read(//**/key.txt)"
+      "Read(//**/key.txt)",
+      "Bash(git stash*)",
+      "Bash(git -C * stash*)"
     ]
   }
 }
