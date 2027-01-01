@@ -2,8 +2,8 @@
 #
 # Tests for with-ui-lock.sh, with stand-ins for the screen check and
 # caffeinate: a run in turn, a locked screen, one that locks while a run
-# waits, a lock or ticket another live run holds, one left by a process
-# that's gone, a run stopped while it waits, the lock shared by every
+# waits, a lock or ticket another live run holds (read in another time
+# zone too), one left by a process that's gone, a run stopped while it waits, the lock shared by every
 # clone on the Mac, and a person's hold.
 #
 # Usage:
@@ -33,9 +33,9 @@ fresh() {
 readonly limit=30
 
 # token_of prints the token a run of the process would hold: its pid and
-# when it started.
+# when it started, in UTC.
 token_of() {
-  printf 'pid %s %s' "$1" "$(LC_ALL=C ps -o lstart= -p "$1")"
+  printf 'pid %s %s' "$1" "$(LC_ALL=C TZ=UTC ps -o lstart= -p "$1")"
 }
 
 expect_output pass "a command runs when no one holds the lock" "ran" \
@@ -125,11 +125,13 @@ stopped_while_waiting() {
 expect_exit 143 "a run stopped while it waits leaves its place in the queue" \
   within "${limit}" stopped_while_waiting
 
-# waits_for <how> makes another live process hold the lock (<how> = lock)
-# or an older place in the queue (<how> = ticket), starts a run, and fails
-# if the run's command starts before that process ends, or doesn't after.
+# waits_for <how> [zone] makes another live process hold the lock (<how>
+# = lock) or an older place in the queue (<how> = ticket), starts a run,
+# in the time zone given if one is, and fails if the run's command starts
+# before that process ends, or doesn't after.
 waits_for() {
-  local how="$1" holder marker="${workdir}/ran-in-turn"
+  local how="$1" holder marker="${workdir}/ran-in-turn" zone=()
+  [[ -z "${2:-}" ]] || zone=(TZ="$2")
   fresh
   rm -f "${marker}"
   sleep 30 &
@@ -141,7 +143,7 @@ waits_for() {
     printf '%s\nanother run\n' "$(token_of "${holder}")" \
       >"${lock_dir}/ui-test.queue/1-${holder}"
   fi
-  "${locked_run[@]}" touch "${marker}" &
+  env ${zone[@]+"${zone[@]}"} "${locked_run[@]}" touch "${marker}" &
   local waiter=$!
   sleep 3
   if [[ -e "${marker}" ]]; then
@@ -160,6 +162,12 @@ waits_for() {
 }
 expect_exit pass "a run waits while another live run holds the lock" \
   within "${limit}" waits_for lock
+# A zone other than the Mac's, as a run with TZ set, or once the Mac's
+# zone changes partway through a run, reads the time.
+other_zone=Pacific/Auckland
+[[ "$(date +%z)" != "$(TZ="${other_zone}" date +%z)" ]] || other_zone=America/New_York
+expect_exit pass "a run in another time zone waits while a live run holds the lock" \
+  within "${limit}" waits_for lock "${other_zone}"
 expect_exit pass "a run waits behind an older live ticket" \
   within "${limit}" waits_for ticket
 
