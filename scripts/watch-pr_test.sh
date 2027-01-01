@@ -153,6 +153,29 @@ expect_output 13 "a watch that sees nothing happen stops at its limit" \
   "stopped watching after 5 looks" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
+runs "11 1 abc" '!gh-fails' "11 1 abc"
+status "in_progress" "completed success"
+expect_output pass "gh failing for a moment on the runs is looked at again" \
+  "run 11 completed: success" "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
+pull_request '!gh-fails' abc
+status "completed success"
+expect_output pass "gh failing for a moment on the pull request is looked at again" \
+  "run 11 completed: success" "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
+jobs "" '!gh-fails' ""
+status "in_progress" '!gh-fails' "completed success"
+expect_output pass "gh failing for a moment on a run's jobs or status is looked at again" \
+  "run 11 completed: success" "${watching[@]}" 12
+
+given abc '!gh-fails' "" "in_progress"
+expect_output 14 "gh failing on every look in a row stops the watch, saying so" \
+  "gh failed 3 times in a row: error connecting to api.github.com" \
+  env WATCH_PR_RETRIES=3 "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
 expect_output 2 "a pull request that isn't a number prints the usage" \
   "Usage:" "${watching[@]}" twelve
 expect_output 2 "no pull request prints the usage" "Usage:" "${watch}"
