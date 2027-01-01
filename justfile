@@ -76,6 +76,18 @@ setup:
     lefthook install
     gh extension list | grep -qE 'github/gh-stack[[:space:]]+v0\.3\.0' || { if gh extension list | grep -q 'github/gh-stack'; then gh extension remove stack; fi; gh extension install github/gh-stack --pin v0.3.0; }
 
+# Install Claude Code's plugins for this project and set up code intelligence (once a clone)
+agent-setup:
+    scripts/agent-setup.sh
+
+# Xcode's plugin moves with each Xcode build, so no path is kept: xcrun
+# names this Mac's each time.
+#
+# Start Claude Code with Xcode's plugin (its MCP tools and skills) loaded
+[positional-arguments]
+claude *args:
+    if plugin="$(xcrun agent plugin path --plugin-format claude)"; then claude --plugin-dir "${plugin}" "$@"; else echo "just claude: this Xcode has no Claude Code plugin; starting without Xcode's tools" >&2; claude "$@"; fi
+
 # Xcode and xcrun xcodeproj refuse the project while what an older branch's
 # `just gen` wrote sits beside it, so the recipes that build, open or read
 # it remove that first.
