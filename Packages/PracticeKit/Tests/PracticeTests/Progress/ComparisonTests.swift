@@ -33,6 +33,17 @@ struct ComparisonTests {
                 == "1 of 3 sessions in the last 7 days and 4 of 5 in the 30 before, so far")
     }
 
+    /// Days say "the last 7", as a verdict's evidence does: "days in the
+    /// last 7 days" says days twice.
+    @Test func daysSoFarNameTheLast7Once() {
+        // Act
+        let said = Comparison.said(
+            recent: SoFar(1, of: 3), before: SoFar(4, of: 5), counting: "days")
+
+        // Assert
+        #expect(said == "1 of 3 days in the last 7 and 4 of 5 in the 30 before, so far")
+    }
+
     @Test func aSpanWithEnoughIsLeftUnsaid() {
         // Act
         let recentShort = Comparison.said(
