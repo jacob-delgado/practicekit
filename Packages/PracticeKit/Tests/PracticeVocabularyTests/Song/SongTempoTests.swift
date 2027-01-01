@@ -37,6 +37,36 @@ struct SongTempoTests {
         #expect(read == bpm)
     }
 
+    /// A tempo on a half reads up, where the player stops and a mix's
+    /// name gives it: 75% of 118 is 89, a found 74.5 is 75 at full speed.
+    @Test func aTempoOnAHalfReadsUp() {
+        // Arrange
+        let slowed = SongTempo(foundBPM: 118)
+        let found = SongTempo(foundBPM: 74.5)
+
+        // Act
+        let read = (slowed.bpm(atSpeed: 0.75), found.fullSpeedBPM)
+
+        // Assert
+        #expect(read.0 == 89)
+        #expect(read.1 == 75)
+    }
+
+    /// A speed on a half but for the binary arithmetic that made it reads
+    /// as the half does: 35% of 90 is 31.5, though 0.35 × 90 comes out
+    /// 31.499999999999996, as the coach's slowing by a share leaves it.
+    @Test(arguments: [(90, 0.35, 32), (170, 0.35, 60), (118, 0.7499999999999998, 89)])
+    func aSpeedOnAHalfButForBinaryArithmeticReadsUp(fullSpeed: Double, speed: Double, bpm: Int) {
+        // Arrange
+        let tempo = SongTempo(foundBPM: fullSpeed)
+
+        // Act
+        let read = tempo.bpm(atSpeed: speed)
+
+        // Assert
+        #expect(read == bpm)
+    }
+
     @Test func aSongWithNoTempoReadsNoBPMButKeepsItsSpeeds() {
         // Arrange
         let tempo = SongTempo()
