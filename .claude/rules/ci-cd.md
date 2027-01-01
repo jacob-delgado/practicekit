@@ -72,25 +72,22 @@ paths:
   changes only documents (Markdown, or anything in `docs/`:
   `scripts/needs-ui-tests.sh`), counting a renamed file's old path; a
   stack's top lists its files against the pull request below, so label
-  its bottom too. A
-  pull request retargeted onto `main` (its base merged) runs nothing
-  until it's pushed, and `ci-gate` doesn't require it to be current:
-  rebase it on `origin/main`, push, and merge on that run. `main` runs
-  the suite nightly, to find what the local runs missed and two changes
-  that passed alone and break together; check the last nightly run
-  before merging (`gh run list --workflow ci.yml --event schedule
-  --branch main --limit 1`), since `ci-gate` doesn't. A red one's root
-  cause is fixed before anything else merges; once that fix is on
-  `main`, other work merges without waiting for the next nightly, naming
-  the commit that fixed it. A failure whose cause isn't found holds
-  every merge. A frozen nightly part is rerun
-  whatever has merged since (`scripts/rerun-frozen-parts.sh`). `App/CLAUDE.md` (*When a
-  UI test fails*) says where a failure's reason and pictures are. Start a
-  run by hand (`workflow_dispatch`) only on `main` or a branch with no
-  open pull request: on a pull request's branch its `ci-gate`, which skips
-  commit-lint, reports on the same commit as the pull request's own.
-  Never on a push, since a run there held the macOS runners while the
-  next pull request waited.
+  its bottom too. A stack lands whole, and one retargeted onto `main` runs
+  nothing until it's pushed (CONTRIBUTING.md, *Pull requests*). `main` runs
+  the suite nightly, to find what the local runs missed and two changes that
+  passed alone and break together; check the last nightly run before merging
+  (`gh run list --workflow ci.yml --event schedule --branch main
+  --limit 1`), since `ci-gate` doesn't. A red one's root cause is fixed
+  before anything else merges; once that fix is on `main`, other work merges
+  without waiting for the next nightly, naming the commit that fixed it. A
+  failure whose cause isn't found holds every merge. A frozen nightly part
+  is rerun whatever has merged since (`scripts/rerun-frozen-parts.sh`).
+  `App/CLAUDE.md` (*When a UI test fails*) says where a failure's reason and
+  pictures are. Start a run by hand (`workflow_dispatch`) only on `main` or
+  a branch with no open pull request: on a pull request's branch its
+  `ci-gate`, which skips commit-lint, reports on the same commit as the pull
+  request's own. Never on a push, since a run there held the macOS runners
+  while the next pull request waited.
 - **CodeQL's Swift scan is `ci.yml`'s `codeql-swift`,** after `test` on the
   runner it frees, so it never holds a macOS runner a UI part is waiting
   for. It runs wherever `test` does: `main`, nightly, and a pull request
