@@ -119,12 +119,15 @@ same way:
   touches, whatever its flags, so they stop some reads too, each with a
   route of its own. Read the tag script with Claude Code's Read tool or
   an editor, and stage it by its folder (`git add scripts/release`) or
-  with `-A`; read a release's date and its tag's commit with
+  with `-A`; read a ref with `git ls-remote` or `gh api` on the singular
+  `git/ref/` path; read a release's date and its tag's commit with
   `scripts/release-date.sh`. The deny list is a guardrail against a
-  slip, not a boundary: a rule matches a command as it is written, so the
-  same action written another way gets through. The rule in `CLAUDE.md`, the
-  `release` environment's required reviewer and `merge-when-green`'s
-  refusal of the release pull request are what hold.
+  slip, not a lock: a rule matches a command as it is written, so the
+  same action written another way gets through. What holds is the rule
+  in `CLAUDE.md`, the tag ruleset (a `v*` tag can't move or go away, see
+  *Releasing*), the check that a tag is release-please's release commit,
+  the `release` environment's required reviewer, and `merge-when-green`'s
+  refusal of the release pull request.
 
 ### First run, once a clone
 
