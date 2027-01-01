@@ -3,12 +3,12 @@
 # Tests for merge-when-green.sh, with a stand-in for gh that answers each
 # kind of question in JSON from numbered files, one a look, the last
 # repeated, and applies the script's own -q filter with jq: a green pull
-# request merged; one merged or closed already; the release pull request
-# and one into another branch, refused; a moved head; a failed job; a
-# cancelled run's red checks; a UI part left to its rerun; a pending
-# check, an older run's green gate and a newest run not yet green, waited
-# for; the questions a look asks; a branch behind main; a red nightly run,
-# found and not found; and gh failing for a moment.
+# request merged; one merged or closed already; the release pull request,
+# one into another branch and a stack's bottom, refused; a moved head; a
+# failed job; a cancelled run's red checks; a UI part left to its rerun;
+# a pending check, an older run's green gate and a newest run not yet
+# green, waited for; the questions a look asks; a branch behind main; a
+# red nightly run, found and not found; and gh failing for a moment.
 #
 # Usage:
 #   scripts/merge-when-green_test.sh
@@ -42,6 +42,7 @@ done
 case "$*" in
   "pr view"*) kind=pr ;;
   "pr checks"*) kind=checks ;;
+  "pr list"*) kind=stacked ;;
   "run list"*"--commit"*) kind=runs ;;
   "api repos/{owner}/{repo}/actions/workflows/ci.yml"*) kind=workflow ;;
   "api repos/{owner}/{repo}/compare/main..."*) kind=behind ;;
@@ -122,12 +123,14 @@ runs() {
   done
 }
 
-# green sets a pull request that may merge: open at ${sha}, a green gate in
-# run 7, current with main, and a green nightly run.
+# green sets a pull request that may merge: open at ${sha}, no open pull
+# request based on it, a green gate in run 7, current with main, and a
+# green nightly run.
 green() {
   rm -rf "${answers}"
   mkdir -p "${answers}"
   pull_request
+  answer stacked '[]'
   checks $'pass\tci-gate\t7\npass\tlint\t7'
   runs '7 completed success ci'
   answer workflow '{"id": 100}'
@@ -189,6 +192,11 @@ expect_output 1 "a stacked pull request isn't merged into its parent branch" \
   "#12 merges into fix/tempo-base, not main" not_merged "${merging[@]}"
 
 green
+answer stacked '[{"number": 13}, {"number": 14}]'
+expect_output 1 "a stack's bottom, though into main, doesn't merge alone" \
+  "#12 is the base of #13, #14; a stack lands whole" not_merged "${merging[@]}"
+
+green
 pull_request '.headRefOid = "def"'
 expect_output 1 "a head that moved isn't merged" "head moved to def" \
   not_merged "${merging[@]}"
@@ -241,13 +249,13 @@ expect_output pass "the newest run decides, not an older red one" "merged #12" \
   merged_as_asked "${merging[@]}"
 
 # few_calls_a_look runs the script for its three looks and fails if it
-# asked gh more than four questions a look.
+# asked gh more than four questions a look, and ci.yml's id once.
 few_calls_a_look() {
   local calls
   "$@" || true
   calls="$(wc -l <"${answers}/calls")"
   echo "${calls} calls in 3 looks"
-  ((calls <= 12))
+  ((calls <= 13))
 }
 green
 checks "$(printf 'pass\tcheck %s\t7\n' 1 2 3 4 5 6 7 8)"$'\npending\tci-gate\t7\npass\tAnalyze (actions)\t9'
@@ -300,6 +308,11 @@ green
 answer nightly '!gh-fails' '[{"conclusion": "success", "databaseId": 90}]'
 expect_output pass "gh failing for a moment on the nightly run looks again" \
   "merged #12" merged_as_asked "${merging[@]}"
+
+green
+answer stacked '!gh-fails' '[{"number": 13}]'
+expect_output 1 "gh failing for a moment on what's based on it looks again" \
+  "#12 is the base of #13" not_merged "${merging[@]}"
 
 green
 answer runs '!gh-fails' "$(cat "${answers}/runs.1")"
