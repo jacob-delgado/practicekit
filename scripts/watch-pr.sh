@@ -61,11 +61,12 @@ newest_run() {
     -q '[.[] | select(.conclusion != "cancelled")][0] | "\(.databaseId) \(.attempt) \(.headSha)"'
 }
 
-# failed_jobs prints the names of a run's failed jobs, separated by "; ".
+# failed_jobs prints the names of a run's failed jobs, those that timed
+# out among them, separated by "; ".
 #   failed_jobs <run id>
 failed_jobs() {
   "${gh}" run view "$1" --json jobs \
-    -q '[.jobs[] | select(.conclusion == "failure") | .name] | join("; ")'
+    -q '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join("; ")'
 }
 
 # run_state prints "<status> <conclusion>" of a run.

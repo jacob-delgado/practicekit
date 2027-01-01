@@ -124,6 +124,11 @@ expect_output 11 "a job that fails ends the watch" \
   "job failed in run 11: lint" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
+jobs "" "UI tests (2):timed_out"
+expect_output 11 "a job that times out ends the watch" \
+  "job failed in run 11: UI tests (2)" "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
 status "in_progress" "completed success"
 expect_output pass "a run that completes ends the watch" \
   "run 11 completed: success" "${watching[@]}" 12
