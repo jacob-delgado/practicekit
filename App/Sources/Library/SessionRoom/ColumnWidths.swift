@@ -11,16 +11,22 @@ import SwiftUI
 @MainActor @Observable
 final class ColumnWidths {
     /// Which columns the window shows beside the player on the session's
-    /// screen: the sidebar, unless put away, and the mixer, kept open.
+    /// screen: the sidebar, unless put away, and the mixer, kept open;
+    /// and what stays fixed between them as either is dragged, `fixed`.
     struct Shown: Equatable {
         let sidebar: Bool
         let mixer: Bool
+        /// The steps' panel and its divider, and the player at its floor.
+        let fixed: Double
     }
 
-    /// The steps' panel and its divider, and the player at its floor. The
-    /// panel's 300 is `StepsPanel`'s frame in SessionView.swift: the two
-    /// change together.
-    static let stepsAndPlayer = 300 + 1 + PlayerView.minimumWidth
+    /// The steps' panel and its divider, and the player at its floor, in
+    /// `room`: the steps 200 points wide in Focus and 300 otherwise,
+    /// `StepList`'s and `StepsPanel`'s frames in SessionView.swift, which
+    /// change with these.
+    static func fixed(in room: SessionRoom) -> Double {
+        (room.focus ? 200 : 300) + 1 + Double(PlayerView.minimumWidth)
+    }
 
     /// The window's width, as its content lays out; nil before it has.
     var window: Double?
@@ -47,8 +53,8 @@ final class ColumnWidths {
         guard let shown, let room else { return nil }
         return CGFloat(
             SessionRoom.widestColumn(
-                inWindow: room, fixed: Double(Self.stepsAndPlayer),
-                other: shown.mixer ? mixer : 0, least: Double(SidebarWidth.least)))
+                inWindow: room, fixed: shown.fixed, other: shown.mixer ? mixer : 0,
+                least: Double(SidebarWidth.least)))
     }
 
     /// The widest the mixer is dragged while it's kept open on the
@@ -59,8 +65,7 @@ final class ColumnWidths {
         guard let shown, shown.mixer, let room else { return MixerInspector.maximumWidth }
         return CGFloat(
             SessionRoom.widestColumn(
-                inWindow: room, fixed: Double(Self.stepsAndPlayer),
-                other: shown.sidebar ? sidebar : 0,
+                inWindow: room, fixed: shown.fixed, other: shown.sidebar ? sidebar : 0,
                 least: Double(MixerInspector.minimumWidth),
                 most: Double(MixerInspector.maximumWidth)))
     }

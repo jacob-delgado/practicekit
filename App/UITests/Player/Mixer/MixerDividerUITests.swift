@@ -117,6 +117,49 @@ final class MixerDividerUITests: UITestCase {
         assertTheWindow(in: app, isStill: roomForBoth)
         assertTheRigChoiceIsWhole(in: app)
     }
+
+    /// In Focus the steps are narrower, 200 points: the smallest window
+    /// holds them, the player at its floor and the mixer as it opens
+    /// without growing, and the mixer's divider dragged narrower moves
+    /// it, and wider stops it where the player keeps its floor beside
+    /// them, not beside the steps' usual 300, the window held still.
+    @MainActor
+    func testInFocusTheMixersDividerStopsAtThePlayersFloor() throws {
+        // Arrange: Song Parts' step in the smallest window, in Focus
+        let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
+        app.startSession(song: "Song Parts")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        app.groups["PlayerBar"].buttons["Focus"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Leave Focus"].appears(within: 5), "Focus")
+        let window = app.windows.firstMatch
+        let smallest = window.frame
+
+        // Act: the mixer shown
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: room for it in the window as it was
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        XCTAssertTrue(
+            window.keeps(for: 1) { abs($0.frame.width - smallest.width) < 1 },
+            "the window \(window.frame.width) wide, not \(smallest.width)")
+
+        // Act: the mixer's divider dragged narrower, then wider
+        let mixer = mixer(in: app)
+        let opened = mixer.frame.width
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: 20, in: app)
+        let narrower = mixer.frame.width
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: -120, in: app)
+
+        // Assert: it moved, then stopped where the player keeps its floor
+        // beside Focus's steps, the sidebar away; the window held still
+        XCTAssertLessThan(narrower, opened - 10, "the drag narrower moved the mixer")
+        XCTAssertEqual(
+            mixer.frame.width, smallest.width - Self.focusStepsAndPlayersFloor, accuracy: 1,
+            "the mixer stopped where the player keeps its floor")
+        assertTheWindow(in: app, isStill: smallest)
+        assertTheRigChoiceIsWhole(in: app)
+    }
 }
 
 /// How a divider is dragged, and what it's checked by: the player at its
@@ -124,6 +167,8 @@ final class MixerDividerUITests: UITestCase {
 extension MixerDividerUITests {
     /// The steps' panel and its divider, and the player at its floor.
     private static let stepsAndPlayersFloor = 541.0
+    /// The same in Focus, the steps 200 points wide.
+    private static let focusStepsAndPlayersFloor = 441.0
     /// The player's floor beside the steps, `PlayerView.minimumWidth`.
     private static let playersFloor = 240.0
     /// The mixer's least, `MixerInspector.minimumWidth`.
