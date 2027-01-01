@@ -99,6 +99,52 @@ public struct SessionRoom: Equatable, Sendable {
     }
 }
 
+/// What the session's room grew a window by, to give back as the mixer
+/// closes: the window's span, left edge to right, before the room first
+/// asked it to grow, and the span it took at the width last asked. What
+/// the window did, never what the room asked: two asks in one update
+/// grow it once, and a window tiled or zoomed to another width isn't the
+/// room's doing.
+public struct RoomGrown: Equatable, Sendable {
+    private let before: ClosedRange<Double>
+    private var asked: Double
+    private var grown: ClosedRange<Double>?
+
+    /// A window spanning `before` as the room first asks it for `least`.
+    public init(before: ClosedRange<Double>, asked least: Double) {
+        self.before = before
+        asked = least
+    }
+
+    /// The room asks the window for `least` again, as it changes.
+    public mutating func ask(_ least: Double) {
+        asked = least
+    }
+
+    /// The window came to span `span`: the room's growth when it's the
+    /// width last asked.
+    public mutating func took(_ span: ClosedRange<Double>) {
+        guard abs(Self.width(span) - asked) < 0.5 else { return }
+        grown = span
+    }
+
+    /// Where a window spanning `now` goes back to: its width before, each
+    /// side in by what it grew there, wherever it moved since. Nil where
+    /// the room never grew it, or the person resized it since.
+    public func givenBack(from now: ClosedRange<Double>) -> ClosedRange<Double>? {
+        guard let grown, Self.width(grown) > Self.width(before) + 0.5,
+            abs(Self.width(now) - Self.width(grown)) < 0.5
+        else { return nil }
+        let left = before.lowerBound - grown.lowerBound
+        let right = grown.upperBound - before.upperBound
+        return (now.lowerBound + left)...(now.upperBound - right)
+    }
+
+    private static func width(_ span: ClosedRange<Double>) -> Double {
+        span.upperBound - span.lowerBound
+    }
+}
+
 /// A window's split-view columns, as the app's view names them: one value
 /// for the columns with the sidebar put away.
 public protocol SidebarColumns: Equatable {
