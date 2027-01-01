@@ -210,6 +210,39 @@ expect_output pass "a pending gate is waited for" "merged #12" \
   merged_as_asked "${merging[@]}"
 
 green
+checks $'pass\tci-gate\t7\npending\tScope\t8\npending\tLint, unit tests and coverage\t8'
+runs $'8 in_progress - ci\n7 completed success ci'
+expect_output 1 "an older run's green gate doesn't merge while a newer run goes" \
+  "stopped waiting for ci-gate after 3 looks" not_merged "${merging[@]}"
+
+green
+checks $'pass\tci-gate\t7\npending\tDependency review\t9'
+runs $'9 in_progress - other\n7 completed success ci'
+expect_output 1 "another workflow's pending check holds the merge" \
+  "stopped waiting for ci-gate after 3 looks" not_merged "${merging[@]}"
+
+green
+checks $'fail\tci-gate\t7\nfail\tlint\t7\npass\tci-gate\t8\npass\tlint\t8'
+runs $'8 completed success ci\n7 completed failure ci'
+expect_output pass "the newest run decides, not an older red one" "merged #12" \
+  merged_as_asked "${merging[@]}"
+
+# few_calls_a_look runs the script for its three looks and fails if it
+# asked gh more than four questions a look.
+few_calls_a_look() {
+  local calls
+  not_merged "$@" || true
+  calls="$(wc -l <"${answers}/calls")"
+  echo "${calls} calls in 3 looks"
+  ((calls <= 12))
+}
+green
+checks "$(printf 'pass\tcheck %s\t7\n' 1 2 3 4 5 6 7 8)"$'\npending\tci-gate\t7\npass\tAnalyze (actions)\t9'
+runs $'9 completed success other\n7 in_progress - ci'
+expect_exit pass "a look asks gh a few questions, not one a check" \
+  few_calls_a_look "${merging[@]}"
+
+green
 answer behind '{"behind_by": 3}'
 expect_output 1 "a branch behind main isn't merged" "behind main by 3" \
   not_merged "${merging[@]}"
