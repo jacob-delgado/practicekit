@@ -18,7 +18,9 @@
    just setup
    ```
 
-   `just setup` installs the git hooks. `PracticeKit.xcodeproj` is
+   `just setup` installs the git hooks and `gh stack`, the GitHub CLI's
+   extension for stacked pull requests, at its pinned version (it needs
+   [gh](https://cli.github.com), signed in). `PracticeKit.xcodeproj` is
    committed: open it with `just xcode`, change it in Xcode or with
    `xcrun xcodeproj`, and leave Signing's Team and the project's
    Organization empty, as the repository is public.
@@ -67,11 +69,81 @@ build output outside those folders and the runner has nothing there to ask for:
 export PRACTICEKIT_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/PracticeKit"
 ```
 
+Give each worktree a folder of its own (`…/PracticeKit-<worktree>`): a UI
+run waits its turn only after its build, so two worktrees sharing one
+folder would replace the app the other's run is testing.
+
 Run `just check` before opening a pull request, and for a change a user can
 see, the UI suites of the screens it touches (`just test-ui-only
 LearnUITests`): CI runs the whole UI suite, which takes over an hour
 and a half on one Mac, only nightly on `main` and on a pull request
 labeled `ui-tests`, so these local runs are a pull request's UI check.
+
+UI runs take the screen, so they take turns: `just test-ui-only` and
+`just test-ui` build first, then wait for any other worktree's UI run
+to finish, refuse to start on a locked screen, and keep each run's
+result bundle in `tmp/ui-results/`. To keep the screen for yourself a
+while, run `just hold-screen`: runs wait until you press Return, or for
+45 minutes.
+
+## Working with Claude Code
+
+Much of this project is built with [Claude Code](https://code.claude.com),
+and the way it works here is in the repository, so a fresh clone works the
+same way:
+
+- **`CLAUDE.md` files** hold the rules: the root one for every session, one
+  beside each area's code, and `.claude/rules/` for rules that load with the
+  files they govern (Swift, the build, CI).
+- **Skills** (`.claude/skills/`) hold the procedures: `land-batch` (a batch
+  from plan to merged), `review-panel`, `ui-tests-local`, `xcode-mcp`,
+  `release-prep` and `issues`. Claude loads one when the work calls for it,
+  or you ask for it by name (`/land-batch`).
+- **Reviewer agents** (`.claude/agents/review-*.md`): code, HIG,
+  student, teacher, music, data engineer, DBA, cold-start, audio and
+  architect, one agent a lens. Which of them review a change before its
+  first push depends on what it changes (the `review-panel` skill's
+  table).
+- **Scripts** the workflow runs: the UI runs' lock (above), `just watch-pr
+  <pr>`, which waits for a pull request's CI to fail, restart or end, and
+  `just merge-when-green <pr> <sha>`, which merges by rebase only on a
+  green `ci-gate` at that commit, current with `main`, and while the last
+  nightly run is green or its cause is named as fixed.
+- **Project settings** (`.claude/settings.json`) turn on the shared
+  plugins and deny the commands that would publish a release, push a
+  version tag, run the release workflow or read a signing key: releases
+  are the maintainer's.
+
+### First run, once a clone
+
+1. Install Claude Code, then run `just agent-setup`. It installs the
+   plugins the project settings turn on (`swift-lsp` and `code-review`, from
+   Anthropic's official marketplace), and, if
+   [xcode-build-server](https://github.com/SolaWing/xcode-build-server) is
+   installed, points it at the checkout so `swift-lsp` understands `App/`
+   (it reads Xcode's build log: build once through Xcode's MCP after). Run
+   it again at any time; it does only what is missing.
+2. Start Claude Code with `just claude` (arguments pass through, as `just
+   claude --continue`). It loads Xcode's own plugin, its MCP server and
+   skills, from the folder `xcrun agent plugin path --plugin-format claude`
+   names for your Xcode, which changes with each Xcode build, so no path is
+   kept. The first time Xcode's MCP opens the project, Xcode asks you to
+   approve the agent and the folder.
+3. Trust the folder when Claude Code asks. Project settings' deny rules
+   apply before that; its plugins load after.
+
+In a new worktree (`git worktree add tmp/wt-<name> …`), run `mise trust`
+and, for `App/` code intelligence, `just agent-setup` there too: the
+plugins are installed once a Mac, xcode-build-server once a checkout.
+
+### What stays yours
+
+Claude Code's memory of your sessions, your own settings
+(`.claude/settings.local.json` and `~/.claude/`: an allow list, sounds,
+hooks), the plugin installs and the trust prompt, which are one-time
+steps on each Mac. Working notes go in `tmp/notes-<issue>/` (gitignored):
+`RESUME.md`, dated "Now" lines newest first, is what a new session picks up
+from, and plans and findings go in their issues.
 
 ## Code
 
