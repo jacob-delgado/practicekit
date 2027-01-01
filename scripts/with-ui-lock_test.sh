@@ -163,6 +163,41 @@ expect_exit pass "a run waits while another live run holds the lock" \
 expect_exit pass "a run waits behind an older live ticket" \
   within "${limit}" waits_for ticket
 
+# says_what_it_waits_for holds the lock, then queues a ticket ahead, while
+# a run waits its turn, and prints what the run said.
+says_what_it_waits_for() {
+  local holder ahead waiter said="${workdir}/said"
+  fresh
+  sleep 30 &
+  holder=$!
+  printf '%s\njust ui-tests-in-turn LearnUITests (from 09:00:00)\n' \
+    "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
+  "${locked_run[@]}" true 2>"${said}" &
+  waiter=$!
+  sleep 5
+  sleep 30 &
+  ahead=$!
+  mkdir -p "${lock_dir}/ui-test.queue"
+  printf '%s\na person, from 09:01:00\n' "$(token_of "${ahead}")" \
+    >"${lock_dir}/ui-test.queue/1-${ahead}"
+  sleep 2
+  kill "${holder}" "${ahead}"
+  wait "${waiter}"
+  cat "${said}"
+}
+expect_output pass "a waiting run says whose run it waits for, every third look" \
+  "waiting for the screen: just ui-tests-in-turn LearnUITests (from 09:00:00)" \
+  within "${limit}" says_what_it_waits_for
+expect_output pass "a waiting run says when a run queued earlier is ahead of it" \
+  "waiting behind a run queued first: a person, from 09:01:00" \
+  cat "${workdir}/said"
+# said_it_again fails unless the run said whose run it waited for more
+# than once.
+said_it_again() {
+  (($(grep -c 'LearnUITests' "${workdir}/said") > 1))
+}
+expect_exit pass "a waiting run says it again every third look" said_it_again
+
 # takes_over_a_dead_lock leaves a lock naming a process that's gone.
 takes_over_a_dead_lock() {
   local gone
@@ -295,6 +330,31 @@ holds_for_a_person() {
 }
 expect_exit pass "a person's hold keeps runs waiting until Return" \
   within "${limit}" holds_for_a_person
+
+# status_of <holder> asks who holds the screen: no one (<holder> = none),
+# a live run, or a run that's gone.
+status_of() {
+  local holder
+  fresh
+  case "$1" in
+    none) ;;
+    live)
+      sleep 30 &
+      holder=$!
+      printf '%s\na person, from 09:00:00\n' "$(token_of "${holder}")" \
+        >"${lock_dir}/ui-test.lock"
+      ;;
+    gone) printf 'pid 1 Thu Jan  1 00:00:00 2026\nan old run\n' >"${lock_dir}/ui-test.lock" ;;
+    *) return 64 ;;
+  esac
+  "${locked_run[@]}" --status
+}
+expect_output pass "the status of a free screen says so" "the screen is free" \
+  within "${limit}" status_of none
+expect_output 1 "the status of a held screen names who holds it" \
+  "the screen is held: a person, from 09:00:00" within "${limit}" status_of live
+expect_output pass "the status of a lock left by a run that's gone says it's free" \
+  "the screen is free" within "${limit}" status_of gone
 
 expect_output 2 "no command prints the usage" "Usage:" "${run}"
 
