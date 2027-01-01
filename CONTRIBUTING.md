@@ -112,10 +112,11 @@ same way:
   green `ci-gate` at that commit, current with `main`, and while the last
   nightly run is green or its cause is named as fixed.
 - **Project settings** (`.claude/settings.json`) turn on the shared
-  plugins and deny the commands that would publish a release, push a
-  version tag, run the tag script or a release workflow, change the
-  `release` environment, or make, read or set a signing key: releases
-  are the maintainer's. The rules fail closed: they name what an act
+  plugins and deny the commands that would publish a release, merge a
+  pull request through the API, push a version tag, run the tag script
+  or a release workflow, approve or change the `release` environment
+  (REST or GraphQL), or make, read or set a signing key: releases are
+  the maintainer's. The rules fail closed: they name what an act
   touches, whatever its flags, so they stop some reads too, each with a
   route of its own. Read the tag script with Claude Code's Read tool or
   an editor, and stage it by its folder (`git add scripts/release`) or
