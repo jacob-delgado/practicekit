@@ -34,11 +34,12 @@ just test-ui-only TodayUITests/testThePickersDoneWaitsForASongOrSection
 
 The recipe builds first, outside the lock, then waits its turn: one UI run
 at a time on the Mac, from any clone or worktree (`scripts/with-ui-lock.sh`,
-the lock in `/tmp/practicekit-ui-<user id>`), saying whose run it waits
-for. It refuses a locked screen (exit 3), keeps the Mac awake, checks the app settles after launch, and
-keeps the result bundle in `tmp/ui-results/<start time>.xcresult`,
-printed as it starts. A person who needs the screen for a while runs `just hold-screen`,
-which holds the lock until they press Return, or for 45 minutes.
+the lock in `/tmp/practicekit-ui-<user id>`), saying whose run it waits for.
+It refuses a locked screen (exit 3), keeps the Mac awake, checks the app
+settles after launch, and keeps the result bundle in
+`tmp/ui-results/<start time>.xcresult`, printed as it starts. A person who
+needs the screen for a while runs `just hold-screen`, which holds the lock
+until they press Return, or for 45 minutes.
 
 Render previews and run snippets only while no UI run holds the lock
 (`scripts/with-ui-lock.sh --status` exits 0): a preview host's crash
@@ -77,9 +78,10 @@ a time from a worktree.
   isn't kept) before guessing at the query.
 - Local and CI differ (macOS 27.0.x's SwiftData, the 1024-point display,
   slower keys while a song plays, a release-candidate toolchain that
-  diagnoses more, so a local green build doesn't prove CI's): `App/CLAUDE.md`, *Writing one*, and
-  `Packages/PracticeKit/Sources/Journal/CLAUDE.md` say how to write a test
-  that holds on both. A local pass is not CI's; CI's run is the judge.
+  diagnoses more, so a local green build doesn't prove CI's):
+  `App/CLAUDE.md`, *Writing one*, and the journal's guide
+  (`Packages/PracticeKit/Sources/Journal/CLAUDE.md`) say how to write a
+  test that holds on both. A local pass is not CI's; CI's run is the judge.
 
 ## Cleanup
 
