@@ -132,7 +132,7 @@ anything a user can see, the UI suites of the screens it touches (skill
 holds the screen, so CI runs it nightly on `main` and on a pull request
 labeled `ui-tests` (`.claude/rules/ci-cd.md`); run `just test-ui` locally
 only to chase what CI found. A red nightly run is fixed before anything
-else merges. Never present work as complete while the build is red; say
+else merges (skill `nightly-red`). Never present work as complete while the build is red; say
 what's broken and why. A change whose UI suites didn't run is unverified,
 not done.
 
