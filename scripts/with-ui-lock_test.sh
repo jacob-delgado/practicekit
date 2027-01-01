@@ -169,6 +169,42 @@ takes_over_a_dead_lock() {
 expect_output pass "a lock left by a process that's gone is taken over" \
   "taking over a lock left by pid" within "${limit}" takes_over_a_dead_lock
 
+# only_first_in_line_takes_over leaves a lock naming a process that's
+# gone, with a live run queued ahead of the one it starts. Breaking a dead
+# lock while another waiter can take the lock lets both remove it, one of
+# them a live run's, so it fails if the run behind touches the dead lock
+# before the one ahead leaves, or never runs after.
+only_first_in_line_takes_over() {
+  local gone ahead waiter marker="${workdir}/ran-behind"
+  fresh
+  rm -f "${marker}"
+  true &
+  gone=$!
+  wait "${gone}"
+  printf 'pid %s 1\nan old run\n' "${gone}" >"${lock_dir}/ui-test.lock"
+  sleep 30 &
+  ahead=$!
+  mkdir -p "${lock_dir}/ui-test.queue"
+  echo "a run ahead" >"${lock_dir}/ui-test.queue/1-${ahead}"
+  "${locked_run[@]}" touch "${marker}" &
+  waiter=$!
+  sleep 3
+  if [[ "$(head -1 "${lock_dir}/ui-test.lock" 2>/dev/null)" != "pid ${gone} 1" ]]; then
+    kill "${ahead}" "${waiter}" 2>/dev/null || true
+    echo "a run behind another broke the dead lock"
+    return 99
+  fi
+  kill "${ahead}"
+  wait "${ahead}" 2>/dev/null || true
+  wait "${waiter}"
+  [[ -e "${marker}" ]] || {
+    echo "never ran once first in line"
+    return 98
+  }
+}
+expect_exit pass "only the run first in line breaks a dead lock" \
+  within "${limit}" only_first_in_line_takes_over
+
 # leaves_another_runs_lock has the command put another run's token in the
 # lock, as a takeover would, and fails if the run's exit removes it.
 leaves_another_runs_lock() {

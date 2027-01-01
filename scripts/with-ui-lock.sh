@@ -17,7 +17,7 @@
 # runs back to back can't shut out one that queued earlier. The lock's
 # first line is its holder's token; the exit trap removes the lock only
 # while it holds that token. A lock or ticket whose process is gone is
-# taken over.
+# taken over, the lock only by the run first in line.
 #
 # A locked screen fails every UI test ("Failed to activate"), so nothing
 # runs then. The command runs under caffeinate, so the Mac doesn't sleep
@@ -87,8 +87,33 @@ first_in_queue() {
   return 0
 }
 
+# holder_alive exits 0 while the process a lock's token names runs.
+#   holder_alive <token>
+holder_alive() {
+  local pid
+  pid="$(awk '$1 == "pid" {print $2}' <<<"$1")"
+  [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null
+}
+
+# break_dead_lock takes a lock whose holder is gone out of the way. It
+# moves the lock aside, atomically, and deletes it only if it still names
+# that holder; a lock that changed hands meanwhile goes back.
+#   break_dead_lock <the dead holder's token>
+break_dead_lock() {
+  local dead="$1" aside="${lock}.stale.$$"
+  mv "${lock}" "${aside}" 2>/dev/null || return 0
+  if [[ "$(head -1 "${aside}")" == "${dead}" ]]; then
+    echo "with-ui-lock: taking over a lock left by pid $(awk '{print $2}' <<<"${dead}"), which is gone" >&2
+    rm -f "${aside}"
+  else
+    mv -n "${aside}" "${lock}" || true
+  fi
+}
+
 # take_lock waits its turn, then creates the lock atomically (noclobber
-# opens it O_EXCL), so two runs can never both hold it.
+# opens it O_EXCL), so two runs can never both hold it. Only the run first
+# in line may break a lock whose holder is gone: were any waiter to, one
+# could remove the lock another had just taken.
 #   take_lock <label>
 take_lock() {
   local label="$1" holder
@@ -99,22 +124,22 @@ take_lock() {
   trap 'release; exit 130' INT
   trap 'release; exit 143' TERM
   trap 'release; exit 129' HUP
+  # shellcheck disable=SC2310 # first_in_queue and holder_alive only return a status
   while :; do
-    # shellcheck disable=SC2310 # first_in_queue only returns a status
-    if first_in_queue \
-      && (
+    if first_in_queue; then
+      if (
         set -o noclobber
         printf '%s\n%s\n' "${token}" "${label}" >"${lock}"
       ) 2>/dev/null; then
-      rm -f "${queue}/${ticket}"
-      ticket=""
-      return 0
-    fi
-    holder="$(awk 'NR == 1 && $1 == "pid" {print $2}' "${lock}" 2>/dev/null || true)"
-    if [[ -n "${holder}" ]] && ! kill -0 "${holder}" 2>/dev/null; then
-      echo "with-ui-lock: taking over a lock left by pid ${holder}, which is gone" >&2
-      rm -f "${lock}"
-      continue
+        rm -f "${queue}/${ticket}"
+        ticket=""
+        return 0
+      fi
+      holder="$(head -1 "${lock}" 2>/dev/null || true)"
+      if [[ -n "${holder}" ]] && ! holder_alive "${holder}"; then
+        break_dead_lock "${holder}"
+        continue
+      fi
     fi
     sleep "${poll}"
   done
