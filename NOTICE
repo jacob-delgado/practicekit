@@ -39,7 +39,7 @@ each release's SBOM is made from it.
   Supplier: Signalsmith Audio Ltd.
   Source: https://github.com/Signalsmith-Audio/linear
 
-- swift-vocal-isolation 1.3.1 (arraypress/swift-vocal-isolation)
+- swift-vocal-isolation 1.9.0 (arraypress/swift-vocal-isolation)
   Copyright (c) 2026 David Sherlock (ArrayPress). MIT License.
   Runs the Demucs model on Core AI. A Swift package dependency, pinned
   exactly in Packages/PracticeKit/Package.swift.
@@ -97,7 +97,7 @@ each release's SBOM is made from it.
   Supplier: The LAME Project
   Source: https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
 
-- Sparkle 2.10.1 (sparkle-project/Sparkle)
+- Sparkle 2.11.1 (sparkle-project/Sparkle)
   Copyright (c) 2006-2013 Andy Matuschak and others; 2013-2026 Sparkle
   Project contributors. MIT License.
   In-app updates. A Swift package dependency (a binary framework whose
