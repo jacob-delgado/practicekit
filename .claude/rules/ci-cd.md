@@ -93,7 +93,10 @@ paths:
   the runner it frees, so it never holds a macOS runner a UI part is
   waiting for. It runs wherever `test` does: `main`, nightly, and a pull
   request onto `main` or labeled `full-ci` (a stack's ends), so every
-  change is scanned before it merges. `codeql.yml` scans the workflows on
+  change is scanned before it merges. On macOS 27 the job warns that
+  traced analysis isn't supported, yet it still extracts and runs its
+  rules: after a runner image or CodeQL update, check its log's count of
+  extracted nodes hasn't dropped to near zero. `codeql.yml` scans the workflows on
   every pull request and weekly. Moving a CodeQL job to another workflow
   or job id starts a new code-scanning configuration: the old one stays on
   `main` as stale until it is deleted in the repository's code scanning
