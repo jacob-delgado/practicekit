@@ -11,7 +11,12 @@
 # Usage:
 #   scripts/merge-when-green.sh <pull request number> <full head SHA>
 #     exits 0 once merged, or when it was merged already; 1 when it won't
-#     merge, saying why (closed without merging, among others)
+#     merge, saying why (the release pull request, or closed without
+#     merging, among others)
+#
+# It never merges the release pull request (release-please's branch, or
+# the autorelease: pending label): merging it tags and publishes a
+# release, which is the maintainer's to do (CLAUDE.md).
 #
 # A label (ui-tests, full-ci) starts a newer run of the same commit, and an
 # older run's green gate still shows until the new one reports, so only
@@ -91,14 +96,15 @@ nightly_allows() {
 }
 
 for ((look = 1; look <= looks; look++)); do
-  view="$("${gh}" pr view "${pr}" --json state,headRefOid \
-    -q '"\(.state)\t\(.headRefOid)"' || true)"
+  view="$("${gh}" pr view "${pr}" --json state,headRefOid,headRefName,labels \
+    -q '"\(.state)\t\(.headRefOid)\t\(.headRefName)\t,\([.labels[].name] | join(",")),"' \
+    || true)"
   # An empty answer is gh failing for a moment, not the pull request's state.
   if [[ -z "${view}" ]]; then
     sleep "${poll}"
     continue
   fi
-  IFS=$'\t' read -r state head <<<"${view}"
+  IFS=$'\t' read -r state head branch labels <<<"${view}"
   case "${state}" in
     OPEN) ;;
     CLOSED)
@@ -110,6 +116,10 @@ for ((look = 1; look <= looks; look++)); do
       exit 0
       ;;
   esac
+  if [[ "${branch}" == release-please--* || "${labels}" == *",autorelease: pending,"* ]]; then
+    echo "merge-when-green: #${pr} is the release pull request; the maintainer merges it" >&2
+    exit 1
+  fi
   if [[ "${head}" != "${sha}" ]]; then
     echo "merge-when-green: the head moved to ${head}; not merging" >&2
     exit 1
