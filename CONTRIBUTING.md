@@ -119,7 +119,7 @@ same way:
   touches, whatever its flags, so they stop some reads too, each with a
   route of its own. Read the tag script with Claude Code's Read tool or
   an editor, and stage it by its folder (`git add scripts/release`) or
-  with `-A`; read a release's or tag's date with
+  with `-A`; read a release's date and its tag's commit with
   `scripts/release-date.sh`. The deny list is a guardrail against a
   slip, not a boundary: a rule matches a command as it is written, so the
   same action written another way gets through. The rule in `CLAUDE.md`, the

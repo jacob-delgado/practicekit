@@ -2,9 +2,10 @@
 #
 # Tests for release-date.sh, with a stand-in for gh that answers each path
 # from a file, through the script's own --jq filter, and records every
-# call: a tag's release, the latest release, a tag with no release
-# (annotated or not), neither, gh failing for another reason, arguments
-# that could become a flag, and that every call is a GET.
+# call: a tag's release and the commit its tag names (peeled when
+# annotated), the latest release, a release that isn't immutable, a tag
+# with no release, gh failing for another reason, arguments that could
+# become a flag, and that every call is a GET.
 #
 # Usage:
 #   scripts/release-date_test.sh
@@ -38,7 +39,6 @@ case "$*" in
   *releases/tags/*) kind=release ;;
   *git/ref/tags/*) kind=ref ;;
   *git/tags/*) kind=tag ;;
-  *git/commits/*) kind=commit ;;
   *) echo "fake gh: unexpected: $*" >&2; exit 64 ;;
 esac
 if [[ ! -e "${ANSWERS}/${kind}" ]]; then
@@ -65,25 +65,13 @@ given() {
   done
 }
 
+readonly immutable='{"published_at": "2026-12-20T10:00:00Z", "tag_name": "2.7.0", "immutable": true}'
+readonly mutable='{"published_at": "2026-12-20T10:00:00Z", "tag_name": "2.7.0", "immutable": false}'
+readonly lightweight='{"object": {"type": "commit", "sha": "c0ffee"}}'
+readonly annotated='{"object": {"type": "tag", "sha": "7a9"}}'
+readonly tag_object='{"object": {"type": "commit", "sha": "feed42"}}'
+
 readonly dating=(env GH="${fake_gh}" ANSWERS="${answers}" "${script}")
-
-given release='{"published_at": "2026-12-20T10:00:00Z", "tag_name": "2.7.0"}'
-expect_output pass "a tag's release gives its date" \
-  "2026-12-20T10:00:00Z release 2.7.0" "${dating[@]}" sparkle-project/Sparkle 2.7.0
-
-given latest='{"published_at": "2026-12-21T09:00:00Z", "tag_name": "2.7.1"}'
-expect_output pass "no tag gives the latest release's date" \
-  "2026-12-21T09:00:00Z release 2.7.1" "${dating[@]}" sparkle-project/Sparkle
-
-given ref='{"object": {"type": "tag", "sha": "t1"}}' \
-  tag='{"tagger": {"date": "2026-12-19T08:00:00Z"}}'
-expect_output pass "an annotated tag with no release gives the tag's date" \
-  "2026-12-19T08:00:00Z tag 1.2.3, no release" "${dating[@]}" apple/swift-syntax 1.2.3
-
-given ref='{"object": {"type": "commit", "sha": "c1"}}' \
-  commit='{"committer": {"date": "2026-12-18T07:00:00Z"}}'
-expect_output pass "a lightweight tag with no release gives its commit's date" \
-  "2026-12-18T07:00:00Z tag 1.2.3, no release" "${dating[@]}" apple/swift-syntax 1.2.3
 
 # prints_only <line> <command>... fails unless the command printed the
 # line and nothing else on stdout.
@@ -94,19 +82,45 @@ prints_only() {
   echo "${got}"
   [[ "${got}" == "${want}" ]]
 }
-expect_exit pass "a tag with no release prints its date alone, not GitHub's answer" \
-  prints_only "2026-12-18T07:00:00Z tag 1.2.3, no release" "${dating[@]}" apple/swift-syntax 1.2.3
 
-given
-expect_output 1 "neither a release nor a tag says so" \
-  "apple/swift-syntax has no release or tag 9.9.9: gh: Not Found (HTTP 404)" \
-  "${dating[@]}" apple/swift-syntax 9.9.9
+given release="${immutable}" ref="${lightweight}"
+expect_exit pass "an immutable release gives its date and its tag's commit, alone" \
+  prints_only "2026-12-20T10:00:00Z release 2.7.0 at c0ffee, immutable" \
+  "${dating[@]}" sparkle-project/Sparkle 2.7.0
 
-given release='!gh-fails' ref='{"object": {"type": "commit", "sha": "c1"}}' \
-  commit='{"committer": {"date": "2026-12-18T07:00:00Z"}}'
-expect_output 1 "gh failing on the release isn't taken for no release" \
-  "couldn't read apple/swift-syntax's release 1.2.3: error connecting" \
+given release="${immutable}" ref="${annotated}" tag="${tag_object}"
+expect_output pass "an annotated tag is peeled to its commit" \
+  "2026-12-20T10:00:00Z release 2.7.0 at feed42, immutable" \
+  "${dating[@]}" sparkle-project/Sparkle 2.7.0
+
+given release="${mutable}" ref="${lightweight}"
+expect_output pass "a release that isn't immutable warns its date may not date the commit" \
+  "may have moved since 2026-12-20T10:00:00Z, which doesn't date c0ffee. Adopt it only if c0ffee is the revision in Package.resolved" \
+  "${dating[@]}" sparkle-project/Sparkle 2.7.0
+given release='{"published_at": "2026-12-20T10:00:00Z", "tag_name": "2.7.0"}' ref="${lightweight}"
+expect_output pass "a release that doesn't say it's immutable is taken as not" \
+  "release 2.7.0 at c0ffee, not immutable" "${dating[@]}" sparkle-project/Sparkle 2.7.0
+
+given latest='{"published_at": "2026-12-21T09:00:00Z", "tag_name": "2.7.1", "immutable": true}' \
+  ref="${lightweight}"
+expect_output pass "no tag gives the latest release" \
+  "2026-12-21T09:00:00Z release 2.7.1 at c0ffee, immutable" \
+  "${dating[@]}" sparkle-project/Sparkle
+
+given ref="${annotated}" tag='{"object": {"type": "commit", "sha": "feed42"}, "tagger": {"date": "2026-01-01T00:00:00Z"}}'
+expect_output 1 "a tag with no release has no date to trust, and says so" \
+  "apple/swift-syntax has no release of 1.2.3, so its publish date can't be verified" \
   "${dating[@]}" apple/swift-syntax 1.2.3
+
+given release='!gh-fails' ref="${lightweight}"
+expect_output 1 "gh failing on the release is said, not taken for no release" \
+  "couldn't read apple/swift-syntax's release of 1.2.3: error connecting" \
+  "${dating[@]}" apple/swift-syntax 1.2.3
+
+given release="${immutable}"
+expect_output 1 "a release whose tag is gone fails" \
+  "couldn't find the tag 2.7.0 of sparkle-project/Sparkle's release" \
+  "${dating[@]}" sparkle-project/Sparkle 2.7.0
 
 # only_gets runs the script and fails unless every call was a GET.
 only_gets() {
@@ -116,9 +130,8 @@ only_gets() {
     return 99
   fi
 }
-given ref='{"object": {"type": "tag", "sha": "t1"}}' \
-  tag='{"tagger": {"date": "2026-12-19T08:00:00Z"}}'
-expect_exit pass "every question is a GET" only_gets "${dating[@]}" apple/swift-syntax 1.2.3
+given release="${immutable}" ref="${annotated}" tag="${tag_object}"
+expect_exit pass "every question is a GET" only_gets "${dating[@]}" apple/swift-syntax 2.7.0
 
 given
 expect_output 2 "a repository that could be a flag prints the usage" "Usage:" \
