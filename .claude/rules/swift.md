@@ -1,7 +1,6 @@
 ---
 paths:
   - "**/*.swift"
-  - "**/Package.swift"
 ---
 
 # Swift: style, design and tests

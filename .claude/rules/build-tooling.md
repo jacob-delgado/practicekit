@@ -8,6 +8,7 @@ paths:
   - "App/Version.xcconfig"
   - "App/Resources/Info.plist"
   - "TestPlans/**"
+  - "Packages/*/Package.swift"
   - ".xcode-version"
   - "scripts/**"
   - "Tools/**"
