@@ -246,7 +246,7 @@ expect_output pass "the newest run decides, not an older red one" "merged #12" \
 # asked gh more than four questions a look.
 few_calls_a_look() {
   local calls
-  not_merged "$@" || true
+  "$@" || true
   calls="$(wc -l <"${answers}/calls")"
   echo "${calls} calls in 3 looks"
   ((calls <= 12))
