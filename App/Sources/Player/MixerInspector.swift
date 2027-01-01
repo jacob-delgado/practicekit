@@ -54,14 +54,14 @@ struct MixerInspector: View {
                     StemFader(stem: stem, settings: strip(stem))
                 }
             } header: {
-                Text("Volume")
+                Self.header("Volume")
             } footer: {
                 if model.testSetUpHeld.holdsTheGuitarOff {
                     Text("The guitar is off for this run.").foregroundStyle(.primary)
                 }
             }
             ForEach(Stem.allCases, id: \.self) { stem in
-                Section(stem.displayName) {
+                Section {
                     // Each holds only its own value, so a fader dragged
                     // above, which changes the strip many times a second,
                     // leaves them alone: bound to the whole strip, each
@@ -72,6 +72,8 @@ struct MixerInspector: View {
                     SoloSwitch(stem: stem, isOn: settings.isSoloed, model: model).equatable()
                     SpeakerPicker(stem: stem, placement: settings.placement, model: model)
                         .equatable()
+                } header: {
+                    Self.header(stem.displayName)
                 }
             }
             // Radio buttons, not segments: five choices in words don't fit
@@ -89,14 +91,14 @@ struct MixerInspector: View {
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
             } header: {
-                Text("Pick Out a Range")
+                Self.header("Pick Out a Range")
             } footer: {
                 Text(
                     "Filters what the faders let through. To pick out the guitar, solo Guitar & Other first."
                 )
                 .foregroundStyle(.primary)
             }
-            Section("Tuning") {
+            Section {
                 Toggle(isOn: $model.correctsTuning) {
                     Text("Match Your Tuner")
                     // The system draws a switch's second line small and
@@ -107,6 +109,8 @@ struct MixerInspector: View {
                 // The label set above drops the second line; VoiceOver
                 // hears it here.
                 .accessibilityHint(tuningWords)
+            } header: {
+                Self.header("Tuning")
             }
         }
         .formStyle(.grouped)
@@ -194,6 +198,14 @@ private struct MuteSwitch: View, Equatable {
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.stem == rhs.stem && lhs.isOn == rhs.isOn && lhs.model === rhs.model
+    }
+}
+
+extension MixerInspector {
+    /// A section's header, drawn primary: the grouped form's own gray
+    /// measures about 3.1:1, under WCAG's 4.5:1, as its footers do.
+    fileprivate static func header(_ title: String) -> some View {
+        Text(title).foregroundStyle(.primary)
     }
 }
 

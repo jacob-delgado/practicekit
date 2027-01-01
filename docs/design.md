@@ -3633,7 +3633,8 @@ suggestion the user takes is recorded.
   Other's among them; then each part's Mute, its Solo (every mixer's
   word, kept; as Solo also names a song's part, its help tag and
   VoiceOver say what it does, "Hear only Drums") and its place, Left,
-  Center or Right. The toolbar's
+  Center or Right. The mixer's headers are drawn primary, as the
+  grouped form's gray is too faint. The toolbar's
   Mixer is a toggle, which looks pressed while the mixer shows and
   which VoiceOver reads as on or off, as Focus's does. *Pick Out a
   Range* (not "Hear Only", as Solo already means hearing only a part)
