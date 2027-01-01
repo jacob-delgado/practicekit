@@ -37,7 +37,7 @@
 | `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every linter |
 | `just fmt` | format everything in place |
-| `just check` | the full gate CI runs (UI tests separately) |
+| `CI=true just check` | the full gate, as CI runs it, warnings failing (UI tests separately) |
 | `just cloc` | lines of code by language, excluding what `.clocrc` lists |
 
 In Xcode (`just xcode`), ⌘B builds the app and lints the Swift with
@@ -73,7 +73,7 @@ Give each worktree a folder of its own (`…/PracticeKit-<worktree>`): a UI
 run waits its turn only after its build, so two worktrees sharing one
 folder would replace the app the other's run is testing.
 
-Run `just check` before opening a pull request, and for a change a user can
+Run `CI=true just check` before opening a pull request, and for a change a user can
 see, the UI suites of the screens it touches (`just test-ui-only
 LearnUITests`): CI runs the whole UI suite, which takes over an hour
 and a half on one Mac, only nightly on `main` and on a pull request
