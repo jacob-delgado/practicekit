@@ -76,6 +76,10 @@ through the MCP, whose log it reads.
 ## 5. Pull request
 
 - Rebase on `origin/main` and gate again if `main` moved.
+- If the pre-push hook fails in a worktree with SwiftPM's "unable to read
+  tree" (the hook's `GIT_DIR` reaches SwiftPM's own git), resolve the
+  packages outside the hook first (`swift package resolve --package-path
+  Packages/PracticeKit`, and `Packages/LAME`), then push again.
 - **Up to 100 commits, one pull request** (GitHub refuses a rebase merge
   past 100). Past that, or for batches built on unmerged ones, a stack:
   each batch its own pull request, linked bottom to top with `gh stack link

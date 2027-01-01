@@ -67,8 +67,12 @@ preview host's crash dialog over the screen fails the run's tests falsely.
   and `ps -o lstart` before suspecting an agent.
 - For a focus or key-order bug, log the order with `NSLog` and run the
   single test before redesigning the view.
+- For a query that finds nothing, put the window's element tree in the
+  failure (`XCTFail(app.windows.firstMatch.debugDescription)`; `print`
+  isn't kept) before guessing at the query.
 - Local and CI differ (macOS 27.0.x's SwiftData, the 1024-point display,
-  slower keys while a song plays): `App/CLAUDE.md`, *Writing one*, and
+  slower keys while a song plays, a release-candidate toolchain that
+  diagnoses more, so a local green build doesn't prove CI's): `App/CLAUDE.md`, *Writing one*, and
   `Packages/PracticeKit/Sources/Journal/CLAUDE.md` say how to write a test
   that holds on both. A local pass is not CI's; CI's run is the judge.
 
