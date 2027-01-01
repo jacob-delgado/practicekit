@@ -14,9 +14,11 @@ extension Journal {
     /// (``songHistory(of:for:asOf:coldRunDaysToPass:calendar:)``), so the
     /// chart's every line charts from this one read. `canPlay` is when
     /// each song came into Can play. A song with no tempo has no line.
-    /// Read as a long read, a span of days a slice, `between` run between
-    /// turns, in a context of its own that never saves: All's decade is
-    /// thousands of rows. Throws
+    /// Read as a long read, a span of days a slice, each sized by the
+    /// turn it takes, fetched and gathered
+    /// (``LongRead/bySlices(of:daysASlice:firstSpan:between:_:)``), with
+    /// `between` run between turns, in a context of its own that never
+    /// saves: All's decade is thousands of rows. Throws
     /// ``Failure/derivedFactsUpdating`` while the summaries are rebuilt,
     /// and `CancellationError` once its task is cancelled or `person`'s
     /// removal begins.
@@ -28,15 +30,17 @@ extension Journal {
         try checkDerivedFactsCurrent(of: person)
         return try await readAtLength(of: person) { read in
             var days = ChartDays()
-            var slices = SummarySlices(
-                of: person.persistentModelID, from: DayNumber(firstDay, in: calendar),
-                in: readingContext())
-            while let rows = try slices.next() {
-                days.add(rows.songs, rows.sections)
-                try read.checkCancellation()
-                try await between()
+            let rows = SummaryRows(of: person.persistentModelID, in: readingContext())
+            try await read.bySlices(
+                of: try rows.days(from: DayNumber(firstDay, in: calendar)), daysASlice: nil,
+                firstSpan: 32, between: between
+            ) { span in
+                days.add(try rows.songs(in: span), try rows.sections(in: span))
             }
             let held = days.lines(in: calendar)
+            // Drawing up a decade's lines is a turn's work of its own.
+            try await between()
+            try read.checkCancellation()
             var stages: [SongID: SongHistory] = [:]
             var turnBegan = ContinuousClock.now
             for song in held.songs.keys {
@@ -56,46 +60,33 @@ extension Journal {
     }
 }
 
-/// A person's day summaries from a first day on, a span of days a slice
-/// (``DaySpan``).
+/// A person's day summaries, as a long read fetches them a span of days
+/// at a time (``LongRead/bySlices(of:daysASlice:firstSpan:between:_:)``),
+/// their songs read with them.
 @MainActor
-private struct SummarySlices {
+private struct SummaryRows {
     private let person: PersistentIdentifier
     private let reading: ModelContext
-    private let first: Int
-    private var range: ClosedRange<Int>?
-    private var cursor: Int?
-    /// A month to start, as the file may be cold.
-    private var span = DaySpan(days: 32)
 
-    /// The slices of the summaries of the person `personID` from `first`
-    /// on, read in `reading`.
-    init(of personID: PersistentIdentifier, from first: DayNumber, in reading: ModelContext) {
+    /// The summaries of the person `personID`, read in `reading`.
+    init(of personID: PersistentIdentifier, in reading: ModelContext) {
         person = personID
         self.reading = reading
-        self.first = first.rawValue
     }
 
-    /// The next slice's rows, their songs read with them; nil past the
-    /// newest day.
-    mutating func next() throws -> (songs: [SongDaySummary], sections: [SectionDaySummary])? {
-        if range == nil {
-            guard let oldest = try edge(newest: false), let newest = try edge(newest: true)
-            else { return nil }
-            range = oldest...newest
-            cursor = max(first, oldest)
-        }
-        guard let from = cursor, let last = range?.upperBound, from <= last else { return nil }
-        let began = ContinuousClock.now
-        let end = from + span.days
-        let rows = (try songRows(from: from, to: end), try sectionRows(from: from, to: end))
-        cursor = end
-        span.adjust(took: ContinuousClock.now - began)
-        return rows
+    /// The days from `first` on to the newest with a song's summary,
+    /// ``DayNumber`` raw values, from the oldest where it's later; nil
+    /// for none.
+    func days(from first: DayNumber) throws -> Range<Int>? {
+        guard let oldest = try edge(newest: false), let newest = try edge(newest: true),
+            max(first.rawValue, oldest) <= newest
+        else { return nil }
+        return max(first.rawValue, oldest)..<(newest + 1)
     }
 
-    private func songRows(from: Int, to end: Int) throws -> [SongDaySummary] {
-        let personID = person
+    /// The songs' summaries of the days `span`.
+    func songs(in span: Range<Int>) throws -> [SongDaySummary] {
+        let (personID, from, end) = (person, span.lowerBound, span.upperBound)
         var rows = FetchDescriptor<SongDaySummary>(
             predicate: #Predicate {
                 $0.person.persistentModelID == personID && $0.dayValue >= from
@@ -105,8 +96,9 @@ private struct SummarySlices {
         return try reading.fetch(rows)
     }
 
-    private func sectionRows(from: Int, to end: Int) throws -> [SectionDaySummary] {
-        let personID = person
+    /// The sections' summaries of the days `span`.
+    func sections(in span: Range<Int>) throws -> [SectionDaySummary] {
+        let (personID, from, end) = (person, span.lowerBound, span.upperBound)
         var rows = FetchDescriptor<SectionDaySummary>(
             predicate: #Predicate {
                 $0.person.persistentModelID == personID && $0.dayValue >= from
