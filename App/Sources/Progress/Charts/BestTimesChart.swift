@@ -126,7 +126,7 @@ struct BestTimesChart: View {
         let soFar = SoFar(slots.count, of: BestTimes.slotsToChart)
         guard !soFar.isEnough else { return nil }
         return
-            "When your reps go cleanest shows here once you've practiced at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
+            "When your reps go cleanest shows here once you've marked reps Clean or Miss at \(soFar.needed) different times of the week, a day and a part of the day each: \(soFar.said("times"))."
     }
 
     /// The scale with usual at its middle, what an outlined cell means,
