@@ -3,43 +3,65 @@ import XCTest
 /// The session's window's dividers beside the player: each stops at the
 /// player's floor as it's dragged, and never resizes the window.
 final class MixerDividerUITests: UITestCase {
-    /// A divider dragged never resizes the window, as a Mac's divider
-    /// whose drag can't resize its window: the mixer dragged wider in
-    /// the room made for it, and the sidebar dragged wider beside it, each
-    /// stop where the player keeps its floor, the Rig choice whole
-    /// between the steps and the mixer; the sidebar dragged narrower, where
-    /// the screen holds the room for both, gives the mixer that room. The
-    /// only check of the columns' glue into the rule (`ColumnWidths`, read
-    /// by `SidebarColumnWidth` and `MixerColumn`), whose rule
-    /// `SidebarHoldTests` pins.
+    /// The mixer's divider dragged narrower moves it, and dragged wider
+    /// stops it where the player keeps its floor, never resizing the
+    /// window. Closed after a drag, the mixer gives the window back: the
+    /// glue into the mixer's limit (`ColumnWidths`, read by
+    /// `MixerColumn`), whose rule `SidebarHoldTests` pins.
     @MainActor
-    func testADividerDraggedStopsAtThePlayersFloorAndNeverResizesTheWindow() throws {
+    func testTheMixersDividerStopsAtThePlayersFloorAndGivesTheWindowBack() throws {
         // Arrange: Song Parts' step in the smallest window, the mixer shown
         let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
         app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
-        app.typeKey("i", modifierFlags: [.option, .command])
-        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
         let window = app.windows.firstMatch
-        let mixer = mixer(in: app)
-        XCTAssertTrue(
-            eventually(within: 5, for: "the room") {
-                window.frame.width >= Self.roomForTheMixer - 1
-            },
-            "the window grown for the mixer")
-        let roomForTheMixer = window.frame
-        let mixerWidth = mixer.frame.width
+        let beforeTheMixer = window.frame
+        let mixer = openTheMixer(in: app)
+        let room = window.frame
+        let opened = mixer.frame.width
 
-        // Act: the mixer's divider dragged wider
-        drag(dividerAt: mixer.frame.minX - 1, by: -120, in: app)
+        // Act: dragged narrower, then wider
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: 20, in: app)
+        let narrower = mixer.frame.width
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: -120, in: app)
 
-        // Assert: stopped at the player's floor, the window held still
-        XCTAssertEqual(mixer.frame.width, mixerWidth, accuracy: 1, "the mixer stopped")
-        assertTheWindow(in: app, isStill: roomForTheMixer)
+        // Assert: it moved, then stopped at the player's floor, the window
+        // held still
+        XCTAssertLessThan(narrower, opened - 10, "the drag narrower moved the mixer")
+        assertThePlayerIsAtItsFloor(in: app)
+        assertTheWindow(in: app, isStill: room)
         assertTheRigChoiceIsWhole(in: app)
 
-        // Act: the sidebar shown beside the mixer, its divider dragged wider
+        // Act: dragged narrower, then closed
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: 20, in: app)
+        let dragged = mixer.frame.width
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: the window given back
+        XCTAssertLessThan(dragged, opened - 10, "the mixer narrower")
+        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer closed")
+        assertTheWindowIsBack(at: beforeTheMixer, in: app)
+    }
+
+    /// The sidebar shown beside the mixer: its divider dragged narrower
+    /// moves it, and dragged wider stops it where the player keeps its
+    /// floor, never resizing the window; the room it gives, the mixer
+    /// then takes, no more. The mixer at its least first, so the window
+    /// holds both on CI's 1024-point screen too: 1020 points.
+    @MainActor
+    func testTheSidebarsDividerBesideTheMixerStopsAtThePlayersFloor() throws {
+        // Arrange: Song Parts' step in the smallest window, the mixer shown
+        // at its least, then the sidebar beside it
+        let app = FixtureLibrary(songs: ["Song Parts"], screen: "800x600").launch()
+        app.startSession(song: "Song Parts")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        let window = app.windows.firstMatch
+        let mixer = openTheMixer(in: app)
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: 50, in: app)
+        XCTAssertEqual(mixer.frame.width, Self.mixersLeast, accuracy: 1, "the mixer at its least")
+        let roomForTheMixer = window.frame
         app.buttons["Show Sidebar"].firstMatch.click()
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
@@ -49,37 +71,88 @@ final class MixerDividerUITests: UITestCase {
             },
             "the window grown for the sidebar")
         let roomForBoth = window.frame
-        let steps = app.groups["Steps"].frame.minX
-        drag(dividerAt: sidebar.frame.maxX - 2, by: 80, in: app)
+        let steps = app.groups["Steps"]
+        let shown = steps.frame.minX
 
-        // Assert: stopped at the player's floor, the window held still
-        XCTAssertEqual(app.groups["Steps"].frame.minX, steps, accuracy: 1, "the sidebar stopped")
+        // Act: dragged narrower, then wider
+        drag(dividerAt: sidebar.frame.maxX - 2, halfwayDown: window, by: -15, in: app)
+        let narrower = steps.frame.minX
+        drag(dividerAt: sidebar.frame.maxX - 2, halfwayDown: window, by: 120, in: app)
+
+        // Assert: it moved, then stopped at the player's floor, whole, the
+        // window held still
+        XCTAssertLessThan(narrower, shown - 10, "the drag narrower moved the sidebar")
+        assertThePlayerIsAtItsFloor(in: app)
+        assertTheSidebarIsWhole(in: app)
         assertTheWindow(in: app, isStill: roomForBoth)
         assertTheRigChoiceIsWhole(in: app)
-        guard screenFrame(of: app).width >= Self.roomForTheMixer + 240 else { return }
 
         // Act: the sidebar dragged narrower, then the mixer wider
-        drag(dividerAt: sidebar.frame.maxX - 2, by: -15, in: app)
-        let gave = steps - app.groups["Steps"].frame.minX
-        drag(dividerAt: mixer.frame.minX - 1, by: -120, in: app)
+        let wide = steps.frame.minX
+        drag(dividerAt: sidebar.frame.maxX - 2, halfwayDown: window, by: -15, in: app)
+        let gave = wide - steps.frame.minX
+        drag(dividerAt: mixer.frame.minX - 1, halfwayDown: mixer, by: -120, in: app)
 
         // Assert: the mixer took the room the sidebar gave, no more
-        XCTAssertGreaterThan(gave, 1, "the sidebar narrower")
-        XCTAssertEqual(mixer.frame.width, mixerWidth + gave, accuracy: 1, "the mixer wider")
+        XCTAssertGreaterThan(gave, 10, "the sidebar narrower")
+        XCTAssertEqual(
+            mixer.frame.width, Self.mixersLeast + gave, accuracy: 1, "the mixer wider by as much")
+        assertThePlayerIsAtItsFloor(in: app)
         assertTheWindow(in: app, isStill: roomForBoth)
         assertTheRigChoiceIsWhole(in: app)
     }
 }
 
-/// How a divider is dragged, and the window checked still.
+/// How a divider is dragged, and what it's checked by: the player at its
+/// floor, and the window still.
 extension MixerDividerUITests {
-    /// Drags the divider at `x`, halfway down the window, `dx` points
-    /// across, as a person does.
+    /// The player's floor beside the steps, `PlayerView.minimumWidth`.
+    private static let playersFloor = 240.0
+    /// The mixer's least, `MixerInspector.minimumWidth`.
+    private static let mixersLeast = 260.0
+
+    /// Opens the session's mixer in `app`, and waits for the window's room
+    /// for it, where the steps are the usual 300: the mixer.
     @MainActor
-    private func drag(dividerAt x: CGFloat, by dx: CGFloat, in app: XCUIApplication) {
-        let window = app.windows.firstMatch
-        let divider = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-            .withOffset(CGVector(dx: x - window.frame.minX, dy: 0))
+    private func openTheMixer(in app: XCUIApplication) -> XCUIElement {
+        app.typeKey("i", modifierFlags: [.option, .command])
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        XCTAssertTrue(
+            eventually(within: 5, for: "the room") {
+                app.windows.firstMatch.frame.width >= Self.roomForTheMixer - 1
+            },
+            "the window grown for the mixer")
+        return mixer(in: app)
+    }
+
+    /// The player between the steps' panel, past its divider, and the
+    /// mixer at its floor: a divider dragged wider stopped where it would
+    /// have squeezed it, and no sooner.
+    @MainActor
+    private func assertThePlayerIsAtItsFloor(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let panel = app.groups["Steps"].frame.maxX + Self.stepsMargin
+        let mixer = mixer(in: app).frame
+        let player = mixer.minX - panel - 1
+        XCTAssertEqual(
+            player, Self.playersFloor, accuracy: 1,
+            "the player \(player) wide, from \(panel) to the mixer \(mixer.width) wide, in "
+                + "\(app.windows.firstMatch.frame)", file: file, line: line)
+    }
+
+    /// Drags the divider at `x`, halfway down `column`, what it edges,
+    /// `dx` points across, as a person does: the mixer, whose divider
+    /// runs only beside the player (in Focus the step's card spans the
+    /// window above them), or the window, as the sidebar's runs.
+    @MainActor
+    private func drag(
+        dividerAt x: CGFloat, halfwayDown column: XCUIElement, by dx: CGFloat,
+        in app: XCUIApplication
+    ) {
+        let window = app.windows.firstMatch.frame
+        let divider = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: x - window.minX, dy: column.frame.midY - window.minY))
         divider.click(forDuration: 0.3, thenDragTo: divider.withOffset(CGVector(dx: dx, dy: 0)))
     }
 

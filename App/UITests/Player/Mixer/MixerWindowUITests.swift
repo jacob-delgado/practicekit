@@ -191,20 +191,6 @@ extension MixerWindowUITests {
             file: file, line: line)
     }
 
-    /// The sidebar at its own least width or wider, so its rows' names
-    /// show whole: the steps' panel begins past it.
-    @MainActor
-    private func assertTheSidebarIsWhole(
-        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
-    ) {
-        let width = app.groups["Steps"].frame.minX - app.windows.firstMatch.frame.minX
-        XCTAssertGreaterThanOrEqual(
-            width, Self.sidebarLeast, "the sidebar \(width) wide", file: file, line: line)
-    }
-
-    /// The sidebar's own least width, `SidebarWidth.least`.
-    private static let sidebarLeast: CGFloat = 200
-
     /// The narrowest a push button titled Change… is whole.
     private static let wholeChange: CGFloat = 70
 
@@ -250,12 +236,17 @@ extension MixerWindowUITests {
 }
 
 /// The session window's frame around the mixer, for the mixer's suites:
-/// its least width with the mixer kept open, where it is, and on which
-/// screen.
+/// its least width with the mixer kept open, the sidebar whole, where the
+/// window is, and on which screen.
 extension UITestCase {
     /// The window's least width with the mixer kept open: the steps' 301,
     /// the player's floor of 240 and the mixer as it first opens, 300.
     static let roomForTheMixer = 841.0
+    /// The sidebar's own least width, `SidebarWidth.least`.
+    static let sidebarLeast: CGFloat = 200
+    /// The steps' panel's margin around what it holds, which the Steps
+    /// group's frame leaves out: its edges lie this far outside it.
+    static let stepsMargin: CGFloat = 16
 
     /// The window back at `frame`, its left edge and its width, on its
     /// screen.
@@ -275,6 +266,18 @@ extension UITestCase {
             window.frame.minX, frame.minX, accuracy: 1, "the window back where it was",
             file: file, line: line)
         assertTheWindowIsOnItsScreen(app, file: file, line: line)
+    }
+
+    /// The sidebar at its own least width or wider, so its rows' names
+    /// show whole: the steps' panel begins past it.
+    @MainActor
+    func assertTheSidebarIsWhole(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let panel = app.groups["Steps"].frame.minX - Self.stepsMargin
+        let width = panel - app.windows.firstMatch.frame.minX
+        XCTAssertGreaterThanOrEqual(
+            width, Self.sidebarLeast, "the sidebar \(width) wide", file: file, line: line)
     }
 
     /// `app`'s window lies on its screen, the main one, edge to edge.
