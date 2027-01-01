@@ -74,7 +74,8 @@ built with no change to the project.
   reads one file's diagnostics without a build.
 - **A view change is looked at:** `RenderPreview` its previews
   (`App/CLAUDE.md`, *Previews*), open the image, and check it against the
-  HIG. Not while a UI run holds the screen (skill `ui-tests-local`).
+  HIG. Not while a UI run holds the screen: `scripts/with-ui-lock.sh
+  --status` exits 0 when none does (skill `ui-tests-local`).
 - **2027 SDK APIs postdate most training data:** load Apple's
   `xcode-integration:swiftui-whats-new-27` and
   `xcode-integration:swiftui-specialist` skills before using a new API, or
