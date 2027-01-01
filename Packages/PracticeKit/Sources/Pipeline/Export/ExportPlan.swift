@@ -164,30 +164,27 @@ public struct ExportPlan: Equatable, Sendable {
     public var sentence: String {
         guard !songs.all.isEmpty else { return noSongs }
         var sentences: [String] = []
+        // What Export does to mixes already made is a paragraph of its
+        // own, never read as what Replace does.
+        let doing = [renaming, givingArtwork].compactMap(\.self)
         if filesToMake > 0 {
             sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
-            if let renaming { sentences.append(renaming) }
-            if let givingArtwork { sentences.append(givingArtwork) }
             sentences.append(place)
         } else if filesKept > 0 {
-            // What Export does to some comes before how to make them all
-            // again, never read as what Replace does.
             sentences.append("Every mix of \(what) is already made, \(placeMade).")
-            let doing = [renaming, givingArtwork].compactMap(\.self)
-            sentences += doing
             sentences.append(
                 "To make \(doing.isEmpty ? "them" : "every mix") again, turn on “Replace mixes "
                     + "already made”.")
         }
-        sentences += artworkLeftOff.map(\.sentence)
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
             let their = songsUncounted == 1 ? "its" : "their"
             sentences.append(
                 "\(songsFiles) files couldn't be read, so \(their) mixes aren't counted.")
         }
-        return sentences.joined(separator: " ")
+        return ([sentences, doing + artworkLeftOff.map(\.sentence)].filter { !$0.isEmpty }.map { $0.joined(separator: " ") })
+            .joined(separator: "\n\n")
     }
 
     /// What the files' names say that isn't plain words, a sentence each:
@@ -262,16 +259,16 @@ public struct ExportPlan: Equatable, Sendable {
     /// Where the mixes go.
     private var place: String {
         switch songs {
-        case .chosen: "They go in “mixes” in the song's folder in your library."
-        case .every: "Each song's mixes go in “mixes” in its folder in your library."
+        case .chosen: "They go in the song's “mixes” folder in your library."
+        case .every: "They go in each song's “mixes” folder in your library."
         }
     }
 
     /// Where the mixes made already are.
     private var placeMade: String {
         switch songs {
-        case .chosen: "in “mixes” in the song's folder in your library"
-        case .every: "each song's in “mixes” in its folder in your library"
+        case .chosen: "in the song's “mixes” folder in your library"
+        case .every: "in each song's “mixes” folder in your library"
         }
     }
 
