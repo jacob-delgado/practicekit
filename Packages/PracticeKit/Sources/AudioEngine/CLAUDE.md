@@ -2,10 +2,8 @@
 
 Plays the song, the metronome, takes, the rig and what plays along through
 `AVAudioEngine`, and hears the tuner's input; the Metronome module's click
-hand-off goes with it. Each player is a `@MainActor` class owning an
-engine, what its audio thread touches in a private `…Shared` object.
-Breaking a rule here is a glitch or a dropout under someone's hands, or a
-crash, and few of them can be tested (*Tests*).
+hand-off goes with it. Breaking a rule here is a glitch or a dropout under
+someone's hands, or a crash, and few of them can be tested (*Tests*).
 
 ## Which code runs where
 
@@ -19,6 +17,12 @@ crash, and few of them can be tested (*Tests*).
   second reader reads what that tap publishes, or taps another node.
 - **Everything else is the main actor's**: starting, stopping and rewiring
   an engine too.
+- **What a render or receiver block touches lives in one object of its
+  own**, never in the `@MainActor` player: a `…Shared` class whose
+  `@unchecked Sendable` comment says which fields cross and how
+  (`RenderShared`, `MetronomeShared`, `ToneShared`, `LooperShared`). A
+  player made of Apple's nodes alone (`RigPlayer`, `LiveInput`,
+  `BackingPlayer`) needs none.
 - **A block the system calls on a thread of its own** (a render or
   receiver block, Core Audio's listener, the speech synthesizer's buffer
   callback, a player node's completion handler) **is made in a
@@ -39,42 +43,45 @@ crash, and few of them can be tested (*Tests*).
   says so, as `RigPlayer` does (`stoppedByDeviceChange`), and never starts
   again by itself: through the Mac's own microphone and speakers the
   guitar would howl. The song's, the metronome's, the backing loop's and
-  the reference tone's don't yet, and say they play unheard (#532).
+  the reference tone's don't yet: each goes on saying it plays while
+  nothing is heard (#532). A new player doesn't copy them.
 
 ## On the render and input threads, never
 
-- **Wait for a lock.** They take shared state with
-  `Mutex.withLockIfAvailable` only: a busy lock means carry on with what
-  they had (`lastControl`), or publish next block. The main actor's
+- **Wait for a lock.** Take shared state only with
+  `Mutex.withLockIfAvailable`: a busy lock means carrying on with what the
+  block had (`lastControl`), or publishing next block. On the main actor,
   `withLock` holds a lock only to copy a value in or out.
-- **Allocate.** Every buffer is made in an initializer. Call the pointer
+- **Allocate.** Make every buffer in an initializer. Call the pointer
   and closure forms (`Transport.advance(by:read:rest:)`,
   `StemMixer.accumulate`,
   `TimeStretcher.process(input:inputFrames:output:outputFrames:)`), never
   the array conveniences beside them, which allocate.
 - **Free.** Dropping an object's last reference frees it on the thread
-  that drops it, so the main actor always holds one longer:
-  - an object handed over once is never replaced (`BeatList`,
+  that drops it, so the main actor holds one longer:
+  - hand an object over once and never replace it (`BeatList`,
     `SpokenWords`);
-  - one that is replaced is kept until the audio side has moved past it
+  - keep one that is replaced until the audio side has moved past it
     (`Handoff<Value>`, or a generation it publishes: `takenGeneration`,
     `heldFrom`);
-  - a value copied every block holds nothing on the heap, so a field added
-    to `PlaybackControl`, `MetronomeSettings`, `LooperControl` or
-    `ClickPlayedOn` is a number, a `Bool` or a plain enum (`_isPOD` tests
-    hold the first two, `BitwiseCopyable` the last);
-  - the metronome's `ClickTrack` is made anew on the render thread at each
-    start (`MetronomeShared.take`), so a field added to it starts with
-    nothing on the heap and holds only what `MetronomeShared` keeps for
-    the player's life.
+  - a value copied every block holds nothing on the heap: a field added
+    to `PlaybackControl`, `MetronomeControl` (and its
+    `MetronomeSettings`), `LooperControl` or `ClickPlayedOn` is a number,
+    a `Bool` or a plain enum (`_isPOD` tests hold `PlaybackControl` and
+    `MetronomeSettings`, `BitwiseCopyable` holds `ClickPlayedOn`; review
+    the rest);
+  - a field added to the metronome's `ClickTrack` starts with nothing on
+    the heap and holds only what `MetronomeShared` keeps for the player's
+    life: the render thread makes the track anew at each start
+    (`MetronomeShared.take`).
 
   Thread Sanitizer doesn't see such a free, as the release is atomic; a
   debug build asserts it only for the tone's samples (`RenderThreadMark`).
 - **Touch the main actor's objects**: no `@Observable` model, nothing
   `@MainActor`; what they need crosses as *How state crosses* says.
 - **Do I/O, log, or schedule work**: no files, `print`, `Logger`, `Task`,
-  `await` or dispatch. The only Objective-C message sent there is
-  `AVAudioTime.seconds(forHostTime:)`; add no others.
+  `await` or dispatch. Send no Objective-C message there but
+  `AVAudioTime.seconds(forHostTime:)`.
 
 ## One click at a time
 
@@ -84,7 +91,10 @@ audio thread can keep the rule; the main actor keeps it in one place, the
 Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
 
 - Every path that turns a click on or off or holds it, a song's own
-  included, goes through the hand-off (the app's `Click`), never around it.
+  included, goes through the hand-off (the app's `Click`), never around
+  it, but for three changes to a song's own click that `SongClickModel`'s
+  header names: the person's level, the setup saved beside the song, and
+  the song's own events.
 - Play hands over in its own call (`ClickHandOff.songStartedPlaying()`),
   just before the song is set playing and once a run's recording has
   started, so a Record or a run that fails changes no click. Never from a
@@ -92,34 +102,42 @@ Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
 - Every click to hold is held before any is let go, and the metronome's
   model holds them again only once its player has taken a change up, so
   no block hears two.
+- **A click sounds by sample frame, in a render block**: the song's own in
+  the song's block (`PracticeRenderer`), the metronome's in its own
+  (`ClickTrack`). Never by a timer or a scheduled buffer, which drift
+  against the song; `ClickTrackTests`' ten minutes at an uneven tempo
+  hold the drift.
 - `ClickHandOffSequenceTests` and `ClickOwnersTwoWindowsTests` check every
   sequence of events for two clicks heard; a new event or path joins them.
 
 ## How state crosses
 
-- **Main actor to the audio threads: one value, try-locked.** A player's
-  control (`PlaybackControl`, `MetronomeControl`, `LooperControl`) is a
-  stored property whose `didSet` copies it whole into a `Mutex`; the audio
-  thread takes it at a block's start. Fields that must change together
-  change in one assignment (`PracticePlayer.play(fromSeconds:countingIn:)`
-  sets the seek, `isPlaying` and `isClickPlayedOn`). Something to do once
-  travels as a number that only grows (a seek's `generation`,
-  `passesGeneration`, the looper's `record`, `undo` and `clear`); the
-  audio side acts when it differs from the one it applied last, so the
-  same control can be handed over every block.
+- **Main actor to the audio threads: one control value, try-locked.**
+  Keep a player's controls in one value (`PlaybackControl`,
+  `MetronomeControl`, `LooperControl`), a stored property whose `didSet`
+  copies it whole into a `Mutex`, which the audio thread takes at a
+  block's start. Change fields that must change together in one
+  assignment (`PracticePlayer.play(fromSeconds:countingIn:)` sets the
+  seek, `isPlaying` and `isClickPlayedOn`). Send something to do once as
+  a number that only grows (a seek's `generation`, `passesGeneration`,
+  the looper's `record`, `undo` and `clear`), which the audio side acts
+  on when it differs from the one it applied last, so the same control
+  can be handed over every block. A lone setting may cross as an atomic
+  instead (below).
 - **What must happen before the engine runs again is told, not
   observed**: a model observing it sees it a turn late, after the engine
-  ran again. `RigPlayer.stop()` tells its looper (`rigStopped()`) through
-  a count its first block after takes up before capturing or rendering.
-  A restart only to rewire (`attach`, `captureLooper`) doesn't tell it, by
-  design: the person didn't stop the rig, so nothing recorded is cut.
-- **Audio threads to the main actor: atomics.** A reading drawn on its
-  own is `.relaxed` (a beat, a level). Where the reader goes on to read
-  what was written before it, the store is `.releasing` and the load
-  `.acquiring` (`takenUp`, `takenGeneration`, `firstHost`). A change the
-  audio thread answers reads as pending until it is acknowledged
-  (`takenUp`, stored once a playhead after it is out), so the main actor
-  never reads state from before it.
+  ran again. Tell it through a count the audio side's next block takes
+  up before anything else (`RigPlayer.stop()` tells its looper,
+  `rigStopped()`). A restart only to rewire (`attach`, `captureLooper`)
+  is no stop: it tells the looper nothing, so nothing recorded is cut.
+- **A lone reading crosses as a `.relaxed` atomic, either way**: from the
+  audio side a beat or a level; to it, a setting nothing else must match
+  (the song's `outputLatency`, the looper's `latencyFrames`). Where the
+  reader goes on to read what was written before it, the store is
+  `.releasing` and the load `.acquiring` (`takenUp`, `takenGeneration`,
+  `firstHost`). A change the audio thread answers reads as pending until
+  it is acknowledged (`takenUp`, stored once a playhead after it is out),
+  so the main actor never reads state from before it.
 - **States that exclude each other cross as one value in one atomic**,
   never as separate flags (`PublishedHalt`, `TakenUp`,
   `MetronomeShared.countIn(of:countingIn:)`).
@@ -140,11 +158,13 @@ Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
   (`PreferencesModel.guitarInput`, an `InputChannel`), read through
   `HeardInput`, never the first channel alone: a guitar in an interface's
   input 2 would be silent.
-- **Each player maps every engine error to its `Failure`**, whose cases
-  are what its caller acts on (`noOutput`, `noInput`).
-- **A player never says it plays while something isn't heard**: one whose
-  engine refused a change stops, and is rewired whole as it next starts
-  (`RigPlayer.rewire`).
+- **A player maps every engine error to its `Failure`**, whose cases are
+  what its caller acts on (`noOutput`, `noInput`). The reference tone is
+  the one exception: it has no `Failure` and carries on unheard, its
+  `catch` saying why (#580). A new player doesn't copy it.
+- **A player never says it plays while something isn't heard** (but
+  #532's, above): one whose engine refused a change stops, and is rewired
+  whole as it next starts (`RigPlayer.rewire`).
 - **An initializer that can't throw connects nothing**; its first start
   does (`connectToMainMixerIfUnconnected`).
 - **A new player takes two seams**: a `package init(engine:)`, so a unit
@@ -163,9 +183,10 @@ recorded, never listed, played, changed or sent for anyone else.
 - **`TakeFiles` is the only reader and writer of takes' sounds**, and
   every read, change and delete names the person (`recordedBy:`); only
   Move to Trash counts everyone's, and lists none.
-- **A take's sound is written before its row, and goes before it**, so no
-  row outlives its sound but one whose sound went outside the app (the
-  Journal module's `TakeRows` and `TakeDeletion`).
+- **A take's sound is written before its row, goes before it, and comes
+  back after it** (Undo), so no row outlives its sound but one whose sound
+  went outside the app (the Journal module's `TakeRows` and
+  `TakeDeletion`).
 - **Every save off the main actor goes through `TakeSaves`**, so Quit and
   a person's removal wait for it.
 - **Something new about a take** (a name, a mark) goes in its row,
@@ -182,9 +203,10 @@ recorded, never listed, played, changed or sent for anyone else.
 - **No test opens the speakers or an input** (`.speakers`, `RigPlayer()`,
   `LiveInput(channel:)`): CI has none. A device change is posted by the
   test, as the engine would post it (`DeviceChangeObserverTests`).
-- **Under UI test there is no engine**: `LooperModel` renders a
-  `LoopTrack` itself, taking up the rig's stops as `LooperShared` does, so
-  only `RigLooperTests` checks `RigLooper`'s own blocks.
+- **Under UI test the rig has no engine** (the other players run their
+  silent or offline forms): `LooperModel` renders a `LoopTrack` itself,
+  taking up the rig's stops as `LooperShared` does, so only
+  `RigLooperTests` checks `RigLooper`'s own blocks.
 - **A test can't check the rules above.** Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review; only
   the tone's frees are asserted (*Free*). The other players' blocks run on
@@ -194,5 +216,6 @@ recorded, never listed, played, changed or sent for anyone else.
 
 ## Explicit state machines
 
-Each playback mode is a declared `enum` (root `CLAUDE.md`); ARCHITECTURE.md's
-table lists this module's and the Metronome's, with their tests.
+Each playback mode is a declared `enum` (`.claude/rules/swift.md`);
+ARCHITECTURE.md's table lists this module's and the Metronome's, with
+their tests.
