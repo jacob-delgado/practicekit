@@ -42,7 +42,7 @@ final class CalendarKeysUITests: UITestCase {
         try app.auditAccessibility()
 
         // Act: Session's Mark as Lesson Day, named for that day
-        let name = landed.formatted(.dateTime.month(.abbreviated).day())
+        let name = Self.menuName(of: landed)
         app.menuBars.menuBarItems["Session"].click()
         let mark = app.menuItems["Mark \(name) as a Lesson Day"]
         let named = mark.exists
@@ -170,6 +170,15 @@ final class CalendarKeysUITests: UITestCase {
             NSPredicate(
                 format: "label BEGINSWITH %@", "\(day.formatted(.dateTime.month(.wide).day())):")
         ).firstMatch
+    }
+
+    /// The day as Session's Mark as Lesson Day names it: "Dec 9", or
+    /// "Dec 9, 2026" in another year than this one, as the day landed on
+    /// is from January 1 to about January 23.
+    private static func menuName(of day: Date) -> String {
+        Calendar.current.isDate(day, equalTo: .now, toGranularity: .year)
+            ? day.formatted(.dateTime.month(.abbreviated).day())
+            : day.formatted(.dateTime.month(.abbreviated).day().year())
     }
 
     /// The title of the month `date` is in: "December 2026".
