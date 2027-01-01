@@ -243,6 +243,22 @@ expect_output pass "a lock whose pid another process took since is taken over" \
 expect_output pass "a ticket whose pid another process took since is dropped" \
   "ran" within "${limit}" outlives_a_restart ticket
 
+# leaves_a_ticket_being_written puts an empty ticket ahead, as a run
+# writing its own would show for a moment, and fails unless a run goes on
+# past it without deleting it.
+leaves_a_ticket_being_written() {
+  fresh
+  mkdir -p "${lock_dir}/ui-test.queue"
+  : >"${lock_dir}/ui-test.queue/1-1"
+  "${locked_run[@]}" echo ran
+  [[ -e "${lock_dir}/ui-test.queue/1-1" ]] || {
+    echo "deleted a ticket being written"
+    return 99
+  }
+}
+expect_output pass "a ticket being written is passed over, never deleted" "ran" \
+  within "${limit}" leaves_a_ticket_being_written
+
 # only_first_in_line_takes_over leaves a lock naming a process that's
 # gone, with a live run queued ahead of the one it starts. Breaking a dead
 # lock while another waiter can take the lock lets both remove it, one of
