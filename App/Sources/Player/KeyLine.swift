@@ -20,17 +20,34 @@ struct KeyLine: View {
         }
     }
 
+    /// The key beside its link where both fit on a line, else the link
+    /// under it, so the key isn't wrapped beside the link's room; the
+    /// link keeps its place hidden until the key is found.
     private var line: some View {
-        HStack {
-            Label(model.keyLine ?? "Finding the key…", systemImage: "music.quarternote.3")
-                .font(.callout)
-                .help(help)
-            if let learn {
-                let link = Button("Learn This Key") { model.likelyKey.map(learn) }
-                    .buttonStyle(.link)
-                    .help("Its key on the circle of fifths, the fretboard and its cards")
-                if model.likelyKey == nil { link.hidden() } else { link }
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                key
+                link
             }
+            VStack(alignment: .leading, spacing: 4) {
+                key
+                link
+            }
+        }
+    }
+
+    private var key: some View {
+        Label(model.keyLine ?? "Finding the key…", systemImage: "music.quarternote.3")
+            .font(.callout)
+            .help(help)
+    }
+
+    @ViewBuilder private var link: some View {
+        if let learn {
+            let link = Button("Learn This Key") { model.likelyKey.map(learn) }
+                .buttonStyle(.link)
+                .help("Its key on the circle of fifths, the fretboard and its cards")
+            if model.likelyKey == nil { link.hidden() } else { link }
         }
     }
 
@@ -50,4 +67,20 @@ struct KeyLine: View {
 
 #Preview("Finding the key") {
     KeyLine(model: .preview(), learn: { _ in }).padding().frame(width: 360)
+}
+
+// At the player's floor, less its insets: the link under the key, so
+// neither wraps.
+#Preview("At the player's floor") {
+    VStack(alignment: .leading, spacing: 24) {
+        KeyLine(model: .preview(), learn: { _ in })
+        KeyLine(
+            model: {
+                let model = PlayerModel.preview()
+                model.likelyKey = ModalScale(home: PitchClass(9), mode: .aeolian)
+                return model
+            }(), learn: { _ in })
+    }
+    .padding()
+    .frame(width: 200)
 }
