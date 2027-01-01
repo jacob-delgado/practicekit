@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Merges a pull request by rebase the moment its ci-gate passes, only at
-# the commit given, only while it is current with main, and only while
-# main's last finished nightly run is green or its red run's cause is
-# fixed.
+# Merges a pull request by rebase once its ci-gate passes in the newest
+# ci.yml run of the commit given, with no check still pending, only while
+# it is current with main, and only while main's last finished nightly run
+# is green or its red run's cause is fixed.
 # ci-gate doesn't check the last two: a green pull request whose run
 # predates another's merge broke main once, when both made the same change
 # and the rebase stacked them without a conflict.
@@ -13,9 +13,12 @@
 #     exits 0 once merged, or when it was merged already; 1 when it won't
 #     merge, saying why (closed without merging, among others)
 #
-# A failed UI part is left to its rerun (rerun-frozen-parts.yml), so it
-# isn't a reason to stop; watch-pr.sh reports it. Checks of a cancelled run
-# (the duplicate run from opening, or one a push superseded) are passed
+# A label (ui-tests, full-ci) starts a newer run of the same commit, and an
+# older run's green gate still shows until the new one reports, so only
+# the newest ci.yml run's gate counts, and an older run's checks are passed
+# over. A failed UI part is left to its rerun (rerun-frozen-parts.yml), so
+# it isn't a reason to stop; watch-pr.sh reports it. Checks of a cancelled
+# run (the duplicate run from opening, or one a push superseded) are passed
 # over. A nightly run still going has no verdict yet, so the one before it
 # decides. A red nightly run holds the merge until someone finds its root
 # cause and the commit on main that fixes it, then names the run in
@@ -36,21 +39,36 @@ readonly pr="$1" sha="$2"
 readonly gh="${GH:-gh}"
 readonly poll="${MERGE_POLL:-30}"
 readonly looks="${MERGE_LOOKS:-360}"
+ci_workflow=""
+
+# commit_runs prints "<run id> <status> <conclusion> <workflow id>" for
+# each run of the commit, newest first, with a conclusion of - while it
+# runs: one question a look, where asking about each check's run was one a
+# check.
+commit_runs() {
+  "${gh}" run list --commit "${sha}" --limit 50 \
+    --json databaseId,status,conclusion,workflowDatabaseId \
+    -q '.[] | "\(.databaseId) \(.status) \(.conclusion | if . == "" then "-" else . end) \(.workflowDatabaseId)"'
+}
 
 # live_checks prints "<bucket><tab><name>" for each check of the pull
-# request, passing over those of cancelled runs.
+# request that counts: not one of a cancelled run, nor of a ci.yml run
+# older than the newest. It reads the runs from ${runs}.
 live_checks() {
-  local bucket name link run
-  while IFS=$'\t' read -r bucket name link; do
+  local bucket name run conclusion workflow
+  while IFS=$'\t' read -r bucket name run; do
     [[ -n "${name}" ]] || continue
-    run="$(sed -n 's#.*/actions/runs/\([0-9]*\)/.*#\1#p' <<<"${link}")"
-    if [[ -n "${run}" ]] \
-      && [[ "$("${gh}" run view "${run}" --json conclusion -q .conclusion)" == cancelled ]]; then
-      continue
+    if [[ -n "${run}" ]]; then
+      read -r _ _ conclusion workflow <<<"$(awk -v id="${run}" '$1 == id' <<<"${runs}")"
+      if [[ "${conclusion}" == cancelled ]] \
+        || [[ "${workflow}" == "${ci_workflow}" && "${run}" != "${newest_ci_run}" ]]; then
+        continue
+      fi
     fi
     printf '%s\t%s\n' "${bucket}" "${name}"
   done < <("${gh}" pr checks "${pr}" --json bucket,name,link \
-    -q '.[] | "\(.bucket)\t\(.name)\t\(.link)"' || true)
+    -q '.[] | "\(.bucket)\t\(.name)\t\(((.link // "") | capture("/actions/runs/(?<id>[0-9]+)/") | .id) // "")"' \
+    || true)
 }
 
 # nightly_allows exits 0 when main's last finished nightly run lets a merge
@@ -73,12 +91,14 @@ nightly_allows() {
 }
 
 for ((look = 1; look <= looks; look++)); do
-  state="$("${gh}" pr view "${pr}" --json state -q .state || true)"
+  view="$("${gh}" pr view "${pr}" --json state,headRefOid \
+    -q '"\(.state)\t\(.headRefOid)"' || true)"
   # An empty answer is gh failing for a moment, not the pull request's state.
-  if [[ -z "${state}" ]]; then
+  if [[ -z "${view}" ]]; then
     sleep "${poll}"
     continue
   fi
+  IFS=$'\t' read -r state head <<<"${view}"
   case "${state}" in
     OPEN) ;;
     CLOSED)
@@ -90,11 +110,22 @@ for ((look = 1; look <= looks; look++)); do
       exit 0
       ;;
   esac
-  head="$("${gh}" pr view "${pr}" --json headRefOid -q .headRefOid)"
   if [[ "${head}" != "${sha}" ]]; then
     echo "merge-when-green: the head moved to ${head}; not merging" >&2
     exit 1
   fi
+  if [[ -z "${ci_workflow}" ]]; then
+    ci_workflow="$("${gh}" api "repos/{owner}/{repo}/actions/workflows/ci.yml" --jq .id || true)"
+  fi
+  # shellcheck disable=SC2310 # a failed answer is handled as no answer
+  runs="$(commit_runs || true)"
+  # No answer is gh failing for a moment, or a commit whose runs haven't
+  # started: either way, look again.
+  if [[ -z "${ci_workflow}" || -z "${runs}" ]]; then
+    sleep "${poll}"
+    continue
+  fi
+  newest_ci_run="$(awk -v ci="${ci_workflow}" '$4 == ci {print $1; exit}' <<<"${runs}")"
   checks="$(live_checks)"
   gate="$(awk -F'\t' '$2 == "ci-gate" {print $1}' <<<"${checks}" | sort -u)"
   failed="$(awk -F'\t' '$1 == "fail" && $2 != "ci-gate" && $2 !~ /^UI tests/ {print $2}' \
@@ -103,7 +134,9 @@ for ((look = 1; look <= looks; look++)); do
     echo "merge-when-green: failed: ${failed}" >&2
     exit 1
   fi
-  if [[ "${gate}" == pass ]]; then
+  pending="$(awk -F'\t' '$1 == "pending"' <<<"${checks}")"
+  newest_ci="$(awk -v id="${newest_ci_run}" '$1 == id {print $2, $3}' <<<"${runs}")"
+  if [[ "${gate}" == pass && -z "${pending}" && "${newest_ci}" == "completed success" ]]; then
     behind="$("${gh}" api "repos/{owner}/{repo}/compare/main...${sha}" --jq .behind_by)"
     if [[ "${behind}" != 0 ]]; then
       echo "merge-when-green: behind main by ${behind}; rebase on origin/main and push" >&2
