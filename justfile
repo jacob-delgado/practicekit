@@ -67,9 +67,14 @@ default:
 cloc:
     cloc --config .clocrc
 
-# Install git hooks (after `mise install`)
+# gh-stack, GitHub's client for stacked pull requests (MIT), is pinned
+# like every tool: v0.3.0 was published 2026-10-26, past the week-long age
+# gate. gh itself comes from the person's own install.
+#
+# Install the git hooks and gh's stack extension (after `mise install`)
 setup:
     lefthook install
+    gh extension list | grep -qE 'github/gh-stack[[:space:]]+v0\.3\.0' || { if gh extension list | grep -q 'github/gh-stack'; then gh extension remove stack; fi; gh extension install github/gh-stack --pin v0.3.0; }
 
 # Xcode and xcrun xcodeproj refuse the project while what an older branch's
 # `just gen` wrote sits beside it, so the recipes that build, open or read
