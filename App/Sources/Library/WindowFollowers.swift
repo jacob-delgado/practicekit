@@ -108,28 +108,30 @@ struct SidebarGivesWay: ViewModifier {
 }
 
 /// The window kept wide enough, while the mixer is kept open on the
-/// session's screen, for the sidebar as it shows, the steps' panel, the
-/// player at its floor (``PlayerView/minimumWidth``) and the mixer at its
-/// widest, side by side, never past its screen
+/// session's screen, for the sidebar as it came in, the steps' panel, the
+/// player at its floor (``PlayerView/minimumWidth``) and the mixer as it
+/// opened, side by side, never past its screen
 /// (``SessionRoom/leastWindowWidth(beside:sidebar:in:)``): the window
 /// grows as the person opens the mixer, as an inspector's column is never
 /// laid over the content, and holds still from a step with a song to one
-/// without, and neither the sidebar nor the mixer dragged wider squeezes
-/// the player. It grows right, as windows do, and left for a sidebar
-/// coming in, so nothing in it moves, each only as far as its screen
-/// allows (``SessionRoom/anchorToGrow(_:to:leading:within:)``). As the
-/// mixer closes, or the session ends, it gives back the width it took,
+/// without. A divider dragged never resizes it: each column counts as it
+/// came in, and stops at the player's floor as it's dragged
+/// (``ColumnWidths``). It grows right, as windows do, and left for a
+/// sidebar coming in, so nothing in it moves, each only as far as its
+/// screen allows (``SessionRoom/anchorToGrow(_:to:leading:within:)``). As
+/// the mixer closes, or the session ends, it gives back the width it took,
 /// unless the person resized the window meanwhile. Full screen, the Mac
 /// sizes the window; elsewhere its own minimum holds.
 struct RoomForTheSessionsMixer: ViewModifier {
     let session: SessionModel?
     /// Whether the window shows the session's screen, Today.
     let onTheSessionsScreen: Bool
-    /// The window's columns, the sidebar's among them unless put away,
-    /// and the sidebar's width as laid out: read here, so showing the
-    /// sidebar or dragging it wider runs this, not the window's body.
+    /// The window's columns, the sidebar's among them unless put away:
+    /// read here, so showing the sidebar runs this, not the window's body.
     @Binding var columns: NavigationSplitViewVisibility
-    @Binding var sidebarWidth: Double
+    /// The columns' widths as laid out, read only as the columns or the
+    /// room change, and told what the window shows beside the player.
+    let widths: ColumnWidths
     /// The window's models, its window among them, whose screen it stays
     /// on: read here for the same reason.
     let models: WindowModels
@@ -139,19 +141,44 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// as the body runs.
     @State private var space: WindowSpace?
     @State private var growth = RoomGrowth()
+    /// The sidebar's and the mixer's widths as the room last counted
+    /// them: the sidebar as it came in or the room changed, the mixer as
+    /// the sidebar came in beside it or as it closed, the width it opens
+    /// at again; never as either is dragged, so a drag never resizes the
+    /// window.
+    @State private var countedSidebar = Double(SidebarWidth.ideal)
+    @State private var countedMixer = Double(MixerInspector.idealWidth)
 
     /// The steps' panel and its divider, the player at its floor and the
-    /// mixer at its widest, so dragging it wider leaves the player its
-    /// floor. The panel's 300 is `StepsPanel`'s frame in SessionView.swift:
-    /// the two change together.
-    static let width = 300 + 1 + PlayerView.minimumWidth + MixerInspector.maximumWidth
+    /// mixer as the room counted it.
+    private var beside: Double { Double(ColumnWidths.stepsAndPlayer) + countedMixer }
 
     func body(content: Content) -> some View {
         let least = leastWidth
-        return content.frame(minWidth: least.map { CGFloat($0) })
+        return
+            content
+            .onGeometryChange(for: Double.self) {
+                $0.size.width
+            } action: {
+                widths.window = $0
+            }
+            .frame(minWidth: least.map { CGFloat($0) })
             .windowResizeAnchor(anchor(growingTo: least))
             // As the least changes, before the window grows to it.
             .onChange(of: least) { _, asked in growth.grows(window, to: asked) }
+            .onChange(of: columns) { earlier, _ in
+                countedSidebar = widths.sidebar
+                // The sidebar coming in beside the mixer, laid out open.
+                if room.mixer, earlier == .sidebarAway { countedMixer = widths.mixer }
+            }
+            .onChange(of: room) { countedSidebar = widths.sidebar }
+            // As the mixer closes, before its column narrows away: read
+            // later, it opens again at its least.
+            .onChange(of: room.mixer) { _, open in
+                if !open { countedMixer = widths.mixer }
+            }
+            .onChange(of: besideThePlayer, initial: true) { widths.beside = besideThePlayer }
+            .onChange(of: least, initial: true) { widths.least = least }
             .onReceive(windowResizes) { note in
                 if let window, note.object as? NSWindow === window { growth.resized(window) }
             }
@@ -167,10 +194,21 @@ struct RoomForTheSessionsMixer: ViewModifier {
 
     private var window: NSWindow? { models.window }
 
+    private var room: SessionRoom {
+        SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
+    }
+
+    /// What the window shows beside the player on the session's screen,
+    /// nil elsewhere.
+    private var besideThePlayer: ColumnWidths.Beside? {
+        guard session != nil, onTheSessionsScreen else { return nil }
+        return ColumnWidths.Beside(sidebar: columns != .sidebarAway, mixer: room.mixer)
+    }
+
     private var leastWidth: Double? {
-        let room = SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
-        return room.leastWindowWidth(
-            beside: Self.width, sidebar: columns == .sidebarAway ? nil : sidebarWidth,
+        room.leastWindowWidth(
+            beside: beside,
+            sidebar: columns == .sidebarAway ? nil : countedSidebar,
             in: space ?? Self.space(of: window))
     }
 
@@ -181,7 +219,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
         guard let least, let window, let screen = window.screen?.visibleFrame else { return nil }
         let frame = window.frame
         let left = SessionRoom.leftGrowth(
-            from: Double(frame.width), to: least, beside: min(Double(Self.width), least),
+            from: Double(frame.width), to: least, beside: min(beside, least),
             sidebarLeast: Double(SidebarWidth.least))
         return SessionRoom.anchorToGrow(
             Double(frame.minX)...Double(frame.maxX), to: least, leading: left,
@@ -222,6 +260,86 @@ struct RoomForTheSessionsMixer: ViewModifier {
     private var screensChange: NotificationCenter.Publisher {
         NotificationCenter.default.publisher(
             for: NSApplication.didChangeScreenParametersNotification)
+    }
+}
+
+/// The widths the main window's columns are laid out at, read as they
+/// change, and how wide the sidebar and the mixer may be dragged: on the
+/// session's screen each stops where the player beside the steps would go
+/// under its floor (``SessionRoom/widestColumn(inWindow:beside:other:least:most:)``),
+/// as the split view stops neither at what fits inside, and the window
+/// never resizes for a drag. Read only by each column's own width, so a
+/// drag or a resize builds nothing else again.
+@MainActor @Observable
+final class ColumnWidths {
+    /// What the window shows beside the player on the session's screen:
+    /// the sidebar, unless put away, and the mixer, kept open.
+    struct Beside: Equatable {
+        let sidebar: Bool
+        let mixer: Bool
+    }
+
+    /// The steps' panel and its divider, and the player at its floor. The
+    /// panel's 300 is `StepsPanel`'s frame in SessionView.swift: the two
+    /// change together.
+    static let stepsAndPlayer = 300 + 1 + PlayerView.minimumWidth
+
+    /// The window's width, as its content lays out.
+    var window: Double = 0
+    /// The least the session's room asks of the window, which it grows
+    /// to: counted before it has, so the mixer opening isn't held to the
+    /// width the window had.
+    var least: Double?
+    /// The sidebar's width as laid out, kept while it's put away.
+    var sidebar = Double(SidebarWidth.ideal)
+    /// The mixer's width as laid out, kept while it's closed: it opens
+    /// again at that width.
+    var mixer = Double(MixerInspector.idealWidth)
+    /// What the window shows beside the player, nil off the session's
+    /// screen, where neither column stops for it.
+    var beside: Beside?
+
+    /// The widest the sidebar is dragged: nil, the split view's own, off
+    /// the session's screen.
+    var widestSidebar: CGFloat? {
+        guard let beside, let room = room else { return nil }
+        return CGFloat(
+            SessionRoom.widestColumn(
+                inWindow: room, beside: Double(Self.stepsAndPlayer),
+                other: beside.mixer ? mixer : 0, least: Double(SidebarWidth.least)))
+    }
+
+    /// The widest the mixer is dragged: its own widest off the session's
+    /// screen.
+    var widestMixer: CGFloat {
+        guard let beside, let room = room else { return MixerInspector.maximumWidth }
+        return CGFloat(
+            SessionRoom.widestColumn(
+                inWindow: room, beside: Double(Self.stepsAndPlayer),
+                other: beside.sidebar ? sidebar : 0,
+                least: Double(MixerInspector.minimumWidth),
+                most: Double(MixerInspector.maximumWidth)))
+    }
+
+    /// The window's width, or the least it is growing to; nil before it's
+    /// laid out.
+    private var room: Double? {
+        guard window > 0 else { return nil }
+        return max(window, least ?? 0)
+    }
+}
+
+/// The sidebar's column width, its widest where the session's player
+/// keeps its floor (``ColumnWidths``): a modifier of its own, so a drag
+/// builds only it again. Outside the sidebar's width reading, so the
+/// column takes it: inside, the column was laid out at 144 points, under
+/// its least.
+struct SidebarColumnWidth: ViewModifier {
+    let widths: ColumnWidths
+
+    func body(content: Content) -> some View {
+        content.navigationSplitViewColumnWidth(
+            min: SidebarWidth.least, ideal: SidebarWidth.ideal, max: widths.widestSidebar)
     }
 }
 

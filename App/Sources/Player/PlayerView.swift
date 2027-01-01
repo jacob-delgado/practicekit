@@ -88,6 +88,10 @@ struct PlayerView: View {
     /// changes: its tempo corrected in another window, say.
     private let librarySong: Song?
 
+    /// The main window's columns, where the session's player keeps its
+    /// floor beside the mixer; nil in a preview.
+    @Environment(ColumnWidths.self) private var columnWidths: ColumnWidths?
+
     var body: some View {
         #if DEBUG
             let _ = UITestBodyRuns.count(.player)
@@ -108,15 +112,7 @@ struct PlayerView: View {
                 TempoSheet(model: model, undoManager: undoManager)
             }
             .inspector(isPresented: mixerShown) {
-                // Named for the accessibility audit, which leaves contrast
-                // on the inspector's translucent material, measured against
-                // whatever is behind the window (AccessibilityAudit.swift).
-                MixerInspector(model: model)
-                    .inspectorColumnWidth(
-                        min: MixerInspector.minimumWidth, ideal: MixerInspector.idealWidth,
-                        max: MixerInspector.maximumWidth
-                    )
-                    .accessibilityIdentifier("Inspector")
+                MixerColumn(model: model, widths: columnWidths)
             }
             .focusedSceneValue(\.player, model)
             // The binding the mixer's state lives in, not a new closure
@@ -644,4 +640,32 @@ private struct FollowsSongVolume: ViewModifier {
             model: .failed(PreviewLibrary.longTitleSong, .tracksUnreadable), importAgain: { _ in })
     }
     .frame(width: 900, height: 640)
+}
+
+/// The mixer in the inspector's column, its width read as it's laid out
+/// and its widest where the session's player keeps its floor
+/// (``ColumnWidths``): a view of its own, so a drag builds only it again.
+private struct MixerColumn: View {
+    let model: PlayerModel
+    let widths: ColumnWidths?
+
+    var body: some View {
+        MixerInspector(model: model)
+            // Inside the column's width, so the column takes it, as the
+            // sidebar's must be.
+            .onGeometryChange(for: Double.self) {
+                $0.size.width
+            } action: { width in
+                // Not as the column closes or opens, narrower than it goes.
+                if width >= MixerInspector.minimumWidth { widths?.mixer = width }
+            }
+            .inspectorColumnWidth(
+                min: MixerInspector.minimumWidth, ideal: MixerInspector.idealWidth,
+                max: widths?.widestMixer ?? MixerInspector.maximumWidth
+            )
+            // Named for the accessibility audit, which leaves contrast on
+            // the inspector's translucent material, measured against
+            // whatever is behind the window (AccessibilityAudit.swift).
+            .accessibilityIdentifier("Inspector")
+    }
 }
