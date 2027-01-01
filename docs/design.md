@@ -30,10 +30,12 @@ disagree, fix one of them in the same change.
   a tempo, the quiz's score).
 - **Plain words.** "Slower", "Key", "Clean", "Just playing". Technical terms
   (dB, semitones, impulse response) only in Advanced places.
-- **Many people, each on their own Mac.** A library and its journal
-  belong to one Mac, and nothing is shared between Macs but what a
-  person sends (a report, a mix). A loss of someone's data is weighed as
-  one that would reach many people.
+- **Many households, one Mac each.** A library and its journal live on
+  one Mac, shared by the people practicing there (*People*); only what a
+  person sends (a report, a mix) goes to another Mac. A library another
+  Mac has touched (a folder synced or moved, Migration Assistant) still
+  loses nothing (*Import*). A loss of someone's data is weighed as one
+  that would reach many people.
 - **Laptops first.** Most people practice on a Retina laptop, some beside
   an external or second display: screens are designed for laptop sizes
   and Larger Text, contrast is checked on Retina, and work done while a
