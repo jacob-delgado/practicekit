@@ -2,9 +2,10 @@
 #
 # Tests for watch-pr.sh, with a stand-in for gh that answers each kind of
 # question in JSON from a file of answers, one a look, the last repeated,
-# and applies the script's own -q filter with jq: a job that fails, a run
-# that completes, a new attempt, a failure seen before the watch began,
-# the run of an older commit, a cancelled run, and a watch that runs out.
+# and applies the script's own -q filter with jq: a job that fails, mid-run
+# or as the run ends, a run that completes, a new attempt, a failure seen
+# before the watch began, the run of an older commit, a cancelled run, a
+# watch that runs out, and gh failing, for a moment or in a row.
 #
 # Usage:
 #   scripts/watch-pr_test.sh
@@ -129,6 +130,12 @@ expect_output 11 "a job that times out ends the watch" \
   "job failed in run 11: UI tests (2)" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
+jobs "" "" "lint"
+status "in_progress" "completed failure"
+expect_output 10 "a job that fails as the run ends is the end's news, not a failure mid-run" \
+  "run 11 completed: failure (failed: lint)" "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
 status "in_progress" "completed success"
 expect_output pass "a run that completes ends the watch" \
   "run 11 completed: success" "${watching[@]}" 12
@@ -174,6 +181,12 @@ jobs "" '!gh-fails' ""
 status "in_progress" '!gh-fails' "completed success"
 expect_output pass "gh failing for a moment on a run's jobs or status is looked at again" \
   "run 11 completed: success" "${watching[@]}" 12
+
+given abc "11 1 abc" "" "in_progress"
+runs "11 1 abc" '!gh-fails' "11 1 abc" '!gh-fails' "11 1 abc"
+status "in_progress" "in_progress" "completed success"
+expect_output pass "gh failing on looks apart, not in a row, doesn't stop the watch" \
+  "run 11 completed: success" env WATCH_PR_RETRIES=2 "${watching[@]}" 12
 
 given abc '!gh-fails' "" "in_progress"
 expect_output 14 "gh failing on every look in a row stops the watch, saying so" \
