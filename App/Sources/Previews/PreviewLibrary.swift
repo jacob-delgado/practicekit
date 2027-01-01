@@ -208,6 +208,15 @@ extension PreviewLibrary {
             }
         }
     }
+
+    /// Saves a minute of `change` timed at `count` on `song` at `date`. A
+    /// failure is said through ``problems``.
+    func timeChanges(_ count: Int, of change: String, on song: Song, at date: Date) {
+        guard let person else { return }
+        problems.attempt(.notSaved("a preview's chord changes")) { [journal] in
+            try journal.recordChanges(count, of: change, in: song.id, for: person, at: date)
+        }
+    }
 }
 
 /// Three weeks of practice, written into a journal for previews.

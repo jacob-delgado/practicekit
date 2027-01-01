@@ -379,6 +379,28 @@ extension PracticeProgressView {
     .frame(width: 900, height: 900)
 }
 
+#Preview("A month of warm-ups, a song and a change this week") {
+    // Clean reps compared; a song held and a change timed two days ago,
+    // none before, each compares once that day is a week old
+    let library = PreviewLibrary.empty()
+    for daysAgo in [30, 26, 22, 18, 14, 5, 3, 1] {
+        library.practice(
+            .warmUp, minutes: 10, at: .now.addingTimeInterval(-Double(daysAgo) * 86_400),
+            cleanReps: 3)
+    }
+    let twoDaysAgo = Date.now.addingTimeInterval(-2 * 86_400)
+    library.practice(
+        .song, minutes: 10, on: PreviewLibrary.typicalSong, at: twoDaysAgo, cleanReps: 5,
+        tempoBPM: 70)
+    library.timeChanges(20, of: "G→C", on: PreviewLibrary.typicalSong, at: twoDaysAgo)
+    return ProgressPreview(library) { model in
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
+    }
+    .frame(width: 900, height: 900)
+}
+
 #Preview("No practice yet") {
     ProgressPreview(.empty()) { model in
         PracticeProgressView(
