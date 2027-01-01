@@ -31,6 +31,11 @@ script changes or adds a case in its test. `just test-scripts` runs every
 - **Red first**: add the case, watch `bash scripts/<name>_test.sh` fail, then
   change the script. A refusal's case holds the words it prints
   (`expect_output`), so a gate failing for the wrong reason fails the test.
+- **A case waits on what the script says or does, never a fixed sleep**,
+  and a script's poll is a seam its test sets to zero or a tenth of a
+  second (`UI_LOCK_POLL`, `WATCH_PR_POLL`, `MERGE_POLL`). Sleeps helped
+  push CI's unit job past its 40-minute limit, and on a busy Mac a sleep
+  can end before the script has looked at all.
 
 ## What the gates hold to
 
