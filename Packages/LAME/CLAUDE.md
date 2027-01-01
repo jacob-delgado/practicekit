@@ -1,9 +1,8 @@
 # Packages/LAME
 
-LAME 3.100, vendored unchanged in `ThirdParty/` (its `README.md` says how to
-update it), built as the app's own dynamic library, with one change of
-PracticeKit's: `AccelerateFFT/fft_accelerate.c`, which computes `fft.h`'s
-transforms on Accelerate in place of `fft.c` (NOTICE).
+LAME (LGPL), vendored in `ThirdParty/` (its `README.md` says how to update
+it) and built as the app's own dynamic library. PracticeKit's one change to
+it is `AccelerateFFT/fft_accelerate.c`, in place of `fft.c` (NOTICE).
 
 - **`ThirdParty/` is never edited.** A change to LAME goes in a file of
   PracticeKit's beside it, as `AccelerateFFT/` does, under the LGPL, version 2
@@ -14,21 +13,13 @@ transforms on Accelerate in place of `fft.c` (NOTICE).
   and to NOTICE's LAME entry, and keeps the lines before it. The LGPL asks
   that a modified library's files carry the date of any change (section
   2(b)).
-- **`fft.c` and `vector/xmm_quantize_sub.c` stay out of `CLAME`.** `fft.c`
+- **`fft.c` and `vector/xmm_quantize_sub.c` stay out of `CLAME`**: `fft.c`
   may fall under the GPL, and `fht_SSE2`, in the other, is its transform in
-  SSE. `scripts/check-release-app.sh` refuses an app whose LAME, in any of
-  its slices, doesn't call `vDSP_DFT_Execute` or defines `fht_SSE2`. It
-  reads symbols a strip keeps; were LAME to export only `lame.h`'s
-  functions (an exports list, hidden visibility), `fht_SSE2` would be
-  stripped, and that half of the check would need another way to see it.
-- **The vDSP setups are made once, under `pthread_once`, and only read
-  after.** Encoders run on several threads at once; everything else is on the
-  caller's stack.
-- **`just test` checks the change against the exact transform, and
-  `fft.c` too** (`Tests/`), as ⌘U does: the Unit plan runs LAME's tests.
-  `FFTComparison` builds `fft.c` under other names: a target only the tests
-  use, in no product. Xcode's Debug build for testing links `AccelerateFFT`
-  into `LAME.framework` and into the test bundle as an object, not as a
-  framework of its own (checked 2026-12-24); a target outside the tests that
-  used `AccelerateFFT` or `CLAME` directly could change that
-  (ARCHITECTURE.md, the LAME entry), so check the products again.
+  SSE. `scripts/check-release-app.sh` checks the Release build, and sees
+  `fht_SSE2` only while LAME's symbols aren't hidden (an exports list or
+  hidden visibility would strip it).
+- **Only the `LAME` product ships LAME's code.** A target here that depends
+  on `CLAME` or `AccelerateFFT` stays in the tests and in no product, as
+  `FFTComparison` does. `MP3EncoderTests` and `check-release-app.sh` find
+  LAME's `lame_*` functions outside its library, but not `AccelerateFFT`'s:
+  after a change to the targets, check what the build links.
