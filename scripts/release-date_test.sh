@@ -2,10 +2,11 @@
 #
 # Tests for release-date.sh, with a stand-in for gh that answers each path
 # from a file, through the script's own --jq filter, and records every
-# call: a tag's release and the commit its tag names (peeled when
-# annotated), the latest release, a release that isn't immutable, a tag
-# with no release, gh failing for another reason, arguments that could
-# become a flag, and that every call is a GET.
+# call: an immutable release and the commit its tag names (peeled when
+# annotated), the latest release, a release that isn't immutable and a
+# tag with no release (neither dated), no release or tag at all, gh
+# failing for another reason, arguments that could become a flag, and
+# that every call is a GET.
 #
 # Usage:
 #   scripts/release-date_test.sh
@@ -73,14 +74,15 @@ readonly tag_object='{"object": {"type": "commit", "sha": "feed42"}}'
 
 readonly dating=(env GH="${fake_gh}" ANSWERS="${answers}" "${script}")
 
-# prints_only <line> <command>... fails unless the command printed the
-# line and nothing else on stdout.
+# prints_only <line> <command>... runs the command, and ends as it did
+# if it printed the line and nothing else on stdout, else with 99.
 prints_only() {
-  local want="$1" got
+  local want="$1" got status=0
   shift
-  got="$("$@")"
+  got="$("$@")" || status=$?
   echo "${got}"
-  [[ "${got}" == "${want}" ]]
+  [[ "${got}" == "${want}" ]] || return 99
+  return "${status}"
 }
 
 given release="${immutable}" ref="${lightweight}"
@@ -94,11 +96,14 @@ expect_output pass "an annotated tag is peeled to its commit" \
   "${dating[@]}" sparkle-project/Sparkle 2.7.0
 
 given release="${mutable}" ref="${lightweight}"
-expect_output pass "a release that isn't immutable warns its date may not date the commit" \
-  "may have moved since 2026-12-20T10:00:00Z, which doesn't date c0ffee. Adopt it only if c0ffee is the revision in Package.resolved" \
+expect_exit 3 "a release that isn't immutable prints its date and commit, and isn't dated" \
+  prints_only "2026-12-20T10:00:00Z release 2.7.0 at c0ffee, not immutable" \
+  "${dating[@]}" sparkle-project/Sparkle 2.7.0
+expect_output 3 "a release that isn't immutable says where the 7 days count from" \
+  "isn't immutable, so its tag can move and its date can't be verified. Count the 7 days from when this project first saw c0ffee" \
   "${dating[@]}" sparkle-project/Sparkle 2.7.0
 given release='{"published_at": "2026-12-20T10:00:00Z", "tag_name": "2.7.0"}' ref="${lightweight}"
-expect_output pass "a release that doesn't say it's immutable is taken as not" \
+expect_output 3 "a release that doesn't say it's immutable is taken as not" \
   "release 2.7.0 at c0ffee, not immutable" "${dating[@]}" sparkle-project/Sparkle 2.7.0
 
 given latest='{"published_at": "2026-12-21T09:00:00Z", "tag_name": "2.7.1", "immutable": true}' \
@@ -108,9 +113,18 @@ expect_output pass "no tag gives the latest release" \
   "${dating[@]}" sparkle-project/Sparkle
 
 given ref="${annotated}" tag='{"object": {"type": "commit", "sha": "feed42"}, "tagger": {"date": "2026-01-01T00:00:00Z"}}'
-expect_output 1 "a tag with no release has no date to trust, and says so" \
-  "apple/swift-syntax has no release of 1.2.3, so its publish date can't be verified" \
+expect_exit 3 "a tag with no release prints its commit, not its author's date" \
+  prints_only "tag 1.2.3 at feed42, no release" "${dating[@]}" apple/swift-syntax 1.2.3
+expect_output 3 "a tag with no release says where the 7 days count from" \
+  "apple/swift-syntax's tag 1.2.3 has no release, so its date can't be verified. Count the 7 days from when this project first saw feed42" \
   "${dating[@]}" apple/swift-syntax 1.2.3
+
+given
+expect_output 1 "no release or tag fails, saying so" \
+  "apple/swift-syntax has no release or tag 1.2.3: gh: Not Found (HTTP 404)" \
+  "${dating[@]}" apple/swift-syntax 1.2.3
+expect_output 1 "no latest release fails, asking for a tag" \
+  "apple/swift-syntax has no latest release; name the tag" "${dating[@]}" apple/swift-syntax
 
 given release='!gh-fails' ref="${lightweight}"
 expect_output 1 "gh failing on the release is said, not taken for no release" \
