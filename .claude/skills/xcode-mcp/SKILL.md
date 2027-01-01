@@ -93,8 +93,7 @@ built with no change to the project.
   it with `xcodebuild`, the bundle in `tmp/unit-tests.xcresult`; `xcrun
   xcresulttool get test-results summary --path tmp/unit-tests.xcresult | jq
   .testFailures` says why one failed. A test that fails only in a full run:
-  read what its time limit guards (`Packages/PracticeKit/CLAUDE.md`,
-  *Tests*).
+  read what its time limit guards (`.claude/rules/swift.md`, *Tests*).
 - **`ThreadSanitizer`** runs through `just test-tsan`; switch to it in
   Xcode only to chase a report, then switch back to `Unit`.
 - **`UI` runs only through `just test-ui-only`**, never `RunAllTests` or
