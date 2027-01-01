@@ -274,6 +274,10 @@ test-ui-coverage folder:
 watch-pr pr:
     scripts/watch-pr.sh {{ pr }}
 
+# Merge a pull request by rebase once ci-gate passes, if it is current with main and the nightly run allows
+merge-when-green pr sha:
+    scripts/merge-when-green.sh {{ pr }} {{ sha }}
+
 # Every linter (each lint-* recipe)
 lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-targets lint-privacy lint-notice lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
