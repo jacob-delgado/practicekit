@@ -53,6 +53,32 @@ struct SpeedNudgeTests {
         #expect(abs(nudged - speed) < 1e-9)
     }
 
+    /// Without a tempo, presses land on exact twentieths, so five Slower
+    /// presses are 75% exactly, as a 75% mix: 88.49999 BPM of a 118 song
+    /// would read as 88 where the mix says 89, once a tempo is found.
+    @Test(arguments: [(SpeedNudge.slower, 0.75), (.faster, 1.25)])
+    func fivePressesWithoutATempoLandExactlyOnTheirStep(nudge: SpeedNudge, speed: Double) {
+        // Act
+        let nudged = (0..<5).reduce(1.0) { speed, _ in
+            SongSettings.speed(speed, nudged: nudge, stepBPM: Self.step, fullSpeedBPM: nil)
+        }
+
+        // Assert
+        #expect(nudged == speed)
+    }
+
+    /// A speed the slider left between twentieths moves to the next one.
+    @Test(arguments: [(SpeedNudge.slower, 0.7), (.faster, 0.75)])
+    func withoutATempoAPressFromBetweenTwentiethsLandsOnTheNext(
+        nudge: SpeedNudge, speed: Double
+    ) {
+        // Act
+        let nudged = SongSettings.speed(0.73, nudged: nudge, stepBPM: Self.step, fullSpeedBPM: nil)
+
+        // Assert
+        #expect(nudged == speed)
+    }
+
     @Test(arguments: [(SpeedNudge.slower, 0.25), (.faster, 1.25)])
     func aPressStopsAtTheSlidersEnds(nudge: SpeedNudge, end: Double) {
         // Act
