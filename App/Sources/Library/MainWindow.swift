@@ -32,8 +32,9 @@ struct MainWindow: View {
     @State private var artwork: SongArtwork
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
-    /// The sidebar's width as laid out, which the room for the session's
-    /// mixer counts: never read in the body, so a drag doesn't build it.
+    /// The columns' widths as laid out, and how wide the sidebar and the
+    /// mixer may be dragged beside the session's player: read by each
+    /// column's own width, never by this body, so a drag doesn't build it.
     @State private var columnWidths = ColumnWidths()
     /// Whether the window shows a sheet, for the questions it asks with
     /// nothing done in it to wait for.

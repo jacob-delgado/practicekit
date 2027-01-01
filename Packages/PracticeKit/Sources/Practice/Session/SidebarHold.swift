@@ -41,14 +41,14 @@ public struct SessionRoom: Equatable, Sendable {
 
     /// The least width the window keeps while the mixer is kept open on
     /// the session's screen: `beside`, the steps, the player at its floor
-    /// and the mixer at its widest, and `sidebar`, the sidebar's width
-    /// while it shows (nil while it's put away), never past the screen
-    /// the window is on, `space`, so the window stays on it. Nil full
-    /// screen, where the Mac sizes the window and the player takes what's
-    /// left, and nil without the mixer, the window's own minimum holding.
-    /// The step doesn't count, so the window grows once, as the person
-    /// opens the mixer, and holds still from a step with a song to one
-    /// without.
+    /// and the mixer as the room counts it (``RoomCount``), and
+    /// `sidebar`, the sidebar's width as counted while it shows (nil
+    /// while it's put away), never past the screen the window is on,
+    /// `space`, so the window stays on it. Nil full screen, where the Mac
+    /// sizes the window and the player takes what's left, and nil without
+    /// the mixer, the window's own minimum holding. The step doesn't
+    /// count, so the window grows once, as the person opens the mixer,
+    /// and holds still from a step with a song to one without.
     public func leastWindowWidth(
         beside: Double, sidebar: Double?, in space: WindowSpace?
     )
@@ -78,17 +78,17 @@ public struct SessionRoom: Equatable, Sendable {
     /// The widest a column beside the session's player goes, the sidebar
     /// on its left or the mixer on its right, in a window `window` wide,
     /// the other column at `other` (0 while it's away): what leaves
-    /// `beside`, the steps, their divider and the player at its floor,
+    /// `fixed`, the steps, their divider and the player at its floor,
     /// their room. So a divider dragged stops at the player's floor, as a
     /// divider whose drag can't resize the window does on a Mac, and the
     /// window holds still. Never under the column's own least, `least`,
     /// where the window is too narrow for the floor, nor past its own
     /// widest, `most`.
     public static func widestColumn(
-        inWindow window: Double, beside: Double, other: Double, least: Double,
+        inWindow window: Double, fixed: Double, other: Double, least: Double,
         most: Double? = nil
     ) -> Double {
-        let room = max(window - beside - other, least)
+        let room = max(window - fixed - other, least)
         return most.map { min(room, $0) } ?? room
     }
 
