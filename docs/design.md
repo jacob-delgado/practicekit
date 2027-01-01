@@ -4519,7 +4519,8 @@ suggestion the user takes is recorded.
   before"). Below the evidence
   floor it says *Not enough yet* and how far each span is from it ("1
   of 3 sessions in the last 7 days and 4 of 5 in the 30 before, so
-  far"); with nothing in either span, no counts of nothing, but what
+  far", "1 of 3 days in the last 7 and …"); with nothing in either
+  span, no counts of nothing, but what
   starts it, the goal first and then when it compares. Best clean tempo
   and chord changes, which compare the same items in both spans,
   choose it by which span holds one: none, "To start it, play a song,

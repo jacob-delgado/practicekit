@@ -13,7 +13,7 @@ public enum Trend: Equatable, Sendable {
     case aboutTheSame
     /// More than the usual spread below: said plainly, not hidden.
     case lower
-    /// Below the evidence floor: too few days to say.
+    /// Below the evidence floor: too few to say.
     case notEnoughYet
 
     /// The fewest recent and earlier values a verdict needs.

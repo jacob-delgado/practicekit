@@ -43,11 +43,13 @@ public struct Comparison: Equatable, Sendable {
     }
 
     /// "1 of 3 sessions in the last 7 days and 4 of 5 in the 30 before,
-    /// so far": how far `recent` and `before` are from a verdict,
-    /// counting `things`, a plural, naming only a span short of its
-    /// floor, in the heading's words for the spans.
+    /// so far", or for days, "1 of 3 days in the last 7 and …": how far
+    /// `recent` and `before` are from a verdict, counting `things`, a
+    /// plural, naming only a span short of its floor, in the heading's
+    /// words for the spans.
     public static func said(recent: SoFar, before: SoFar, counting things: String) -> String {
-        let recentShort = "\(recent.count) of \(recent.needed) \(things) in the last 7 days"
+        let lastSeven = things == "days" ? "the last 7" : "the last 7 days"
+        let recentShort = "\(recent.count) of \(recent.needed) \(things) in \(lastSeven)"
         switch (recent.isEnough, before.isEnough) {
         case (false, false):
             return "\(recentShort) and \(before.count) of \(before.needed) in the 30 before, so far"
@@ -115,9 +117,11 @@ extension Comparison {
     /// someone who has practiced on `practiceDays` and practices each day
     /// from `today` on: the day the last 7 days hold ``Trend/floor``'s
     /// recent days of practice and the 30 before them its earlier ones.
-    /// Days of practice stand for the values a measure counts, as each
-    /// day's session gives one; the spans are whole days, so each day
-    /// falls in one of them.
+    /// Days of practice stand for the values a measure counts: best clean
+    /// tempo, chord changes and cards give one a day, the fewest any
+    /// measure gives (clean reps gives one a session, cold runs one a
+    /// song a day), so it's the latest a first verdict comes. The spans
+    /// are whole days, so each day falls in one of them.
     public static func firstVerdictDay(
         practiceDays: [Date], today: Date, calendar: Calendar = .current
     ) -> Date {
