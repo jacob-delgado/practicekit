@@ -4514,7 +4514,10 @@ suggestion the user takes is recorded.
   figures that differ, under them: "Within your usual ups and downs"),
   the figures behind it
   ("72% → 75% clean", "4 of 6 clean, against 3 of 10 before", "4%
-  faster than before") and what it is built from, the spans in the
+  faster than before"; clean reps adds "as your tempo rose" beside a
+  best clean tempo Better or Clearly better, as a clean share steady or
+  lower while the tempo climbs is the method working, not a slip) and
+  what it is built from, the spans in the
   heading's words ("from 5 days in the last 7 and 9 in the 30
   before"). Below the evidence
   floor it says *Not enough yet* and how far each span is from it ("1

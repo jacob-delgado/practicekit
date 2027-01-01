@@ -105,6 +105,27 @@ struct ComparisonTests {
         #expect(forward == backward)
     }
 
+    /// A clean share steady or lower while best clean tempo climbs is
+    /// the method working, not a slip: beside a tempo verdict of Better or
+    /// Clearly better, the clean share says so.
+    @Test(arguments: [
+        (Trend.clearlyBetter, "72% → 70% clean as your tempo rose"),
+        (.better, "72% → 70% clean as your tempo rose"),
+        (.aboutTheSame, "72% → 70% clean"), (.lower, "72% → 70% clean"),
+        (.notEnoughYet, "72% → 70% clean"),
+    ])
+    func aCleanShareSaysWhenTheTempoRose(tempo: Trend, said: String) {
+        // Arrange: 72% clean before, 70% lately
+        let comparison = Comparison(
+            recent: [0.69, 0.70, 0.71], before: [0.70, 0.72, 0.74, 0.72, 0.72])
+
+        // Act
+        let figure = comparison.cleanSharesFigure(besideTempo: tempo)
+
+        // Assert
+        #expect(figure == said)
+    }
+
     @Test func aVerdictCarriesEachSpansAverage() {
         // Arrange: 72% clean before, 75% lately
         let comparison = Comparison(
