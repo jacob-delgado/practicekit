@@ -149,7 +149,7 @@ public final class ExportRunner {
 
     private func export(_ songs: [Song], counted: [Song.ID: Int], gone: [Song]) async {
         let options = exported.options
-        var report = ExportReport()
+        var report = ExportReport(songsExported: songs.count + gone.count)
         for song in gone {
             report.add(problem: ExportFailure.songGone.explanation(for: song.name))
         }

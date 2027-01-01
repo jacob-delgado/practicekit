@@ -191,4 +191,17 @@ struct ExportReportTests {
         // Assert
         #expect(report.summary == "Renamed 12 mixes for their song's tempo now.")
     }
+
+    /// An export of several songs says "their song's", as its sheet did,
+    /// even where only one song's mixes were renamed.
+    @Test func mixesRenamedInAnExportOfSeveralSongsAreSaidForTheirSongsTempo() {
+        // Arrange
+        var report = ExportReport(songsExported: 3)
+
+        // Act
+        report.add(filesRenamed: 4)
+
+        // Assert
+        #expect(report.summary == "Renamed 4 mixes for their song's tempo now.")
+    }
 }

@@ -24,8 +24,14 @@ public struct ExportReport: Equatable, Sendable {
     /// Whether the person stopped it before it reached the last song.
     public private(set) var wasStopped = false
 
-    /// An export with nothing made yet.
-    public init() {}
+    /// How many songs the export was of: "their song's tempo" for
+    /// several, as the sheet says it.
+    private let songsExported: Int
+
+    /// An export of `songsExported` songs with nothing made yet.
+    public init(songsExported: Int = 1) {
+        self.songsExported = songsExported
+    }
 
     /// Counts the files one song's export made.
     public mutating func add(filesMade count: Int) {
@@ -130,7 +136,8 @@ public struct ExportReport: Equatable, Sendable {
         }
         // Only their names and tags gave the old tempo: their sound is as
         // it was.
-        let renamed = "for \(songsRenamed > 1 ? "their" : "the") song's tempo now"
+        let several = songsExported > 1 || songsRenamed > 1
+        let renamed = "for \(several ? "their" : "the") song's tempo now"
         if filesMade > 0 {
             return filesRenamed > 0
                 ? "Made \(mixes), and renamed \(filesRenamed) \(renamed)." : "Made \(mixes)."
