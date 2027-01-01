@@ -19,7 +19,10 @@ paths:
   a lockfile for the two CI platforms (`macos-arm64`, `linux-x64`). After
   changing a pin, run `mise install && mise lock` and commit both files.
   `mise lock` verifies each tool's build attestations against Sigstore, so it
-  needs network access to `tuf-repo-cdn.sigstore.dev`.
+  needs network access to `tuf-repo-cdn.sigstore.dev`. **gh is the
+  exception**: it is the person's own install, signed in to their GitHub
+  account, and the workflow's scripts need one recent enough for `gh pr
+  checks --json` and `gh run list --commit`.
 - **Xcode is pinned in `.xcode-version`** because mise cannot install it.
   Moving it is its own `build:` commit, and swift-syntax (`Tools/TestShape`)
   moves with it: its major version tracks the Swift toolchain (604 = Swift
