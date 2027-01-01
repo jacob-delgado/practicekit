@@ -30,9 +30,8 @@ final class ColumnWidths {
     var least: Double?
     /// The sidebar's width as laid out, kept while it's put away.
     var sidebar = Double(SidebarWidth.ideal)
-    /// The mixer's width as laid out, at its least as its column closes:
-    /// the width it opens at again is the room's count (``RoomCount``),
-    /// taken as it closes.
+    /// The mixer's width as laid out; the width it opens at again is the
+    /// room's count (``RoomCount``), taken as it closes.
     var mixer = Double(MixerInspector.idealWidth)
     /// Which columns the window shows beside the player, nil off the
     /// session's screen, where neither column stops for it.
@@ -52,10 +51,12 @@ final class ColumnWidths {
                 other: shown.mixer ? mixer : 0, least: Double(SidebarWidth.least)))
     }
 
-    /// The widest the mixer is dragged: its own widest off the session's
-    /// screen.
+    /// The widest the mixer is dragged while it's kept open on the
+    /// session's screen; its own widest otherwise, so a mixer closing
+    /// keeps its width to open at again, where a limit read off the
+    /// window giving its width back narrowed it to its least.
     var widestMixer: CGFloat {
-        guard let shown, let room else { return MixerInspector.maximumWidth }
+        guard let shown, shown.mixer, let room else { return MixerInspector.maximumWidth }
         return CGFloat(
             SessionRoom.widestColumn(
                 inWindow: room, fixed: Double(Self.stepsAndPlayer),
