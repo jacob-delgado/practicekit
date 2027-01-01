@@ -34,10 +34,10 @@ let package = Package(
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
-        .package(url: "https://github.com/arraypress/swift-vocal-isolation.git", exact: "1.3.1"),
+        .package(url: "https://github.com/arraypress/swift-vocal-isolation.git", exact: "1.9.0"),
         // In-app updates (MIT): a binary framework whose checksum SwiftPM
         // verifies. Exact pin; approved 2026-12-03 (see NOTICE).
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),
         // LAME (LGPL, vendored; see NOTICE) in a package of its own, so a
         // target here links its dynamic library and never takes in its code.
         .package(path: "../LAME"),
