@@ -3,8 +3,8 @@
 # Set up Claude Code for this project on this Mac, once a clone: install
 # the plugins .claude/settings.json enables that aren't installed yet, and
 # point xcode-build-server, where it is installed, at this checkout, so the
-# swift-lsp plugin reads the app's code. Run it again at any time: it does
-# only what is missing.
+# swift-lsp plugin reads the app's code. Run it again at any time, from
+# any folder of the checkout: it does only what is missing.
 #
 # Usage:
 #   scripts/agent-setup.sh
@@ -16,7 +16,7 @@
 #
 # Its seams: CLAUDE, XCRUN and XCODE_BUILD_SERVER name the commands it runs
 # (XCODE_BUILD_SERVER set empty means it isn't installed), and SETTINGS the
-# project settings it reads the plugins from.
+# project settings it reads the plugins from, from the checkout's top.
 set -euo pipefail
 
 readonly claude="${CLAUDE:-claude}"
@@ -80,6 +80,7 @@ main() {
     say "Claude Code isn't installed: see https://code.claude.com/docs/en/setup" >&2
     exit 1
   fi
+  cd "$(git rev-parse --show-toplevel)"
   install_plugins
   point_build_server
   name_xcode_plugin
