@@ -270,6 +270,9 @@ only_first_in_line_takes_over() {
 expect_exit pass "only the run first in line breaks a dead lock" \
   within "${limit}" only_first_in_line_takes_over
 
+expect_output pass "a run within a run that holds the lock runs at once" "nested" \
+  within "${limit}" "${locked_run[@]}" "${run}" echo nested
+
 # leaves_another_runs_lock has the command put another run's token in the
 # lock, as a takeover would, and fails if the run's exit removes it.
 leaves_another_runs_lock() {

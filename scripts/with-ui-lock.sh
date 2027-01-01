@@ -20,9 +20,11 @@
 # first line, and the lock's, is its run's token: its pid and when that
 # process started, so a pid another process takes after a restart doesn't
 # pass for the run. The exit trap removes the lock only while it holds
-# this run's token. A lock or ticket whose process is gone is taken over,
-# the lock only by the run first in line. A waiting run says what it waits
-# for when that changes, and again every third look (a minute).
+# this run's token, which the command finds in UI_LOCK_TOKEN: a run it
+# starts in turn goes at once. A lock or ticket whose process is gone is
+# taken over, the lock only by the run first in line. A waiting run says
+# what it waits for when that changes, and again every third look (a
+# minute).
 #
 # A locked screen fails every UI test ("Failed to activate"), so nothing
 # runs then. The command runs under caffeinate, so the Mac doesn't sleep
@@ -185,6 +187,16 @@ say_status() {
 
 [[ "$1" != --status ]] || say_status
 
+# A command the lock's holder runs already has the screen, so a run it
+# starts in turn (a recipe calling another) goes at once: waiting would
+# wait on itself.
+# shellcheck disable=SC2310 # holder_alive only returns a status
+if [[ "$1" != --hold && -n "${UI_LOCK_TOKEN:-}" ]] \
+  && [[ "$(head -1 "${lock}" 2>/dev/null || true)" == "${UI_LOCK_TOKEN}" ]] \
+  && holder_alive "${UI_LOCK_TOKEN}"; then
+  exec "$@"
+fi
+
 if [[ "$1" == --hold ]]; then
   take_lock "a person, from $(date +%T)"
   # A Return typed while the hold waited its turn asked for nothing yet.
@@ -208,6 +220,7 @@ locked_screen_refuses
 take_lock "$* (from $(date +%T))"
 # The screen may have locked while the run waited its turn.
 locked_screen_refuses
+export UI_LOCK_TOKEN="${token}"
 caffeinate=()
 read -r -a caffeinate <<<"${CAFFEINATE-caffeinate -dimsu}"
 status=0
