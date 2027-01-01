@@ -128,14 +128,16 @@ for ((look = 1; look <= looks; look++)); do
   fi
   failed_looks=0
   read -r status conclusion <<<"${state}"
-  if [[ -n "${failures}" && "${failures}" != "${seen_failures}" ]]; then
-    echo "watch-pr: job failed in run ${run}: ${failures} (${status})"
-    exit 11
-  fi
+  # The run's end comes first: its last jobs often fail in the look it
+  # ends, and are then the end's news.
   if [[ "${status}" == completed ]]; then
-    echo "watch-pr: run ${run} completed: ${conclusion}"
+    echo "watch-pr: run ${run} completed: ${conclusion}${failures:+ (failed: ${failures})}"
     [[ "${conclusion}" == success ]] || exit 10
     exit 0
+  fi
+  if [[ -n "${failures}" && "${failures}" != "${seen_failures}" ]]; then
+    echo "watch-pr: job failed in run ${run}: ${failures}; the run goes on"
+    exit 11
   fi
 done
 echo "watch-pr: stopped watching after ${looks} looks, with nothing new" >&2

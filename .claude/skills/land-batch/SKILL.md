@@ -107,13 +107,15 @@ just watch-pr <pr>
 ```
 
 It watches `ci.yml`'s run of the pull request's head and returns on its
-first failed job (exit 11), a new run or attempt (12), or the run's end
-(0 green, 10 not); 13 means ten hours passed with nothing new, 14 that
-gh failed five looks in a row (restart it). The other
-workflows' checks (CodeQL's workflow scan, dependency review) show in `gh
-pr checks <pr>`, which merging reads too. For a failed job, read `gh run view <run> --log-failed`; for a UI part, the
-result bundle's crash log and named window shots before calling it flaky
-(`App/CLAUDE.md`, *When a UI test fails*). Fix, push, watch again.
+first failed job while the run goes on (exit 11), a new run or attempt
+(12), or the run's end (0 green, 10 not, naming the jobs that failed);
+13 means ten hours passed with nothing new, 14 that gh failed five
+looks in a row (restart it). The other workflows' checks (CodeQL's
+workflow scan, dependency review) show in `gh pr checks <pr>`, which
+merging reads too. For a failed job, read `gh run view <run>
+--log-failed`; for a UI part, the result bundle's crash log and named
+window shots before calling it flaky (`App/CLAUDE.md`, *When a UI test
+fails*). Fix, push, watch again.
 
 ## 7. Merge
 
