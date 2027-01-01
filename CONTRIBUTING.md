@@ -218,12 +218,16 @@ In a stack of pull requests, the macOS jobs (lint and unit tests) run on
 the bottom one, which targets `main`, and on the top one once it is labeled
 `full-ci`: the top holds every commit in the stack. The ones between run the
 quick Linux checks only. The UI suite runs on a pull request only when it
-is labeled `ui-tests`. When
-the bottom merges, GitHub retargets the next onto `main` without running
-anything: rebase it on `origin/main` and push, so it runs in full before
-it merges. GitHub gives a public repository five macOS runners at once,
-and running every job on every pull request queued a 13-PR stack for
-hours.
+is labeled `ui-tests`. GitHub gives a public repository five macOS runners
+at once, and running every job on every pull request queued a 13-PR stack
+for hours.
+
+A stack lands whole, with `gh stack merge <top> --rebase`, which merges
+every pull request up to the one named in one step, or none
+(`merge-when-green` refuses each of them; skill `land-batch`). If a
+stack's bottom is ever merged by hand, GitHub retargets the next onto
+`main` without running anything, and `ci-gate` doesn't require it to be
+current: rebase it on `origin/main`, push, and merge on that run.
 
 ## Dependencies
 
