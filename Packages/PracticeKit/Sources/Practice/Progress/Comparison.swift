@@ -102,7 +102,7 @@ public struct Comparison: Equatable, Sendable {
     }
 
     private static func average(_ values: [Double]) -> Double {
-        values.reduce(0, +) / Double(max(values.count, 1))
+        Trend.sum(values) / Double(max(values.count, 1))
     }
 
     private static func percent(_ share: Double) -> String {

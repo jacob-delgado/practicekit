@@ -25,19 +25,25 @@ public enum Trend: Equatable, Sendable {
         guard recent.count >= floor.recent, before.count >= floor.before else {
             return .notEnoughYet
         }
-        let mean = before.reduce(0, +) / Double(before.count)
-        let variance =
-            before.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(before.count - 1)
+        let mean = sum(before) / Double(before.count)
+        let variance = sum(before.map { ($0 - mean) * ($0 - mean) }) / Double(before.count - 1)
         // A spread of zero would make any change "clearly" so; 2% of the
         // mean is the smallest ups and downs taken as normal.
         let spread = max(variance.squareRoot(), abs(mean) * 0.02, 1e-9)
-        let change = (recent.reduce(0, +) / Double(recent.count) - mean) / spread
+        let change = (sum(recent) / Double(recent.count) - mean) / spread
         switch change {
         case 2...: return .clearlyBetter
         case 1..<2: return .better
         case ..<(-1): return .lower
         default: return .aboutTheSame
         }
+    }
+
+    /// `values` summed smallest first, so a sum comes out alike whatever
+    /// order they came in: a dictionary's changes from launch to launch,
+    /// and the last bits of a sum with it.
+    static func sum(_ values: [Double]) -> Double {
+        values.sorted().reduce(0, +)
     }
 }
 
