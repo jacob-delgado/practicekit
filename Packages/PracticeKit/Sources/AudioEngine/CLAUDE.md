@@ -17,12 +17,13 @@ someone's hands, or a crash, and few of them can be tested (*Tests*).
   second reader reads what that tap publishes, or taps another node.
 - **Everything else is the main actor's**: starting, stopping and rewiring
   an engine too.
-- **What a render or receiver block touches lives in one object of its
+- **What a render or receiver block touches lives in an object of its
   own**, never in the `@MainActor` player: a `…Shared` class whose
   `@unchecked Sendable` comment says which fields cross and how
-  (`RenderShared`, `MetronomeShared`, `ToneShared`, `LooperShared`). A
-  player made of Apple's nodes alone (`RigPlayer`, `LiveInput`,
-  `BackingPlayer`) needs none.
+  (`RenderShared`, `MetronomeShared`, `ToneShared`, `LooperShared`), or
+  what a `Handoff` passes (the recorder's `Capture`). A player whose own
+  nodes are all Apple's needs none (`LiveInput`, `BackingPlayer`); the
+  rig's blocks are its looper's (`LooperShared`).
 - **A block the system calls on a thread of its own** (a render or
   receiver block, Core Audio's listener, the speech synthesizer's buffer
   callback, a player node's completion handler) **is made in a
@@ -64,12 +65,14 @@ someone's hands, or a crash, and few of them can be tested (*Tests*).
   - keep one that is replaced until the audio side has moved past it
     (`Handoff<Value>`, or a generation it publishes: `takenGeneration`,
     `heldFrom`);
-  - a value copied every block holds nothing on the heap: a field added
-    to `PlaybackControl`, `MetronomeControl` (and its
+  - a control copied every block holds nothing on the heap: a field
+    added to `PlaybackControl`, `MetronomeControl` (and its
     `MetronomeSettings`), `LooperControl` or `ClickPlayedOn` is a number,
     a `Bool` or a plain enum (`_isPOD` tests hold `PlaybackControl` and
     `MetronomeSettings`, `BitwiseCopyable` holds `ClickPlayedOn`; review
-    the rest);
+    the rest). The tone's `ToneOrder`, copied every block, is the
+    exception: its samples are an object, which the main actor keeps
+    until the render thread has let it go (`heldFrom`, above);
   - a field added to the metronome's `ClickTrack` starts with nothing on
     the heap and holds only what `MetronomeShared` keeps for the player's
     life: the render thread makes the track anew at each start
@@ -92,9 +95,12 @@ Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
 
 - Every path that turns a click on or off or holds it, a song's own
   included, goes through the hand-off (the app's `Click`), never around
-  it, but for three changes to a song's own click that `SongClickModel`'s
-  header names: the person's level, the setup saved beside the song, and
-  the song's own events.
+  it, but for four: the three changes to a song's own click that
+  `SongClickModel`'s header names (the person's level, the setup saved
+  beside the song, and the song's own events), and a sound that clicks
+  the beat itself taking the bar's click (`MetronomeModel.lend()`, from
+  `ScaleListener`), which stops it and holds the clicks itself; giving
+  it back (`giveBack()`) asks through `Click` again.
 - Play hands over in its own call (`ClickHandOff.songStartedPlaying()`),
   just before the song is set playing and once a run's recording has
   started, so a Record or a run that fails changes no click. Never from a
@@ -102,11 +108,16 @@ Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
 - Every click to hold is held before any is let go, and the metronome's
   model holds them again only once its player has taken a change up, so
   no block hears two.
-- **A click sounds by sample frame, in a render block**: the song's own in
-  the song's block (`PracticeRenderer`), the metronome's in its own
-  (`ClickTrack`). Never by a timer or a scheduled buffer, which drift
-  against the song; `ClickTrackTests`' ten minutes at an uneven tempo
-  hold the drift.
+- **A click heard with the song or the metronome sounds by sample frame,
+  in a render block**: the song's own in the song's block
+  (`PracticeRenderer`), the metronome's in its own (`ClickTrack`). Never
+  by a timer or a scheduled buffer, which drift against the song;
+  `ClickTrackTests`' ten minutes at an uneven tempo hold the drift.
+- **A sound that clicks the beat itself** (`ChordLoop`, and each step
+  sound whose `StepSound.clicks` is true) renders its click into its own
+  buffer with its chords, which `BackingPlayer` loops sample for sample,
+  so the two can't drift apart; and it takes the bar's click while it
+  plays (`lend()`, above), so no other click is heard with it.
 - `ClickHandOffSequenceTests` and `ClickOwnersTwoWindowsTests` check every
   sequence of events for two clicks heard; a new event or path joins them.
 
@@ -204,9 +215,11 @@ recorded, never listed, played, changed or sent for anyone else.
   `LiveInput(channel:)`): CI has none. A device change is posted by the
   test, as the engine would post it (`DeviceChangeObserverTests`).
 - **Under UI test the rig has no engine** (the other players run their
-  silent or offline forms): `LooperModel` renders a `LoopTrack` itself,
-  taking up the rig's stops as `LooperShared` does, so only
-  `RigLooperTests` checks `RigLooper`'s own blocks.
+  silent or offline forms, and the tuner hears `SynthesizedInput`):
+  `LooperModel` renders a `LoopTrack` itself, so no UI test runs
+  `RigLooper`, and only `RigLooperTests` checks its blocks. A change to
+  how `LooperShared` takes up the rig's stops is made in `LooperModel`'s
+  stand-in too.
 - **A test can't check the rules above.** Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review; only
   the tone's frees are asserted (*Free*). The other players' blocks run on
