@@ -3630,9 +3630,10 @@ suggestion the user takes is recorded.
   The four faders come first, together in the stems' order, each named
   above it with its level beside it, "Off" at zero (a part at 3% still
   sounds), so all four show at the window's least height, Guitar &
-  Other's among them; then each part's Mute, its Solo (whose help tag
-  and VoiceOver name the instrument, "Solo Drums", as Solo also names a
-  song's part) and its place, Left, Center or Right. The toolbar's
+  Other's among them; then each part's Mute, its Solo (every mixer's
+  word, kept; as Solo also names a song's part, its help tag and
+  VoiceOver say what it does, "Hear only Drums") and its place, Left,
+  Center or Right. The toolbar's
   Mixer is a toggle, which looks pressed while the mixer shows and
   which VoiceOver reads as on or off, as Focus's does. *Pick Out a
   Range* (not "Hear Only", as Solo already means hearing only a part)
