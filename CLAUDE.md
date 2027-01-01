@@ -203,7 +203,7 @@ first; `App/CLAUDE.md` turns them into this app's rules. Start from [Designing f
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |
 | `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report's or reply's file format: what raises its version |
 | `Packages/LAME/CLAUDE.md` | anything in `Packages/LAME`, and which targets may use LAME's code (`ThirdParty/README.md`: updating it) |
-| `docs/design.md` | any screen, the practice method's rules, or a product decision |
+| `docs/design.md` | any screen, the practice method's rules, or a product decision: search it for the section you need (`grep -n '^#' docs/design.md`), never read it whole |
 | `docs/data-model.md` | a journal model: why each exists, its faces, kept facts and the files beside the store |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
