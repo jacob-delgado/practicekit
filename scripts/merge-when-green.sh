@@ -29,8 +29,13 @@
 # cause and the commit on main that fixes it, then names the run in
 # NIGHTLY_CAUSE_FIXED=<run id>; a newer red run holds it again.
 #
-# Seams: GH replaces gh; MERGE_POLL replaces the 30 seconds between looks;
-# MERGE_LOOKS replaces the 360 looks (three hours) it makes.
+# GitHub allows 5,000 API requests an hour, shared by every gh on the Mac.
+# A look asks three questions (two more once it's green) every two and a
+# half minutes: about 75 an hour, so a stack's merges and watchers waiting
+# at once stay far under the limit.
+#
+# Seams: GH replaces gh; MERGE_POLL replaces the 150 seconds between
+# looks; MERGE_LOOKS replaces the 72 looks (three hours) it makes.
 set -euo pipefail
 
 usage() {
@@ -42,8 +47,8 @@ usage() {
 [[ "$1" =~ ^[1-9][0-9]*$ && "$2" =~ ^[0-9a-f]{40}$ ]] || usage
 readonly pr="$1" sha="$2"
 readonly gh="${GH:-gh}"
-readonly poll="${MERGE_POLL:-30}"
-readonly looks="${MERGE_LOOKS:-360}"
+readonly poll="${MERGE_POLL:-150}"
+readonly looks="${MERGE_LOOKS:-72}"
 ci_workflow=""
 
 # commit_runs prints "<run id> <status> <conclusion> <workflow id>" for
