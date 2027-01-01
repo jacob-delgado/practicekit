@@ -11,6 +11,8 @@
 #     runs the command in its turn; exits as it does, 3 on a locked screen
 #   scripts/with-ui-lock.sh --hold
 #     holds the screen for a person, until Return or 45 minutes
+#   scripts/with-ui-lock.sh --status
+#     says who holds the screen; exits 0 when no one does, 1 when a run does
 #
 # First come, first served: each waiter files a ticket, <epoch>-<pid>, in
 # ui-test.queue, and only the oldest live one may take ui-test.lock, so
@@ -19,7 +21,8 @@
 # process started, so a pid another process takes after a restart doesn't
 # pass for the run. The exit trap removes the lock only while it holds
 # this run's token. A lock or ticket whose process is gone is taken over,
-# the lock only by the run first in line.
+# the lock only by the run first in line. A waiting run says what it waits
+# for when that changes, and again every third look (a minute).
 #
 # A locked screen fails every UI test ("Failed to activate"), so nothing
 # runs then. The command runs under caffeinate, so the Mac doesn't sleep
@@ -55,6 +58,7 @@ process_start() {
 token="pid $$ $(process_start $$)"
 readonly token
 ticket=""
+ahead=""
 
 # screen_locked exits 0 when the screen is locked.
 screen_locked() {
@@ -88,7 +92,8 @@ holder_alive() {
 }
 
 # first_in_queue exits 0 when this run's ticket is the oldest live one,
-# dropping the tickets of runs that are gone.
+# dropping the tickets of runs that are gone. When another is older, it
+# leaves that run's label in ${ahead}.
 first_in_queue() {
   local entry tickets=()
   shopt -s nullglob
@@ -98,6 +103,7 @@ first_in_queue() {
   while read -r entry; do
     [[ -n "${entry}" ]] || continue
     if holder_alive "$(head -1 "${queue}/${entry}" 2>/dev/null || true)"; then
+      ahead="$(sed -n 2p "${queue}/${entry}" 2>/dev/null || true)"
       [[ "${entry}" == "${ticket}" ]]
       return
     fi
@@ -127,7 +133,7 @@ break_dead_lock() {
 # could remove the lock another had just taken.
 #   take_lock <label>
 take_lock() {
-  local label="$1" holder
+  local label="$1" holder waiting_for said="" looks=0
   mkdir -p "${queue}"
   ticket="$(date +%s)-$$"
   printf '%s\n%s\n' "${token}" "${label}" >"${queue}/${ticket}"
@@ -151,10 +157,33 @@ take_lock() {
         break_dead_lock "${holder}"
         continue
       fi
+      waiting_for="waiting for the screen: $(sed -n 2p "${lock}" 2>/dev/null || true)"
+    else
+      waiting_for="waiting behind a run queued first: ${ahead}"
     fi
+    if [[ "${waiting_for}" != "${said}" ]] || ((looks % 3 == 0)); then
+      echo "with-ui-lock: ${waiting_for}" >&2
+      said="${waiting_for}"
+    fi
+    looks=$((looks + 1))
     sleep "${poll}"
   done
 }
+
+# say_status says who holds the screen, and exits 1 while a run does.
+say_status() {
+  local holder
+  holder="$(head -1 "${lock}" 2>/dev/null || true)"
+  # shellcheck disable=SC2310 # holder_alive only returns a status
+  if [[ -n "${holder}" ]] && holder_alive "${holder}"; then
+    echo "with-ui-lock: the screen is held: $(sed -n 2p "${lock}")"
+    exit 1
+  fi
+  echo "with-ui-lock: the screen is free"
+  exit 0
+}
+
+[[ "$1" != --status ]] || say_status
 
 if [[ "$1" == --hold ]]; then
   take_lock "a person, from $(date +%T)"
