@@ -69,7 +69,9 @@ cloc:
 
 # gh-stack, GitHub's client for stacked pull requests (MIT), is pinned
 # like every tool: v0.3.0 was published 2026-10-26, past the week-long age
-# gate. gh itself comes from the person's own install.
+# gate. --pin names a tag, whose release files could be replaced under it;
+# that is trusted for a client that only arranges pull requests. gh itself
+# comes from the person's own install (.claude/rules/build-tooling.md).
 #
 # Install the git hooks and gh's stack extension (after `mise install`)
 setup:
