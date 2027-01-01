@@ -6,18 +6,18 @@ import SwiftUI
 /// colored by how much cleaner or less clean than usual its reps went for
 /// what was played (`BestTimes.grid`), blue above usual and red below,
 /// pale at usual, a time with few reps drawn paler, with how many reps,
-/// and the time that stands out named above with a star on its cell.
-/// Usual sits at the scale's middle, never at the person's overall share
-/// on a 0–100 ramp, where a player clean 85% of the time saw every cell
-/// at the "Cleaner than usual" end. The values list says what was
-/// counted ("18 of 20 clean, 12 points cleaner than usual for those
-/// pieces") for anyone who would rather read them. Shown once there are
-/// `BestTimes.slotsToChart` slots with reps, as "What we noticed" waits
-/// for.
+/// and the time that stands out on evidence
+/// (`BestTimes.standsOut`) named above with a star on its cell. Usual
+/// sits at the scale's middle, never at the person's overall share on a
+/// 0–100 ramp, where a player clean 85% of the time saw every cell at the
+/// "Cleaner than usual" end. The values list says what was counted, in
+/// reps ("18 of 20 clean on 4 days, where what you played then usually
+/// goes about 16 of 20"), for anyone who would rather read them. Shown
+/// once there are `BestTimes.slotsToChart` slots with reps.
 struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
-    /// The range's days in words ("the last 30 days"); nil over All.
-    var range: String?
+    /// The range shown, whose days the answer names.
+    var range: ProgressModel.Range = .all
 
     /// The weekdays by number (1 is Sunday), from the Mac's first day of
     /// the week, a column each: read each time, as every week is, so a
@@ -100,21 +100,18 @@ struct BestTimesChart: View {
     }
 
     /// The chart's question answered in a line: the time that went
-    /// cleanest past usual on reps enough, starred as its cell is, or
-    /// that none stands out yet; with the range's days, as a week's grid
-    /// over a bounded range is only those days.
+    /// cleanest past usual on evidence, starred as its cell is; that none
+    /// stands out yet, and what it takes; or, where the range holds too
+    /// few weeks for any time to have reps on `BestTimes.daysToName`
+    /// days, that so. With the range's days, as a week's grid over a
+    /// bounded range is only those days.
     private var answer: some View {
-        let over = range.map { "In \($0), " } ?? ""
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let cleanest = slots.first(where: \.isCleanest) {
                 Image(systemName: "star.fill").accessibilityHidden(true)
-                Text(
-                    "\(over.isEmpty ? "You" : "\(over)you") play cleanest \(Self.when(cleanest)): \(Self.said(cleanest.slot))."
-                )
+                Text(Self.cleanestSaid(cleanest, over: range))
             } else {
-                Text(
-                    "\(over.isEmpty ? "No" : "\(over)no") time of the week stands out yet: none with \(BestTimes.repsToSay) reps or more went \(Noticed.gap) points cleaner than usual."
-                )
+                Text(Self.noneSaid(over: range))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -135,7 +132,7 @@ struct BestTimesChart: View {
         VStack(alignment: .leading, spacing: 4) {
             scale
             Text(
-                "Each number is how many reps you played at that time. Colors allow for hard pieces: a song you often miss won't make its time look bad. A time with fewer than \(BestTimes.repsToSay) reps is drawn paler, as a few reps say little."
+                "Each number is how many reps you played at that time. Colors allow for hard songs and drills: a song you often miss won't make its time look bad. A time with fewer than \(BestTimes.repsToSay) reps is drawn paler, as a few reps say little."
             )
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -238,18 +235,39 @@ struct BestTimesChart: View {
         "on \(calendar.weekdaySymbols[slot.weekday - 1]) \(ProgressModel.name(slot.part))"
     }
 
-    /// What a slot counted: "18 of 20 clean, 12 points cleaner than usual
-    /// for those pieces".
+    /// What a slot counted, in reps, beside how many what was played
+    /// there usually goes clean: "23 of 24 clean on 4 days, where what
+    /// you played then usually goes about 20 of 24".
     static func said(_ slot: BestTimes.Slot) -> String {
-        let points = Int((slot.difference * 100).rounded())
-        let unit = abs(points) == 1 ? "point" : "points"
-        let against =
-            switch points {
-            case 0: "as clean as usual"
-            case 1...: "\(points) \(unit) cleaner than usual"
-            default: "\(-points) \(unit) less clean than usual"
-            }
-        return "\(slot.cleanReps) of \(slot.reps) clean, \(against) for those pieces"
+        let usual = Int(slot.usualCleanReps.rounded())
+        let days = slot.days == 1 ? "1 day" : "\(slot.days) days"
+        return
+            "\(slot.cleanReps) of \(slot.reps) clean on \(days), where what you played then usually goes about \(usual) of \(slot.reps)"
+    }
+
+    /// The answer when `cleanest` stands out, over `range`: "In the last
+    /// 30 days, you play cleanest on Friday evenings: …".
+    static func cleanestSaid(
+        _ cleanest: ProgressModel.BestSlot, over range: ProgressModel.Range
+    )
+        -> String
+    {
+        let you = range.said.map { "In \($0), you" } ?? "You"
+        return "\(you) play cleanest \(when(cleanest)): \(said(cleanest.slot))."
+    }
+
+    /// The answer when no time stands out over `range`: what it takes, or,
+    /// over a range too short for a time to have reps on
+    /// `BestTimes.daysToName` days, that so.
+    static func noneSaid(over range: ProgressModel.Range) -> String {
+        if let days = range.days, let said = range.said, days / 7 < BestTimes.daysToName {
+            return
+                "In \(said), each time of the week is one day, too few to go by: choose Last 30 Days or longer to see when you play cleanest."
+        }
+        let no = range.said.map { "In \($0), no" } ?? "No"
+        let floor = Noticed.repFloor
+        return
+            "\(no) time of the week stands out yet: none with \(floor) reps or more over \(BestTimes.daysToName) days or more went clearly cleaner than usual (\(floor * Noticed.gap / 100) more clean reps in \(floor) at least, more than luck explains)."
     }
 
     /// A cell's value, listed and to VoiceOver: what it counted, whether
@@ -289,7 +307,7 @@ struct BestTimesChart: View {
 // A player clean 85% of the time: before, every cell sat at the
 // "Cleaner than usual" end of a 0–100 ramp.
 #Preview("Clean 85% of the time, over 30 days") {
-    BestTimesChart(slots: eveningsAndMorningsAllWeek(), range: "the last 30 days")
+    BestTimesChart(slots: eveningsAndMorningsAllWeek(), range: .lastThirtyDays)
         .frame(width: 812)
         .padding()
 }
@@ -310,42 +328,49 @@ struct BestTimesChart: View {
         slots: eveningsAndMorningsAllWeek().map {
             bestSlot($0.weekday, $0.part, reps: $0.slot.reps, difference: $0.slot.difference / 3)
         },
-        range: "the last 7 days"
+        range: .lastThirtyDays
     )
     .frame(width: 812)
     .padding()
 }
 
-#Preview("Not enough yet") {
-    BestTimesChart(slots: [
-        bestSlot(2, .evening, reps: 9, difference: 0.05),
-        bestSlot(4, .evening, reps: 14, difference: -0.05),
-    ])
+// Over 7 days each time of the week is one day, too few to name one.
+#Preview("Over the last 7 days") {
+    BestTimesChart(
+        slots: eveningsAndMorningsAllWeek().map {
+            bestSlot($0.weekday, $0.part, reps: $0.slot.reps, difference: $0.slot.difference)
+        },
+        range: .lastSevenDays
+    )
     .frame(width: 812)
     .padding()
 }
 
-/// A slot of a player clean 85% of the time, `difference` from usual.
+/// A slot of a player clean 85% of the time, `difference` from usual,
+/// its reps on a day for each 10.
 private func bestSlot(
     _ weekday: Int, _ part: BestTimes.PartOfDay, reps: Int, difference: Double,
     isCleanest: Bool = false
 ) -> ProgressModel.BestSlot {
     let cleanReps = Int(((0.85 + difference) * Double(reps)).rounded())
+    let spread = (Double(reps) * 0.85 * 0.15).squareRoot() / Double(reps)
     return ProgressModel.BestSlot(
         weekday: weekday, part: part,
-        slot: BestTimes.Slot(reps: reps, cleanReps: cleanReps, difference: difference),
+        slot: BestTimes.Slot(
+            reps: reps, cleanReps: cleanReps, difference: difference,
+            days: max(reps / 10, 1), chanceSpread: spread),
         isCleanest: isCleanest)
 }
 
 /// A week of evenings and mornings for the previews, each within 10
-/// points of usual, Friday evening 12 points up and starred, one morning
-/// of a single rep, and the scale's two ends on a few reps each, drawn
-/// paler, the least clean beside a cell with no reps marked.
+/// points of usual, Friday evening 15 points up on 40 reps and starred,
+/// one morning of a single rep, and the scale's two ends on a few reps
+/// each, drawn paler, the least clean beside a cell with no reps marked.
 private func eveningsAndMorningsAllWeek() -> [ProgressModel.BestSlot] {
     let slots: [ProgressModel.BestSlot] = (1...7).flatMap { (weekday: Int) in
         let evening =
             weekday == 6
-            ? bestSlot(weekday, .evening, reps: 24, difference: 0.12, isCleanest: true)
+            ? bestSlot(weekday, .evening, reps: 40, difference: 0.15, isCleanest: true)
             : bestSlot(
                 weekday, .evening, reps: 12 + weekday * 3, difference: Double(weekday - 4) * 0.025)
         let morning = bestSlot(

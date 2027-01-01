@@ -4680,12 +4680,22 @@ suggestion the user takes is recorded.
   someone clean 85% of the time saw every cell at the cleaner end; a
   cell under 10 reps drawn paler by how few; each cell with its reps,
   as one rep at 100% says less than forty; the values and VoiceOver
-  saying what was counted, "18 of 20 clean, 12 points cleaner than
-  usual for those pieces", never an adjusted "85% clean"; above the
-  grid, the answer in a line, "In the last 30 days, you play cleanest
-  on Friday evenings: …", with a star on that cell, the time 10 points
-  or more cleaner than usual on 10 reps or more, or that none stands out
-  yet; drawn once 5 slots have reps, as *What we noticed* waits for);
+  saying what was counted in reps, beside how many what was played
+  there usually goes clean, "23 of 24 clean on 4 days, where what you
+  played then usually goes about 20 of 24", never points or an adjusted
+  "85% clean"; above the grid, the answer in a line, "In the last 30
+  days, you play cleanest on Friday evenings: …", with a star on that
+  cell, said there alone, never again in *What we noticed*. A time is
+  named only on evidence: reps on 3 different days or more, as one
+  good evening is form, not a habit; 20 reps or more, the floor of
+  every finding; and cleaner than usual by 10 points and by twice what
+  chance alone gives (√Σu(1−u) over the reps, u each rep's piece's
+  usual share clean), as the best of up to 28 times on a looser rule
+  named one for most players with no time of day cleaner than another.
+  Otherwise the line says none stands out yet and what it takes, and
+  over the last 7 days, where each time of the week is one day, that
+  it's too few to go by, to choose Last 30 Days or longer; drawn once
+  reps are marked Clean or Miss at 5 times of the week);
   flash cards (reviewed, right first time,
   Leitner boxes); songs and scales by stage (a scale *Not Started*,
   *Started*, *Passed* or *Passed Again Later*, its latest run from

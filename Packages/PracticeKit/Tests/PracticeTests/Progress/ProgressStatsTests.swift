@@ -357,7 +357,8 @@ struct BestTimesTests {
     @Test(arguments: [(1, 0.1), (5, 0.5), (10, 1.0), (40, 1.0)])
     func aSlotLeansByHowManyRepsItHas(reps: Int, share: Double) {
         // Arrange
-        let slot = BestTimes.Slot(reps: reps, cleanReps: reps, difference: 0.2)
+        let slot = BestTimes.Slot(
+            reps: reps, cleanReps: reps, difference: 0.2, days: 1, chanceSpread: 0)
 
         // Act
         let leaning = slot.leaning
@@ -432,16 +433,21 @@ extension BestTimesTests {
         #expect(thursday[.evening]?.difference == 0)
     }
 
-    /// The time named cleanest has reps enough to say so, and went clean
-    /// enough past usual to be worth saying.
+    /// The time named cleanest has reps enough on days enough to say so,
+    /// and went clean enough past usual to be worth saying, by more than
+    /// chance alone gives.
     @Test func theCleanestSlotHasRepsEnoughAndStandsOut() {
-        // Arrange: Monday evening 30 points up on 4 reps, Tuesday morning
-        // 12 up on 12, Friday 20 up on 20, Saturday 8 up on 40
+        // Arrange: Monday evening 30 points up on 4 reps; Tuesday morning
+        // 12 up on 12; Wednesday 25 up on 30 reps on 2 days; Thursday 11
+        // up on 20, twice its chance spread 16; Friday 20 up on 20 on 4
+        // days; Saturday 8 up on 40
         let grid: [Int: [BestTimes.PartOfDay: BestTimes.Slot]] = [
-            2: [.evening: BestTimes.Slot(reps: 4, cleanReps: 4, difference: 0.3)],
-            3: [.morning: BestTimes.Slot(reps: 12, cleanReps: 11, difference: 0.12)],
-            6: [.lateNight: BestTimes.Slot(reps: 20, cleanReps: 19, difference: 0.2)],
-            7: [.afternoon: BestTimes.Slot(reps: 40, cleanReps: 36, difference: 0.08)],
+            2: [.evening: Self.slot(reps: 4, cleanReps: 4, difference: 0.3)],
+            3: [.morning: Self.slot(reps: 12, cleanReps: 11, difference: 0.12)],
+            4: [.evening: Self.slot(reps: 30, cleanReps: 30, difference: 0.25, days: 2)],
+            5: [.evening: Self.slot(reps: 20, cleanReps: 17, difference: 0.11, spread: 0.08)],
+            6: [.lateNight: Self.slot(reps: 20, cleanReps: 19, difference: 0.2)],
+            7: [.afternoon: Self.slot(reps: 40, cleanReps: 36, difference: 0.08)],
         ]
 
         // Act
@@ -455,8 +461,8 @@ extension BestTimesTests {
     @Test func noSlotIsCleanestWhenNoneStandsOut() {
         // Arrange: 30 points up on 4 reps, and 8 up on 40
         let grid: [Int: [BestTimes.PartOfDay: BestTimes.Slot]] = [
-            2: [.evening: BestTimes.Slot(reps: 4, cleanReps: 4, difference: 0.3)],
-            7: [.afternoon: BestTimes.Slot(reps: 40, cleanReps: 36, difference: 0.08)],
+            2: [.evening: Self.slot(reps: 4, cleanReps: 4, difference: 0.3)],
+            7: [.afternoon: Self.slot(reps: 40, cleanReps: 36, difference: 0.08)],
         ]
 
         // Act
@@ -464,6 +470,18 @@ extension BestTimesTests {
 
         // Assert
         #expect(cleanest == nil)
+    }
+}
+
+extension BestTimesTests {
+    /// A slot of `reps` on `days` days, `cleanReps` clean, `difference`
+    /// from usual, which chance alone moves `spread` either way.
+    private static func slot(
+        reps: Int, cleanReps: Int, difference: Double, days: Int = 4, spread: Double = 0.05
+    ) -> BestTimes.Slot {
+        BestTimes.Slot(
+            reps: reps, cleanReps: cleanReps, difference: difference, days: days,
+            chanceSpread: spread)
     }
 }
 
