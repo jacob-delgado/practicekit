@@ -117,12 +117,16 @@ same way:
   or a release workflow, approve or change the `release` environment
   (REST or GraphQL), or make, read or set a signing key: releases are
   the maintainer's. The rules fail closed: they name what an act
-  touches, whatever its flags, so they stop some reads too, each with a
-  route of its own. Read the tag script with Claude Code's Read tool or
-  an editor, and stage it by its folder (`git add scripts/release`) or
-  with `-A`; read a ref with `git ls-remote` or `gh api` on the singular
-  `git/ref/` path; read a release's date and its tag's commit with
-  `scripts/release-date.sh`. The deny list is a guardrail against a
+  touches, whatever its flags, so they stop some reads too. Most have a
+  route of their own. The tag script: read it with Claude Code's Read
+  tool or an editor, search it with the Grep tool, review it with `git
+  diff <base> <tip> -- scripts/release/`, lint it with `just
+  lint-shell`, stage it by its folder (`git add scripts/release`) or
+  with `-A`, and commit a message that names it with `git commit -F
+  <file>`. A ref: `git ls-remote`, or `gh api` on the singular `git/ref/`
+  path. A release's date and its tag's commit: `scripts/release-date.sh`.
+  Secrets and variables: `gh secret list`, `gh variable list`. An
+  environment's settings have none but the web page. The deny list is a guardrail against a
   slip, not a lock: a rule matches a command as it is written, so the
   same action written another way gets through. What holds is the rule
   in `CLAUDE.md`, the tag ruleset (a `v*` tag can't move or go away, see

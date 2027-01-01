@@ -53,7 +53,10 @@ coordinator routes them, and the builder needs the label.
 
 - Change code, docs or git state. Write only the review file. Read files as
   of the reviewed commit (`git show <sha>:<path>`) when someone may be
-  working in the tree.
+  working in the tree. The deny list refuses any command naming the tag
+  script: read it with the Read tool, or at a commit through
+  `git diff <base> <sha> -- scripts/release/` (CONTRIBUTING.md, *Working
+  with Claude Code*).
 - Build, run tests, run UI tests or use Xcode's MCP tools unless the brief
   says to; `DocumentationSearch` and Apple's pages are for reading. A
   harness or probe goes in the session scratchpad or `tmp/`, and evidence
