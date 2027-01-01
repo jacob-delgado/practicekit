@@ -15,11 +15,14 @@ paths:
 
 # Build tooling
 
-- **mise pins every tool exactly**, behind `minimum_release_age = "7d"`, with
-  a lockfile for the two CI platforms (`macos-arm64`, `linux-x64`). After
-  changing a pin, run `mise install && mise lock` and commit both files.
-  `mise lock` verifies each tool's build attestations against Sigstore, so it
-  needs network access to `tuf-repo-cdn.sigstore.dev`. **gh is the
+- **mise pins every tool exactly**, behind `minimum_release_age = "7d"`.
+  `lockfile = true` makes `mise install` write `mise.lock`, each tool's
+  checksums for the two CI platforms (`macos-arm64`, `linux-x64`), but
+  the lockfile isn't committed: it shows as untracked in every checkout,
+  and goes in only as a `build:` commit of its own. After changing a pin,
+  run `mise install` and commit `mise.toml`. `mise lock` verifies each
+  tool's build attestations against Sigstore, so it needs network access
+  to `tuf-repo-cdn.sigstore.dev`. **gh is the
   exception**: it is the person's own install, signed in to their GitHub
   account, and the workflow's scripts need one recent enough for `gh pr
   checks --json` and `gh run list --commit`.
