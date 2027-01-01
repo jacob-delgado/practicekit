@@ -267,6 +267,8 @@ final class ProgressModel {
         figures.songsByStatus = Self.byStatus(places.statuses)
         figures.tempo = try await readTempo(
             of: person, canPlay: places.canPlayDates, in: span, now: now)
+        // Charting a decade's lines is a turn's work of its own.
+        await Task.yield()
         figures.scaleStages = Self.scaleStages(
             try journal.scaleFacts(for: person, rules: PracticeRules()))
         try await readCardsAndQuiz(into: &figures, for: person, in: span)
@@ -277,6 +279,8 @@ final class ProgressModel {
         figures.paces = StepPace.counts(
             sessions.paced.map { ($0.plannedSeconds, $0.actualSeconds) })
         figures.bestTimes = bestSlots(of: sessions.itemReps)
+        // A decade's reps in the grid are a turn's work of their own.
+        await Task.yield()
         figures.measures = try await measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
             after: practiced.map { $0.start(in: calendar) }, now: now,

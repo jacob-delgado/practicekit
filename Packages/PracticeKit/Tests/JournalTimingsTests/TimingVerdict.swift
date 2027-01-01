@@ -10,11 +10,6 @@ struct TimingVerdict {
         // What it remembers of every question and every card's box, read
         // in one turn as the quiz starts.
         "The quiz planner": 52.2,
-        // The tempo chart reads one song's history a turn, each about
-        // 45 to 54 ms over the decade, and the turn after its last reads
-        // the card boxes and counts: a song's history a slice at a time
-        // is a change to the tempo chart's read.
-        "Progress, All": 53.3,
         // The week's sessions and each song's starting tempo, in one turn.
         "A report's starting tempos": 73.5,
         // A write a turn, each sized on those before it: one lands on a
