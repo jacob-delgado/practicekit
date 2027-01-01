@@ -181,6 +181,16 @@ expect_output 1 "a pull request closed without merging fails" \
   "#12 was closed without merging" not_merged "${merging[@]}"
 
 green
+pull_request '.headRefName = "release-please--branches--main"'
+expect_output 1 "release-please's pull request is the maintainer's to merge" \
+  "#12 is the release pull request; the maintainer merges it" not_merged "${merging[@]}"
+
+green
+pull_request '.labels = [{"name": "area: release"}, {"name": "autorelease: pending"}]'
+expect_output 1 "a pull request labeled for release is the maintainer's to merge" \
+  "#12 is the release pull request; the maintainer merges it" not_merged "${merging[@]}"
+
+green
 pull_request '.headRefOid = "def"'
 expect_output 1 "a head that moved isn't merged" "head moved to def" \
   not_merged "${merging[@]}"
