@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+#
+# Runs a command that takes over the Mac's screen, a UI test run, once no
+# other such run in any worktree of this clone holds it. UI tests drive the
+# one screen and keyboard focus, so two runs at once fail each other. The
+# lock lives in git's common folder, which every worktree of the clone
+# shares.
+#
+# Usage:
+#   scripts/with-ui-lock.sh <command> [argument...]
+#     runs the command in its turn; exits as it does, 3 on a locked screen
+#   scripts/with-ui-lock.sh --hold
+#     holds the screen for a person, until Return or 45 minutes
+#
+# First come, first served: each waiter files a ticket, <epoch>-<pid>, in
+# ui-test.queue, and only the oldest live one may take ui-test.lock, so
+# runs back to back can't shut out one that queued earlier. The lock's
+# first line is its holder's token; the exit trap removes the lock only
+# while it holds that token. A lock or ticket whose process is gone is
+# taken over.
+#
+# A locked screen fails every UI test ("Failed to activate"), so nothing
+# runs then. The command runs under caffeinate, so the Mac doesn't sleep
+# or lock the screen partway.
+#
+# Seams: UI_LOCK_DIR replaces the folder the lock and queue live in;
+# SCREEN_LOCKED replaces the screen check (a command that exits 0 when
+# the screen is locked); CAFFEINATE replaces `caffeinate -dimsu`, empty
+# for none; UI_LOCK_POLL replaces the 20 seconds between looks.
+set -euo pipefail
+
+usage() {
+  sed -n '/^# Usage:/,/^#$/{/^#$/d;s/^# \{0,1\}//;p;}' "$0" >&2
+  exit 2
+}
+
+(($# >= 1)) || usage
+
+lock_dir="${UI_LOCK_DIR:-}"
+if [[ -z "${lock_dir}" ]]; then
+  lock_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+fi
+readonly lock_dir
+readonly lock="${lock_dir}/ui-test.lock" queue="${lock_dir}/ui-test.queue"
+readonly poll="${UI_LOCK_POLL:-20}"
+readonly hold_seconds=2700
+token="pid $$ $(date +%s)"
+readonly token
+ticket=""
+
+# screen_locked exits 0 when the screen is locked.
+screen_locked() {
+  if [[ -n "${SCREEN_LOCKED:-}" ]]; then
+    "${SCREEN_LOCKED}"
+    return
+  fi
+  ioreg -n Root -d1 -a | plutil -extract IOConsoleUsers xml1 -o - - \
+    | grep -q CGSSessionScreenIsLocked
+}
+
+# release drops this run's ticket, and the lock while it holds this run's
+# token.
+# shellcheck disable=SC2329 # the traps call it
+release() {
+  [[ -z "${ticket}" ]] || rm -f "${queue}/${ticket}"
+  if [[ -e "${lock}" ]] && [[ "$(head -1 "${lock}")" == "${token}" ]]; then
+    rm -f "${lock}"
+  fi
+}
+
+# first_in_queue exits 0 when this run's ticket is the oldest live one,
+# dropping the tickets of processes that are gone.
+first_in_queue() {
+  local entry pid tickets=()
+  shopt -s nullglob
+  tickets=("${queue}"/*)
+  shopt -u nullglob
+  while read -r entry; do
+    [[ -n "${entry}" ]] || continue
+    pid="${entry#*-}"
+    if kill -0 "${pid}" 2>/dev/null; then
+      [[ "${entry}" == "${ticket}" ]]
+      return
+    fi
+    rm -f "${queue}/${entry}"
+  done < <(printf '%s\n' ${tickets[@]+"${tickets[@]##*/}"} | sort -t- -k1,1n -k2,2n)
+  return 0
+}
+
+# take_lock waits its turn, then creates the lock atomically (noclobber
+# opens it O_EXCL), so two runs can never both hold it.
+#   take_lock <label>
+take_lock() {
+  local label="$1" holder
+  mkdir -p "${queue}"
+  ticket="$(date +%s)-$$"
+  echo "${label}" >"${queue}/${ticket}"
+  trap release EXIT
+  trap 'release; exit 130' INT
+  trap 'release; exit 143' TERM
+  trap 'release; exit 129' HUP
+  while :; do
+    # shellcheck disable=SC2310 # first_in_queue only returns a status
+    if first_in_queue \
+      && (
+        set -o noclobber
+        printf '%s\n%s\n' "${token}" "${label}" >"${lock}"
+      ) 2>/dev/null; then
+      rm -f "${queue}/${ticket}"
+      ticket=""
+      return 0
+    fi
+    holder="$(awk 'NR == 1 && $1 == "pid" {print $2}' "${lock}" 2>/dev/null || true)"
+    if [[ -n "${holder}" ]] && ! kill -0 "${holder}" 2>/dev/null; then
+      echo "with-ui-lock: taking over a lock left by pid ${holder}, which is gone" >&2
+      rm -f "${lock}"
+      continue
+    fi
+    sleep "${poll}"
+  done
+}
+
+if [[ "$1" == --hold ]]; then
+  take_lock "a person, from $(date +%T)"
+  echo "with-ui-lock: the screen is held from $(date +%T); press Return to let UI runs go on"
+  read -r -t "${hold_seconds}" _ || true
+  echo "with-ui-lock: released at $(date +%T)"
+  exit 0
+fi
+
+# locked_screen_refuses exits when the screen is locked.
+locked_screen_refuses() {
+  # shellcheck disable=SC2310 # screen_locked only returns a status
+  if screen_locked; then
+    echo "with-ui-lock: the screen is locked, so UI tests can't run; unlock it and run again" >&2
+    exit 3
+  fi
+}
+
+locked_screen_refuses
+take_lock "$* (from $(date +%T))"
+# The screen may have locked while the run waited its turn.
+locked_screen_refuses
+caffeinate=()
+read -r -a caffeinate <<<"${CAFFEINATE-caffeinate -dimsu}"
+status=0
+${caffeinate[@]+"${caffeinate[@]}"} "$@" || status=$?
+exit "${status}"

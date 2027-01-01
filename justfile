@@ -48,6 +48,9 @@ ui_test_plan := "-testPlan UI"
 # parts past their limits. Local runs don't retry, so a test watched failing
 # red-first fails at once.
 ui_test_retry := "-retry-tests-on-failure -test-iterations 2"
+# A local UI run's result bundle, kept in tmp/ui-results and named for when
+# the run started: Xcode prunes its own Logs/Test as the next run starts.
+ui_results := "tmp/ui-results/" + datetime("%Y-%m-%d-%H%M%S") + ".xcresult"
 testshape := "swift run --quiet --package-path Tools/TestShape testshape"
 # Swift files the format, lint and test-shape gates read: tracked, and not
 # spike code or vendored sources.
@@ -219,19 +222,39 @@ test-cover: unit-tests
     scripts/package-coverage.sh {{ derived_data }}/Build/Products/Debug "$(ls -t {{ derived_data }}/Build/ProfileData/*/Coverage.profdata | head -1)" > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
+# UI tests drive the one screen, so a local run waits its turn behind any
+# other in this clone's worktrees, and runs nothing on a locked screen
+# (scripts/with-ui-lock.sh). The build before it doesn't wait.
+#
 # UI tests, including Apple's accessibility audit
-test-ui: check-launch
-    {{ xcodebuild }} test -quiet {{ ui_test_plan }}
-    xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
+test-ui: build-ui-tests
+    scripts/with-ui-lock.sh just ui-suite-in-turn
+
+[private]
+ui-suite-in-turn:
+    scripts/check-app-settles.sh "{{ app_executable }}"
+    @mkdir -p tmp/ui-results && echo "UI results: {{ ui_results }}"
+    {{ xcodebuild }} test-without-building -quiet {{ ui_test_plan }} -resultBundlePath {{ ui_results }}
+    xcrun xccov view --archive --json {{ ui_results }} > tmp/app-coverage.json
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} tmp/app-coverage.json
     scripts/check-ui-test-leftovers.sh
 
 # PRACTICEKIT_UI_APPEARANCE=light|dark and PRACTICEKIT_UI_ACCENT=graphite|yellow, set for
 # the run, show the app in another look than this Mac's, which they leave as it is
-# (App/UITests/UITestLook.swift).
+# (App/UITests/UITestLook.swift). A run waits its turn as test-ui's does.
 # Chosen UI test suites or tests (LearnUITests, LearnUITests/testX), audits included, in the look PRACTICEKIT_UI_APPEARANCE and PRACTICEKIT_UI_ACCENT ask for
-test-ui-only +tests: check-launch
-    TEST_RUNNER_PRACTICEKIT_UI_APPEARANCE="${PRACTICEKIT_UI_APPEARANCE:-}" TEST_RUNNER_PRACTICEKIT_UI_ACCENT="${PRACTICEKIT_UI_ACCENT:-}" {{ xcodebuild }} test -quiet {{ ui_test_plan }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
+test-ui-only +tests: build-ui-tests
+    scripts/with-ui-lock.sh just ui-tests-in-turn {{ tests }}
+
+[private]
+ui-tests-in-turn +tests:
+    scripts/check-app-settles.sh "{{ app_executable }}"
+    @mkdir -p tmp/ui-results && echo "UI results: {{ ui_results }}"
+    TEST_RUNNER_PRACTICEKIT_UI_APPEARANCE="${PRACTICEKIT_UI_APPEARANCE:-}" TEST_RUNNER_PRACTICEKIT_UI_ACCENT="${PRACTICEKIT_UI_ACCENT:-}" {{ xcodebuild }} test-without-building -quiet {{ ui_test_plan }} -resultBundlePath {{ ui_results }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
+
+# For a person working in Xcode's window: UI runs in every worktree wait until Return, or 45 minutes
+hold-screen:
+    scripts/with-ui-lock.sh --hold
 
 # One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
 # and samples of an app a hung test left stuck (tmp/hang-samples). CI, passed on to the
