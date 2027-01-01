@@ -9,10 +9,10 @@ import PracticeVocabulary
 /// sessions' long read a slice a turn, the practice days' and the tempo
 /// chart's the same; the song places, scales and card boxes; the card
 /// answers, the quiz's days and the changes a span of days a turn; then
-/// the week's best times, the measures of getting better, each span's
-/// sessions and card answers a slice a turn, and what we noticed. The
-/// app's own sums of what these read (the quiz's rating points, the
-/// steps' paces) are the app's, out of the harness's reach.
+/// the week's best times, a turn of their own, the measures of getting
+/// better, each span's sessions and card answers a slice a turn, and what
+/// we noticed. The app's own sums of what these read (the quiz's rating
+/// points, the steps' paces) are the app's, out of the harness's reach.
 extension TimingScreens {
     func progress(lastDays: Int?) async throws -> Turns {
         let start =
@@ -49,6 +49,7 @@ extension TimingScreens {
             of: person, from: start, canPlay: [:], asOf: now,
             coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar,
             between: between)
+        await between()
         try await figures(
             in: span, between: between, endingSlicesWith: endTurn,
             after: (rangeFigures, lessonDays.map { DayNumber($0, in: calendar) }))
@@ -74,7 +75,8 @@ extension TimingScreens {
         _ = try await journal.changeHistoryAtLength(for: person, in: span, between: between)
         _ = try journal.hasDrilledAChange(for: person, before: now)
         await between()
-        _ = BestTimes.grid(read.sessions.itemReps, calendar: calendar)
+        _ = BestTimes.cleanest(in: BestTimes.grid(read.sessions.itemReps, calendar: calendar))
+        await between()
         try await measuresOfGettingBetter(between: between, endingSlicesWith: endTurn)
         try noticed(read.sessions.reps, lessonDays: read.lessonDays, in: span)
     }

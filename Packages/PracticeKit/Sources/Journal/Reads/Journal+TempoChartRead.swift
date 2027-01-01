@@ -52,6 +52,9 @@ extension Journal {
                 try await between()
                 turnBegan = .now
             }
+            // The cold runs of a decade, gathered, are a turn of their own.
+            try await between()
+            try read.checkCancellation()
             return TempoChart.Read(
                 held: held, coldRuns: days.coldRuns(in: calendar),
                 coldRunsOverALoop: days.daysOverAPart(in: calendar), stages: stages,
