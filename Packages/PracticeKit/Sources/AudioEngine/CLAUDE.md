@@ -113,11 +113,14 @@ Metronome module's `ClickHandOff`, carried out by `ClickOwners`.
   (`PracticeRenderer`), the metronome's in its own (`ClickTrack`). Never
   by a timer or a scheduled buffer, which drift against the song;
   `ClickTrackTests`' ten minutes at an uneven tempo hold the drift.
-- **A sound that clicks the beat itself** (`ChordLoop`, and each step
-  sound whose `StepSound.clicks` is true) renders its click into its own
-  buffer with its chords, which `BackingPlayer` loops sample for sample,
-  so the two can't drift apart; and it takes the bar's click while it
-  plays (`lend()`, above), so no other click is heard with it.
+- **A sound that clicks the beat itself** renders its click into its own
+  samples (`ChordLoop`, `ScaleDemo`), so the two can't drift apart. A
+  step sound whose `StepSound.clicks` is true loops them in
+  `BackingPlayer` and takes the bar's click while it plays
+  (`ScaleListener`, `lend()` above), so no other click is heard with it.
+  The Learn page's cards and lessons play theirs once through
+  `ReferenceTone` without taking the click, so the metronome can sound
+  with them: a bug (#862), which a new sound doesn't copy.
 - `ClickHandOffSequenceTests` and `ClickOwnersTwoWindowsTests` check every
   sequence of events for two clicks heard; a new event or path joins them.
 
