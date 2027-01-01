@@ -218,7 +218,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
         with:
-          install_args: just
+          install_args: just jq
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: swift
@@ -238,8 +238,18 @@ jobs:
         env:
           CI: "false"
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        id: analyze
         with:
           category: /language:swift
+      # macOS 27's warning that traced analysis isn't supported leaves the
+      # job green whether or not it extracted anything. main's scan
+      # extracted 883,512 AST nodes (2026-12-31, run 52983782545); one
+      # broken by a runner image or CodeQL update extracts next to none.
+      # Half is the floor, room for the package to change shape.
+      - name: Check the scan extracted the package
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+        run: scripts/check-codeql-extraction.sh "${SARIF_DIR}/swift.sarif" 440000
 
   # Thread Sanitizer over the tests whose code crosses threads (the
   # ThreadSanitizer test plan), nightly: its build instruments every
