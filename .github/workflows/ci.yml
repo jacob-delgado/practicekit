@@ -88,12 +88,13 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
-    # The slowest run of this job so far took 28 m 14 s (a push to main on
-    # 2026-12-24, 13 m 13 s of it just test-cover, then on swift test). The
-    # Unit test plan runs the same tests in 0.82 of swift test's time
-    # (medians of three, 2026-12-29), LAME's among them. 40 leaves ten
-    # minutes for a slow runner and still stops a hung step.
-    timeout-minutes: 40
+    # A run took 36 minutes on 2026-12-31: just lint 4:01, test-cover
+    # 14:49, test-scripts 7:24 and build-release 8:11, the rest under two.
+    # On a slower runner that evening test-cover took 16:53 and
+    # test-scripts 9:13, and the job reached its 40-minute limit during
+    # build-release, some 41 minutes' work. 55 leaves a third more than
+    # that for a slow runner and still stops a hung step.
+    timeout-minutes: 55
     steps:
       # The journal's rules for macOS 27.0.x's SwiftData show on 27.0.x,
       # this image's OS today; 27.1 and 27.2 are untested
