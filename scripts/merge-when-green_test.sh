@@ -191,6 +191,11 @@ expect_output 1 "a pull request labeled for release is the maintainer's to merge
   "#12 is the release pull request; the maintainer merges it" not_merged "${merging[@]}"
 
 green
+pull_request '.baseRefName = "fix/tempo-base"'
+expect_output 1 "a stacked pull request isn't merged into its parent branch" \
+  "#12 merges into fix/tempo-base, not main" not_merged "${merging[@]}"
+
+green
 pull_request '.headRefOid = "def"'
 expect_output 1 "a head that moved isn't merged" "head moved to def" \
   not_merged "${merging[@]}"
