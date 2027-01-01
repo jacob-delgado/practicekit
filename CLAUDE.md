@@ -71,6 +71,8 @@ Prescriptive defaults. Override only when the user explicitly asks.
 - **Commit in logical chunks.** One logical change per commit; a pull request
   usually holds several. Conventional Commits, subject ≤ 72 characters, body
   wrapped at 72 saying why (CONTRIBUTING.md, *Commit messages*).
+- **Reviewed before the first push.** Every pull request gets its review
+  panel on the gated tip before it is pushed (skill `review-panel`).
 - **Do not bypass a hook to land work.** `LEFTHOOK=0` exists for genuine
   emergencies; a failing hook is the hook working. Fix the cause.
 - **No backwards compatibility before 1.0.** No shims or deprecated paths.
