@@ -115,23 +115,19 @@ public enum GettingBetter {
         return (eachDay(recentDays), eachDay(beforeDays))
     }
 
-    /// Each item's numbers in `recent` and `before` as a share of that
-    /// item's average before, so items of different sizes count alike: a
-    /// scale's best clean tempo at 60 BPM and a song's at 120, or a hard
-    /// chord change's 8 a minute and an easy one's 20. Only items in both
-    /// spans count, so a new one can't read as an old one getting worse.
-    public static func sharesOfOwnAverage<Item: Hashable>(
-        recent: [Item: [Int]], before: [Item: [Int]]
-    ) -> (recent: [Double], before: [Double]) {
-        var shares = (recent: [Double](), before: [Double]())
-        for (item, earlier) in before where !earlier.isEmpty {
-            guard let later = recent[item], !later.isEmpty else { continue }
-            let usual = Double(earlier.reduce(0, +)) / Double(earlier.count)
-            guard usual > 0 else { continue }
-            shares.before += earlier.map { Double($0) / usual }
-            shares.recent += later.map { Double($0) / usual }
+    /// Each item's best value a day, of `values` each item's at a time:
+    /// a chord change's best minute a day, as its chart draws it, so a
+    /// measure of them counts days, one evening's drills being one.
+    public static func bestEachDay<Item: Hashable>(
+        _ values: [Item: [(at: Date, value: Int)]], calendar: Calendar
+    ) -> [Item: [DayNumber: Int]] {
+        values.mapValues { timed in
+            var days = OncePer(.day, in: calendar) { DayNumber($0, in: calendar) }
+            return timed.reduce(into: [DayNumber: Int]()) { best, each in
+                let day = days.value(at: each.at)
+                best[day] = max(best[day] ?? each.value, each.value)
+            }
         }
-        return shares
     }
 
     /// Each day's share of cards right the first time they came up that

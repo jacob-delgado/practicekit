@@ -107,13 +107,18 @@ extension ProgressModel {
     private func chordChanges(of person: Person, in spans: GettingBetterSpans) throws -> Measure {
         let recent = try journal.changeHistory(for: person, in: spans.recent)
         let before = try journal.changeHistory(for: person, in: spans.before)
-        // Each pair against its own earlier drills: a hard new pair is
-        // slower, not a sign the old one slipped.
-        let byChange = { (minutes: [ChangeMinute]) in
-            Dictionary(grouping: minutes, by: \.change).mapValues { $0.map(\.count) }
+        // Each pair's best minute a day, as the chart draws it, against
+        // its own earlier days: a hard new pair is slower, not a sign the
+        // old one slipped, and one evening's drills are one day.
+        let bestEachDay = { [calendar] (minutes: [ChangeMinute]) in
+            GettingBetter.bestEachDay(
+                Dictionary(grouping: minutes, by: \.change).mapValues {
+                    $0.map { (at: $0.at, value: $0.count) }
+                },
+                calendar: calendar)
         }
-        let counts = GettingBetter.sharesOfOwnAverage(
-            recent: byChange(recent), before: byChange(before))
+        let counts = GettingBetter.dailySharesOfOwnAverage(
+            recent: bestEachDay(recent), before: bestEachDay(before))
         let comparison = Comparison(recent: counts.recent, before: counts.before)
         let toStart = GettingBetter.toStart(
             recentDays: recent.map { DayNumber($0.at, in: calendar) }, anyBefore: !before.isEmpty)
@@ -122,8 +127,8 @@ extension ProgressModel {
             figures: comparison.changeFigure(more: "more", fewer: "fewer"),
             wording: Measure.Wording(
                 about:
-                    "One-minute drills of the same chord changes, each against its own earlier drills",
-                things: "drills",
+                    "Each day's best one-minute drill of the same chord changes (the minute the chart below draws), each change against its own earlier days",
+                things: "days",
                 toStart: changesToStart(toStart)))
     }
 
