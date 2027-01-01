@@ -141,7 +141,9 @@ struct ProgressStatsAtLengthTests {
         for (weekday, parts) in expected {
             for (part, slot) in parts {
                 #expect(grid[weekday]?[part]?.cleanReps == slot.cleanReps)
+                #expect(grid[weekday]?[part]?.days == slot.days)
                 #expect(abs((grid[weekday]?[part]?.difference ?? -2) - slot.difference) < 1e-9)
+                #expect(abs((grid[weekday]?[part]?.chanceSpread ?? -2) - slot.chanceSpread) < 1e-9)
             }
         }
     }
@@ -304,20 +306,167 @@ private enum RepByRep {
             Double(reps.filter(\.isClean).count) / Double(reps.count)
         }
         let usual = Dictionary(grouping: itemReps, by: \.item).mapValues { share($0.map(\.rep)) }
-        var slots: [Int: [BestTimes.PartOfDay: [(isClean: Bool, difference: Double)]]] = [:]
+        var slots: [Int: [BestTimes.PartOfDay: [Counted]]] = [:]
         for (item, rep) in itemReps {
             let weekday = calendar.component(.weekday, from: rep.at)
             let part = BestTimes.PartOfDay.of(hour: calendar.component(.hour, from: rep.at))
             slots[weekday, default: [:]][part, default: []].append(
-                (rep.isClean, (rep.isClean ? 1 : 0) - (usual[item] ?? 0)))
+                Counted(
+                    isClean: rep.isClean, usual: usual[item] ?? 0,
+                    day: DayNumber(rep.at, in: calendar)))
         }
         return slots.mapValues { parts in
             parts.mapValues { reps in
-                BestTimes.Slot(
+                let count = Double(reps.count)
+                return BestTimes.Slot(
                     reps: reps.count, cleanReps: reps.count(where: \.isClean),
-                    difference: reps.map(\.difference).reduce(0, +) / Double(reps.count))
+                    difference: reps.map { ($0.isClean ? 1 : 0) - $0.usual }.reduce(0, +) / count,
+                    days: Set(reps.map(\.day)).count,
+                    chanceSpread: reps.map { $0.usual * (1 - $0.usual) }.reduce(0, +)
+                        .squareRoot() / count)
             }
         }
+    }
+
+    /// A rep as a slot counts it: clean or not, its item's usual share
+    /// clean, and its day.
+    private struct Counted {
+        let isClean: Bool
+        let usual: Double
+        let day: DayNumber
+    }
+}
+
+/// When You Play Cleanest names a time only on evidence: reps on 3 days
+/// or more, 20 or more, and cleaner than usual by 10 points and by twice
+/// what chance alone gives. Under the earlier rule, 10 reps 10 points
+/// cleaner, the best of up to 28 slots, players with no time of day
+/// cleaner than another had one named most months.
+struct BestTimesEvidenceTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    /// Monday, January 5, 2026, at midnight in UTC.
+    private static let first = Date(timeIntervalSince1970: 1_767_571_200)
+
+    /// Three pieces, usually clean 85%, 70% and 95% of the time.
+    private static let pieces: [(item: PracticeItem?, clean: Double)] = [
+        (.section(id: .verse), 0.85), (.scale(id: "A-minorPentatonic-1"), 0.7),
+        (.change(id: "G-C"), 0.95),
+    ]
+
+    /// When each part of the day's sittings start, in hours.
+    private static let hours: [BestTimes.PartOfDay: Double] = [
+        .morning: 8, .afternoon: 14, .evening: 19, .lateNight: 23,
+    ]
+
+    /// A player's reps over `days` days: on 4 days in 5, one or two
+    /// sittings, a morning, afternoon, evening or late night (3:1:5:1),
+    /// each sitting's form some points either way (a standard deviation
+    /// of 5), each piece played 6 to 14 times in 3 sittings of 5. Friday
+    /// evenings are `fridayEvenings` cleaner; otherwise no time of day is.
+    private static func player(
+        days: Int, seed: UInt64, fridayEvenings: Double = 0
+    ) -> [PracticeItem?: [BestTimes.Rep]] {
+        var random = SeededGenerator(seed: seed)
+        var reps: [PracticeItem?: [BestTimes.Rep]] = [:]
+        let parts: [BestTimes.PartOfDay] = [
+            .morning, .morning, .morning, .afternoon, .evening, .evening, .evening, .evening,
+            .evening, .lateNight,
+        ]
+        for offset in 0..<days where Int.random(in: 0..<5, using: &random) > 0 {
+            for _ in 0..<Int.random(in: 1...2, using: &random) {
+                let part = parts[Int.random(in: parts.indices, using: &random)]
+                let isFridayEvening = offset % 7 == 4 && part == .evening
+                let form =
+                    gaussian(&random) * 0.05 + (isFridayEvening ? fridayEvenings : 0)
+                var at = first + Double(offset) * 86_400 + (hours[part] ?? 0) * 3_600
+                for piece in pieces where Int.random(in: 0..<5, using: &random) < 3 {
+                    let chance = min(max(piece.clean + form, 0), 1)
+                    for _ in 0..<Int.random(in: 6...14, using: &random) {
+                        let isClean = Double.random(in: 0..<1, using: &random) < chance
+                        reps[piece.item, default: []].append(
+                            BestTimes.Rep(at: at, isClean: isClean))
+                        at += 40
+                    }
+                }
+            }
+        }
+        return reps
+    }
+
+    /// A number from the standard normal distribution (Box–Muller).
+    private static func gaussian(_ random: inout SeededGenerator) -> Double {
+        let first = Double.random(in: Double.ulpOfOne..<1, using: &random)
+        let second = Double.random(in: 0..<1, using: &random)
+        return (-2 * log(first)).squareRoot() * cos(2 * .pi * second)
+    }
+
+    /// `hour` o'clock `day` days after the first.
+    private static func at(day: Int, hour: Double) -> Date {
+        first + Double(day) * 86_400 + hour * 3_600
+    }
+
+    /// The time `reps` go cleanest, if one is named.
+    private static func cleanest(
+        _ reps: [PracticeItem?: [BestTimes.Rep]]
+    ) -> (weekday: Int, part: BestTimes.PartOfDay)? {
+        BestTimes.cleanest(in: BestTimes.grid(reps, calendar: calendar))
+    }
+
+    @Test(arguments: [7, 30])
+    func noTimeIsNamedForAPlayerNoTimeOfDayIsCleanerFor(days: Int) {
+        // Arrange
+        let players = (0..<UInt64(200)).map { Self.player(days: days, seed: $0) }
+
+        // Act
+        let named = players.count { Self.cleanest($0) != nil }
+
+        // Assert: none in 90% or more of them, and none over 7 days,
+        // where every time of the week is one day
+        #expect(named <= (days == 7 ? 0 : 20))
+    }
+
+    /// 24 reps in one evening, every one clean against a usual 7 in 10,
+    /// are one evening's form, not a habit.
+    @Test func oneEveningsRepsAreNeverNamed() {
+        // Arrange: five weeks of weekday mornings, 7 of 10 clean; then
+        // one Friday evening, 24 of 24
+        var reps: [BestTimes.Rep] = []
+        for offset in 0..<35 where offset % 7 < 5 {
+            let morning = Self.at(day: offset, hour: 8)
+            reps += (0..<10).map { BestTimes.Rep(at: morning + Double($0) * 40, isClean: $0 < 7) }
+        }
+        let fridayEvening = Self.at(day: 4, hour: 19)
+        reps += (0..<24).map { BestTimes.Rep(at: fridayEvening + Double($0) * 40, isClean: true) }
+
+        // Act
+        let cleanest = Self.cleanest([.section(id: .verse): reps])
+
+        // Assert
+        #expect(cleanest == nil)
+    }
+
+    /// Friday evenings 15 points cleaner, 12 weeks of them, are named.
+    @Test func aRealHabitIsNamed() throws {
+        // Arrange: each evening 20 reps, 14 clean; Fridays' 17
+        var reps: [BestTimes.Rep] = []
+        for offset in 0..<84 {
+            let (evening, clean) = (Self.at(day: offset, hour: 19), offset % 7 == 4 ? 17 : 14)
+            reps += (0..<20).map {
+                BestTimes.Rep(at: evening + Double($0) * 40, isClean: $0 < clean)
+            }
+        }
+
+        // Act
+        let cleanest = try #require(Self.cleanest([.section(id: .verse): reps]))
+
+        // Assert
+        #expect(cleanest.weekday == 6)
+        #expect(cleanest.part == .evening)
     }
 }
 

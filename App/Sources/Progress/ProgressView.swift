@@ -148,7 +148,7 @@ struct PracticeProgressView: View {
                     quizDays: model.quizDays,
                     axis: model.dayAxis(for: model.quizRatings.map(\.day)))
                 StagesChart(songs: model.songsByStatus, scales: model.scaleStages)
-                BestTimesChart(slots: model.bestTimes, range: model.range.said)
+                BestTimesChart(slots: model.bestTimes, range: model.range)
                 noticed
             }
             .padding(24)
