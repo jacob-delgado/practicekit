@@ -1,9 +1,9 @@
 # CLAUDE.md
 
 The rules every session needs, and pointers to the rest: an area's rules
-beside its code or in `.claude/rules/`, procedures in `.claude/skills/`,
-reviewers in `.claude/agents/` (index at the end). Read an area's guide
-before your first edit there.
+beside its code or in `.claude/rules/` (index at the end), procedures in
+`.claude/skills/` and reviewers in `.claude/agents/`, which Claude Code
+lists by name. Read an area's guide before your first edit there.
 
 ## What this project is
 
@@ -23,9 +23,7 @@ Sparkle updates: a user never needs Homebrew, Python or the Terminal.
 Separation runs Demucs `htdemucs_ft` natively on Core AI (GPU);
 time-stretching is Signalsmith Stretch; MP3 export links LAME. The evidence
 behind each choice is in `spikes/*/REPORT.md`, and ARCHITECTURE.md is the
-map.
-
-The GitHub repository is `jacob-delgado/practicekit`.
+map. The GitHub repository is `jacob-delgado/practicekit`.
 
 ## Common commands
 
@@ -154,9 +152,9 @@ starts means Xcode is waiting for the person to approve the agent: say so.
 The app must feel like a Mac app and be simple for someone who has never
 used audio software. Follow the
 [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
-first; `App/CLAUDE.md` turns them into this app's rules. Start from [Designing for macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos), [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards),
-[The menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars), [Sliders](https://developer.apple.com/design/human-interface-guidelines/sliders),
-[SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols), [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) and [Onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding).
+first, starting from their pages on designing for macOS, accessibility,
+keyboards, the menu bar, toolbars, sidebars, sliders, SF Symbols, Dark
+Mode and onboarding; `App/CLAUDE.md` turns them into this app's rules.
 
 - **Zero setup.** Sensible defaults (the library is `~/Music/PracticeKit`);
   the first import asks once before downloading the model, then shows
@@ -211,12 +209,6 @@ first; `App/CLAUDE.md` turns them into this app's rules. Start from [Designing f
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
 | `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, the project, test plans, `scripts/**`, `Tools/**`: the project's settings and why |
-
-Skills (`.claude/skills/`), the procedures: `land-batch` (plan to merged),
-`review-panel` (reviews before the first push), `ui-tests-local`,
-`xcode-mcp`, `release-prep` and `issues`. Reviewer agents
-(`.claude/agents/`): `review-code`, `-hig`, `-student`, `-teacher`,
-`-music`, `-data-engineer`, `-dba`, `-cold-start`, `-audio`, `-architect`.
 
 A module that needs rules of its own (the audio engine's real-time
 constraints, the pipeline's file atomicity) gets a `CLAUDE.md` beside it in
