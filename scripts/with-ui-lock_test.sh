@@ -3,8 +3,8 @@
 # Tests for with-ui-lock.sh, with stand-ins for the screen check and
 # caffeinate: a run in turn, a locked screen, one that locks while a run
 # waits, a lock or ticket another live run holds, one left by a process
-# that's gone, a run stopped while it waits, the lock shared by a clone's
-# worktrees, and a person's hold.
+# that's gone, a run stopped while it waits, the lock shared by every
+# clone on the Mac, and a person's hold.
 #
 # Usage:
 #   scripts/with-ui-lock_test.sh
@@ -286,22 +286,33 @@ leaves_another_runs_lock() {
 expect_exit pass "a run's exit never removes another run's lock" \
   within "${limit}" leaves_another_runs_lock
 
-# shared_by_worktrees runs from a worktree of a repository, with no lock
-# folder named, and prints where its lock was: the repository's own git
-# folder, which every worktree shares.
-shared_by_worktrees() {
-  local repo="${workdir}/repo"
-  rm -rf "${repo}" "${workdir}/worktree"
+# lock_of <dir> prints the lock the status of a run from a folder names,
+# with no lock folder set.
+lock_of() {
+  (cd "$1" && env -u UI_LOCK_DIR "${run}" --status | sed -n 's/.*(the lock: \(.*\))$/\1/p')
+}
+
+# shared_by_clones makes two clones of a repository and a worktree of one,
+# and fails unless a run from each would use the same lock, the Mac's for
+# this user: the screen is the Mac's, not a clone's.
+shared_by_clones() {
+  local repo="${workdir}/repo" locks
+  rm -rf "${repo}" "${workdir}/other-clone" "${workdir}/worktree"
   git init -q "${repo}"
   git -C "${repo}" -c user.name=t -c user.email=t@example.com \
     commit -q --allow-empty -m init
+  git clone -q "${repo}" "${workdir}/other-clone"
   git -C "${repo}" worktree add -q "${workdir}/worktree"
-  cd "${workdir}/worktree"
-  env SCREEN_LOCKED=false CAFFEINATE="" "${run}" \
-    bash -c "ls '${repo}/.git/ui-test.lock' && echo shared"
+  locks="$(
+    lock_of "${repo}"
+    lock_of "${workdir}/other-clone"
+    lock_of "${workdir}/worktree"
+  )"
+  echo "${locks}"
+  [[ "$(sort -u <<<"${locks}")" == "/tmp/practicekit-ui-$(id -u)/ui-test.lock" ]]
 }
-expect_output pass "every worktree of a clone shares one lock" "shared" \
-  within "${limit}" shared_by_worktrees
+expect_output pass "every clone and worktree on the Mac shares one lock" \
+  "/tmp/practicekit-ui-$(id -u)/ui-test.lock" within "${limit}" shared_by_clones
 
 # holds_for_a_person holds the lock until Return, and fails unless a run
 # started meanwhile waited for it.
