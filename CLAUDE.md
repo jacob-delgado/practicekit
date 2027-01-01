@@ -98,88 +98,26 @@ Prescriptive defaults. Override only when the user explicitly asks.
   never elsewhere outside the repo. Copyrighted audio (songs, renders, stems)
   lives only there and is never committed.
 
-## Code style
+## Code, in every language
 
-- **Swift**: the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)
-  are the baseline; `Packages/PracticeKit/CLAUDE.md` states only what this
-  repository adds. `swift format` formats (`.swift-format`); SwiftLint
-  (`.swiftlint.yml`, `--strict`) enforces the rest. **Read the numbers in
-  those files, never in prose.** A compiler warning fails CI, though
-  never a build here: `CI=true just check` holds a branch to that
-  (`.claude/rules/build-tooling.md`, *Warnings*).
-- **Shell** follows `scripts/CLAUDE.md`.
-- **Language: American English** everywhere (identifiers, comments, docs,
-  commit messages, UI copy). `typos` (`locale = "en-us"`) enforces it.
-- **Naming**: identifiers reveal intent without a comment; a name that needs
-  one is wrong. No single-letter names outside short loops.
-- **Functions do one thing**: if describing one needs "and", extract.
-  Complexity is capped by SwiftLint.
+- **Names reveal intent without a comment**; a name that needs one is
+  wrong. No single-letter names outside short loops. **A function does one
+  thing**: if describing it needs "and", extract. **Comments**: none by
+  default; only a non-obvious WHY.
+- **Swift** follows `.claude/rules/swift.md` (style, design principles,
+  code smells, tests), which loads with any Swift file; **shell** follows
+  `scripts/CLAUDE.md`. **American English** everywhere (`typos`).
 - **File length**: 500-line soft target, 800 hard ceiling, 700 for a test
-  (`scripts/check-file-length.sh`). Past 500, a file usually holds more than
-  one concern.
-- **Directory size**: every grouping answers to a file budget
-  (`scripts/check-package-size.sh`, numbers in
-  `scripts/package-size-budgets.txt`). On a trip, **split** when the grouping
-  has a second reason to change, or **bump** with the reason written above the
-  entry and a row in `package-size-budget-history.md`. "The gate was in the
-  way" is neither.
-- **Comments**: none by default; only a non-obvious WHY. Doc comments on
-  public API are expected (the Swift guidelines ask for them).
-- **Errors**: never swallow one. Throw typed errors; surface them where they
-  can be handled, and in the UI as a plain sentence with a recovery action,
-  never raw error text. SwiftLint refuses `try?` and an empty `catch`
-  (`no_silent_try`, `no_empty_catch`), Swift's errcheck. Where carrying on
-  is right, an explicit `catch` says why.
-
-## Design principles
-
-- **SOLID as a lens, not ceremony.** Single responsibility per type and
-  module; open to extension by a new enum case, or by a new conformance
-  where the set is open. A `switch` where a new case needs a decision of
-  its own lists every case, with no `default:`, so the compiler points
-  to it; a `default:` arm is exhaustive too, and hides the new case.
-  Small protocols declared where they are used; depend on a seam, not a
-  concrete type, where a test needs to substitute it.
-- **Value types first.** Prefer `struct` and `enum`; reach for a class when
-  identity or shared mutable state is the point (an audio engine, an
-  `@Observable` model).
-- **State machines are declared.** When behavior depends on which of several
-  modes something is in (playback, import, the speed trainer), model the modes
-  as an `enum` with associated data. A machine that owns its state moves
-  by `mutating` transitions that throw a typed refusal when the state
-  can't allow them (`LaunchTunerScreen`, `MinuteDrill`, `Transport`); one
-  derived from other state is built from it afresh and returns what to
-  do, for its owner to carry out (`ClickHandOff`). One driven by events,
-  with an answer to every event in every state, returns the next state
-  without throwing, left as it is where an event doesn't concern it
-  (`PlayedOnCount`); only a command its caller rules out is refused,
-  and the caller reports it (`Mistake.report`), as `SongClickState`
-  refuses a click played on while the song plays. Don't infer the mode
-  from bools or optionals.
-- **Concurrency is structured.** Swift 6 strict concurrency is on. Use
-  `async`/`await` and actors; no detached tasks or GCD without a written
-  reason. The audio render thread is the exception and has rules of its own.
+  (`scripts/check-file-length.sh`). Past 500, a file usually holds more
+  than one concern.
+- **State machines are declared**: modes as an `enum` with associated
+  data, never inferred from bools or optionals (`.claude/rules/swift.md`).
+- **Errors**: never swallow one. Surface it where it can be handled, and in
+  the UI as a plain sentence with a recovery action, never raw error text.
 - **Composition over inheritance. DRY with the rule of three. YAGNI, hard
-  line**: no speculative protocols, no "just in case" code, no backwards-compat
-  shims.
-- **Boy Scout Rule**: every file you touch leaves better (a clearer name, a
-  smaller function, a deleted dead line), as its own commit.
-
-### Code smells
-
-A smell is a hint to look closer, weighed against YAGNI. Lint catches the
-mechanical ones; review looks for:
-
-- a `String`/`Int`/`Double` carrying domain meaning (semitones, a playback
-  rate, a stem name) → a named type or enum;
-- a boolean parameter that forks behavior → two functions or an enum;
-- a type set up differently in some flows (`nil` until "ready") → separate
-  types, or a state enum;
-- one change touching many files → centralize the knowledge;
-- a view doing work (file I/O, audio, parsing) → move it to the package and
-  inject it;
-- `force_unwrapping` (lint-refused), `try!`, or `fatalError` for a state the
-  user can reach → handle it.
+  line**: no speculative protocols, no "just in case" code, no
+  backwards-compat shims. **Boy Scout Rule**: every file you touch leaves
+  better, as its own commit.
 
 ## Testing
 
@@ -189,53 +127,15 @@ smallest change that passes; then refactor if it earns it. For a bug fix the
 reproducing test is the most valuable part of the commit. Exempt: typos,
 docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 
-- **Black-box only.** Test through the public API. `@testable import` is
-  refused by SwiftLint's `no_testable_import` rule. If something seems
-  untestable that way, fix the API.
-- **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`) for
-  unit tests; **XCTest** only for UI tests, which need `XCUIApplication`.
-- **Arrange, Act, Assert, marked.** Every test marks its parts with
-  `// Arrange`, `// Act`, `// Assert` on their own lines; `// Act & Assert`
-  when the call sits inside its check; labeled steps (`// Act: open`,
-  `// Assert: shown`) for a flow whose intermediate states are the contract,
-  or, in a UI test, for each check along one launch (`App/CLAUDE.md`, *What
-  a UI test is for*).
-  `Tools/TestShape` enforces it (`just lint-testshape`, pre-commit, CI). It is
-  a floor: ask of every Assert whether it would fail if the Act did nothing.
-- **Parameterized tests** (`@Test(arguments:)`) when cases differ in data,
-  not behavior.
-- **Fixtures are synthesized, never copyrighted.** Generate the audio a test
-  needs (a click track at a known tempo, a chord detuned by a known amount).
-- **Coverage floors live in `justfile`.** They guard against regressions
-  and are not targets: never contort a design to reach a number.
-- **Accessibility is a gate.** UI tests run Apple's accessibility audit
-  (`app.auditAccessibility()`); a new screen gets a UI test that audits it.
-- **A rule gets a unit test; a UI test checks what only the app shows**: a
-  flow, a screen's state, keyboard and VoiceOver reach, the audit, a view's
-  own decisions, and the app's glue into a rule (`App/CLAUDE.md`, *What a UI
-  test is for*).
-
-**Before declaring any task done**, run `just check`, and for anything a user
-can see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests PlanUITests`). The whole UI suite takes over an hour and a
-half on one Mac and holds its screen throughout, so CI runs it, in parts,
-nightly on `main`, and on a pull request labeled `ui-tests`
-(`.claude/rules/ci-cd.md`). A pull request's UI check is those suites of
-the screens it touches, run here before it is pushed; run `just test-ui`
-locally only to chase what CI found. Never present work as complete
-while the build is red; say what's broken and why.
-
-- **Label a pull request `ui-tests` as you open it** (`gh pr create
-  --label ui-tests`) when its screens may differ on CI's macOS 27.0.x:
-  the journal's rollbacks, or a layout near CI's 1024-point window. A
-  label added later starts a new run: merge on its `ci-gate`, not the
-  green one before it.
-- **A red nightly run is fixed before anything else merges.** Before
-  merging, check the last one: `gh run list --workflow ci.yml --event
-  schedule --branch main --limit 1`. If it's red, find its root cause.
-  Once the fix for that cause is on `main`, other work merges without
-  waiting for the next nightly. Say which commit fixed it. A failure
-  whose cause isn't found holds every merge.
+**Before declaring any task done**, run `CI=true just check`, and for
+anything a user can see, the UI suites of the screens it touches (skill
+`ui-tests-local`). The whole UI suite takes over an hour and a half and
+holds the screen, so CI runs it nightly on `main` and on a pull request
+labeled `ui-tests` (`.claude/rules/ci-cd.md`); run `just test-ui` locally
+only to chase what CI found. A red nightly run is fixed before anything
+else merges. Never present work as complete while the build is red; say
+what's broken and why. A change whose UI suites didn't run is unverified,
+not done.
 
 ## Working through Xcode
 

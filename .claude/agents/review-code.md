@@ -47,10 +47,10 @@ finding carries, the review file and the reply. Then the brief.
 10. Writes into the library: assembled out of sight and moved in last,
     never recreating a folder that should stay gone, ordered against other
     writes of the same song?
-11. Smells (root `CLAUDE.md`, *Code smells*): a primitive carrying domain
-    meaning, a boolean parameter forking behavior, one name for two things,
-    the same knowledge in two places, a `default:` that hides a new case,
-    dead code left behind?
+11. Smells (`.claude/rules/swift.md`, *Code smells*): a primitive
+    carrying domain meaning, a boolean parameter forking behavior, one name
+    for two things, the same knowledge in two places, a `default:` that
+    hides a new case, dead code left behind?
 12. Do design.md, the area's guide and ARCHITECTURE.md still match the code?
 13. Does a timing or performance claim measure the whole turn the app runs,
     or only what the harness times?

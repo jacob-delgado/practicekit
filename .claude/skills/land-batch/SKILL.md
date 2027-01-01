@@ -83,7 +83,7 @@ through the MCP, whose log it reads.
   labeled `full-ci` (`.claude/rules/ci-cd.md`). Don't add to a stack that
   is about to merge.
 - Label it `ui-tests` as it opens only when its screens may differ on CI's
-  macOS 27.0.x (root `CLAUDE.md`, *Testing*), and say why in the
+  macOS 27.0.x (`.claude/rules/ci-cd.md`), and say why in the
   description; never out of habit.
 - The description says what changed and why, which UI suites ran here with
   their counts (passed, failed, skipped of N), the review rounds, and
