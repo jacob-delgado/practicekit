@@ -70,14 +70,17 @@ unverifiable() {
   exit "${unverified}"
 }
 
-# commit_of prints the commit a tag names, peeling an annotated tag, or
-# fails saying <what> couldn't be read.
-#   commit_of <tag> <what>
+# commit_of prints the commit a tag names, peeling an annotated tag. It
+# fails saying <what is missing> when GitHub has no such tag, and that
+# it couldn't read the tag when gh fails otherwise.
+#   commit_of <tag> <what is missing>
 # shellcheck disable=SC2310 # get's status is the answer to each question
 commit_of() {
   local object type sha peeled=0
-  object="$(get "repos/${repo}/git/ref/tags/$1" '"\(.object.type) \(.object.sha)"')" \
-    || fail "$2"
+  if ! object="$(get "repos/${repo}/git/ref/tags/$1" '"\(.object.type) \(.object.sha)"')"; then
+    grep -q "HTTP 404" "${errors}" || fail "couldn't read ${repo}'s tag $1"
+    fail "$2"
+  fi
   read -r type sha <<<"${object}"
   # An annotated tag names a tag object, which names the commit.
   while [[ "${type}" == tag ]] && ((peeled < 5)); do
