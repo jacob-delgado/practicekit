@@ -21,8 +21,8 @@ runs:
         version="$(tr -d '[:space:]' < .xcode-version)"
         sudo xcode-select -s "/Applications/Xcode_${version}.app"
         xcodebuild -version
-    - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+    - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
       with:
-        version: 2026.11.14 # the mise binary itself; see min_version in mise.toml
+        version: 2026.12.17 # the mise binary itself; see min_version in mise.toml
         install_args: ${{ inputs.install_args }}
         cache: ${{ inputs.cache }}
