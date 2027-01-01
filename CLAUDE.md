@@ -177,13 +177,12 @@ Mode and onboarding; `App/CLAUDE.md` turns them into this app's rules.
   (`just lint-notice`, `ModelNoticeTests`); its list of allowed licenses
   grows only by approval.
 - **Week-long age gate.** Never adopt a version published less than 7 days
-  ago (mise enforces it for tools). For a Swift package, only an immutable
-  release's date counts (`scripts/release-date.sh <owner/repo> <tag>`);
-  otherwise the 7 days run from when this project first saw the commit its
-  tag names: for a bump, when its pull request (Renovate's or ours) first
-  showed it, which GitHub records. On merging, check `Package.resolved`
-  still pins that commit. A known-CVE fix overrides the cooldown; name the
-  advisory in the commit. Spikes are exempt.
+  ago (mise enforces it for tools). Only an immutable release's date counts
+  (`scripts/release-date.sh`); any other pin, a Swift package's or an
+  action's, counts from the first push that showed its exact commit in a
+  pull request here (CONTRIBUTING.md, *Dependencies*). A known-CVE fix
+  overrides the cooldown, its advisory named in the commit or in
+  Renovate's pull request. Spikes are exempt.
 - **Tool versions are exact pins** in `mise.toml` and `.xcode-version`; a copy
   elsewhere is gated (`scripts/check-xcode-version.sh`), never trusted.
 - **Never log or print a secret.** gitleaks runs on commit and in CI.
