@@ -108,12 +108,7 @@ public enum BestTimes {
         _ reps: [PracticeItem?: [Rep]], calendar: Calendar = .current
     ) -> [Int: [PartOfDay: Slot]] {
         var tallies: [Int: [PartOfDay: Tally]] = [:]
-        var slotOf = OncePer(.hour, in: calendar) { date in
-            SlotOf(
-                weekday: calendar.component(.weekday, from: date),
-                part: PartOfDay.of(hour: calendar.component(.hour, from: date)),
-                day: DayNumber(date, in: calendar))
-        }
+        var slotOf = SlotsByQuarterHour(calendar: calendar)
         let byItem = reps.map { (key: $0.key?.key ?? "", reps: $0.value) }
             .sorted { $0.key < $1.key }
         for (_, itemsReps) in byItem where !itemsReps.isEmpty {
@@ -170,6 +165,32 @@ public enum BestTimes {
     /// columns, so they read as the app's other weeks do.
     public static func weekdays(in calendar: Calendar = .current) -> [Int] {
         (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+    }
+
+    /// The slot of each moment, and its day, read once a quarter hour
+    /// of the clock, whichever item's reps ask: a zone's offset and the
+    /// moments it changes are whole quarter hours, so a quarter hour from
+    /// the epoch's is in one hour of one day, wherever the Mac is. Over
+    /// All, an hour read anew for each item a decade's reps are in took
+    /// 40 ms a read; read once a quarter hour, 15 ms.
+    private struct SlotsByQuarterHour {
+        let calendar: Calendar
+        private var known: [Int: SlotOf] = [:]
+
+        init(calendar: Calendar) {
+            self.calendar = calendar
+        }
+
+        mutating func value(at date: Date) -> SlotOf {
+            let quarter = Int((date.timeIntervalSinceReferenceDate / 900).rounded(.down))
+            if let slot = known[quarter] { return slot }
+            let slot = SlotOf(
+                weekday: calendar.component(.weekday, from: date),
+                part: PartOfDay.of(hour: calendar.component(.hour, from: date)),
+                day: DayNumber(date, in: calendar))
+            known[quarter] = slot
+            return slot
+        }
     }
 
     /// The slot a rep is in, and its day.

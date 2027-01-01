@@ -171,6 +171,30 @@ extension ProgressStatsAtLengthTests {
         #expect(grid[7]?[.lateNight] != nil)
     }
 
+    /// Clocks a quarter or a half hour off the hour, and Lord Howe's,
+    /// which go back half an hour at 2 AM on April 5, 2026: each rep is in
+    /// the hour its own clock says.
+    @Test(arguments: ["Asia/Kathmandu", "Asia/Kolkata", "Australia/Lord_Howe"])
+    func eachRepIsInItsClocksHour(zone: String) throws {
+        // Arrange: a rep every 97 seconds for two days from April 4, 2026
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let start = Date(timeIntervalSince1970: 1_775_260_800)
+        let reps: [(item: PracticeItem?, rep: BestTimes.Rep)] = (0..<1_781).map { index in
+            (nil, BestTimes.Rep(at: start + Double(index) * 97, isClean: index % 3 != 0))
+        }
+
+        // Act
+        let grid = BestTimes.grid([nil: reps.map(\.rep)], calendar: calendar)
+
+        // Assert
+        let expected = RepByRep.grid(reps, calendar: calendar)
+        #expect(
+            grid.mapValues { $0.mapValues(\.reps) } == expected.mapValues { $0.mapValues(\.reps) })
+        #expect(
+            grid.mapValues { $0.mapValues(\.days) } == expected.mapValues { $0.mapValues(\.days) })
+    }
+
     /// A rep on the hour is that hour's, though one a second before it
     /// was the hour before's.
     @Test func aRepOnTheHourIsTheHoursItBegins() {
