@@ -96,15 +96,15 @@ nightly_allows() {
 }
 
 for ((look = 1; look <= looks; look++)); do
-  view="$("${gh}" pr view "${pr}" --json state,headRefOid,headRefName,labels \
-    -q '"\(.state)\t\(.headRefOid)\t\(.headRefName)\t,\([.labels[].name] | join(",")),"' \
+  view="$("${gh}" pr view "${pr}" --json state,headRefOid,headRefName,baseRefName,labels \
+    -q '"\(.state)\t\(.headRefOid)\t\(.headRefName)\t\(.baseRefName)\t,\([.labels[].name] | join(",")),"' \
     || true)"
   # An empty answer is gh failing for a moment, not the pull request's state.
   if [[ -z "${view}" ]]; then
     sleep "${poll}"
     continue
   fi
-  IFS=$'\t' read -r state head branch labels <<<"${view}"
+  IFS=$'\t' read -r state head branch base labels <<<"${view}"
   case "${state}" in
     OPEN) ;;
     CLOSED)
@@ -118,6 +118,12 @@ for ((look = 1; look <= looks; look++)); do
   esac
   if [[ "${branch}" == release-please--* || "${labels}" == *",autorelease: pending,"* ]]; then
     echo "merge-when-green: #${pr} is the release pull request; the maintainer merges it" >&2
+    exit 1
+  fi
+  # A stacked pull request's base is its parent's branch; the stack lands
+  # whole, into main, with gh stack merge.
+  if [[ "${base}" != main ]]; then
+    echo "merge-when-green: #${pr} merges into ${base}, not main; a stack lands with gh stack merge" >&2
     exit 1
   fi
   if [[ "${head}" != "${sha}" ]]; then
