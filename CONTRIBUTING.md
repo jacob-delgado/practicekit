@@ -233,7 +233,7 @@ current: rebase it on `origin/main`, push, and merge on that run.
 
 A new dependency, Swift package or vendored code alike, needs approval in the
 pull request before it is added: name it and say why. Renovate proposes
-updates in one pull request a month.
+updates in one pull request a month; skill `dependency-update` lands it.
 
 No version younger than 7 days, unless it fixes a known vulnerability: the
 commit names the advisory, or for Renovate's security pull request, which
