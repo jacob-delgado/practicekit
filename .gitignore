@@ -19,6 +19,11 @@ DerivedData/
 !.claude/agents/
 !.claude/skills/
 
+# mise: its install locks, and the lockfile `lockfile = true` writes,
+# which isn't committed (.claude/rules/build-tooling.md)
+.mise/
+/mise.lock
+
 # xcode-build-server: a local editor setup (holds this Mac's paths)
 buildServer.json
 .compile
