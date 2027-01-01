@@ -285,9 +285,7 @@ final class ProgressModel {
             figures.streak.longest == 0 && !hasDrilledAChange && figures.cards.boxes.isEmpty
             && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
         figures.findings =
-            Self.noticed(
-                paced: sessions.paced, paces: figures.paces, bestTimes: figures.bestTimes,
-                calendar: calendar)
+            Self.noticed(paced: sessions.paced, paces: figures.paces)
             + (try noticed(
                 reps: sessions.reps, lessonDays: lessonDays.map { DayNumber($0, in: calendar) },
                 for: person, in: span))
