@@ -82,6 +82,15 @@ public struct Comparison: Equatable, Sendable {
         return "\(Self.percent(before)) → \(Self.percent(recent))"
     }
 
+    /// "72% → 75% clean", with "as your tempo rose" where `tempo`, best
+    /// clean tempo's verdict, is Better or Clearly better: a clean share
+    /// steady or lower while the tempo climbs is the method working, not
+    /// a slip. Nil before a verdict.
+    public func cleanSharesFigure(besideTempo tempo: Trend) -> String? {
+        let rose = tempo == .better || tempo == .clearlyBetter
+        return sharesFigure.map { "\($0) clean" + (rose ? " as your tempo rose" : "") }
+    }
+
     /// "4% faster than before", or `fewer` for a fall: a measure read
     /// against each item's own earlier average; nil before a verdict.
     public func changeFigure(more: String, fewer: String) -> String? {

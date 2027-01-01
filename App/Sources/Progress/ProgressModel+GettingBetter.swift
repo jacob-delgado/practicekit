@@ -15,9 +15,11 @@ extension ProgressModel {
         guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return [] }
         let recent = try await sessionFacts(of: person, in: spans.recent)
         let before = try await sessionFacts(of: person, in: spans.before)
+        let tempo = bestCleanTempo(recent: recent.heldEachDay, before: before.heldEachDay)
         return [
-            bestCleanTempo(recent: recent.heldEachDay, before: before.heldEachDay),
-            Self.cleanReps(recent: recent.cleanShares, before: before.cleanShares),
+            tempo,
+            Self.cleanReps(
+                recent: recent.cleanShares, before: before.cleanShares, besideTempo: tempo.trend),
             Self.coldRunsClean(recent: recent.coldRuns, before: before.coldRuns),
             try chordChanges(of: person, in: spans),
             try await cardsRightFirstTime(of: person, in: spans),
@@ -78,11 +80,18 @@ extension ProgressModel {
         return (date ?? day.start(in: calendar)).formatted(.dateTime.month().day())
     }
 
-    private static func cleanReps(recent: [Double], before: [Double]) -> Measure {
+    /// Clean reps, said beside best clean tempo's verdict, `tempo`: a
+    /// clean share steady or lower while the tempo rose is the method
+    /// working, and says so, so a student isn't steered off tempo.
+    private static func cleanReps(
+        recent: [Double], before: [Double], besideTempo tempo: Trend
+    )
+        -> Measure
+    {
         let comparison = Comparison(recent: recent, before: before)
         return Measure(
             name: "Clean reps", comparison: comparison,
-            figures: comparison.sharesFigure.map { "\($0) clean" },
+            figures: comparison.cleanSharesFigure(besideTempo: tempo),
             wording: Measure.Wording(
                 about: "Share of reps played clean, at the tempo you were working at",
                 things: "sessions",
