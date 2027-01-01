@@ -34,7 +34,7 @@ struct MainWindow: View {
     @State private var columns = NavigationSplitViewVisibility.all
     /// The sidebar's width as laid out, which the room for the session's
     /// mixer counts: never read in the body, so a drag doesn't build it.
-    @State private var sidebarWidth = Double(SidebarWidth.ideal)
+    @State private var columnWidths = ColumnWidths()
     /// Whether the window shows a sheet, for the questions it asks with
     /// nothing done in it to wait for.
     @State private var sheetInWindow = SheetInWindow()
@@ -142,6 +142,7 @@ struct MainWindow: View {
             .modifier(SweepsWhatImportsLeft(imports: imports, problems: problems, library: library))
             .environment(songStatus)
             .environment(models)
+            .environment(columnWidths)
             .environment(tempoCorrector)
             .environment(scaleListener)
             .modifier(
@@ -152,7 +153,7 @@ struct MainWindow: View {
             .modifier(
                 RoomForTheSessionsMixer(
                     session: session, onTheSessionsScreen: library.selection == .today,
-                    columns: $columns, sidebarWidth: $sidebarWidth, models: models))
+                    columns: $columns, widths: columnWidths, models: models))
     }
 
     /// The columns and the bar below them, with the first part of the
@@ -332,8 +333,9 @@ extension MainWindow {
         .onGeometryChange(for: Double.self) {
             $0.size.width
         } action: { width in
-            if width >= SidebarWidth.least { sidebarWidth = width }
+            if width >= SidebarWidth.least { columnWidths.sidebar = width }
         }
+        .modifier(SidebarColumnWidth(widths: columnWidths))
     }
 }
 

@@ -93,7 +93,6 @@ struct LibrarySidebar<SongMenu: View>: View {
         // showing faintly behind the link's.
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .navigationTitle("Library")
-        .navigationSplitViewColumnWidth(min: SidebarWidth.least, ideal: SidebarWidth.ideal)
     }
 }
 
