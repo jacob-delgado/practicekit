@@ -18,11 +18,13 @@ From root `CLAUDE.md`, verbatim:
 
 `just merge-when-green` refuses the release pull request (release-please's
 branch, or the `autorelease: pending` label), and the project settings
-deny the commands that publish, tag or sign: a guardrail, not the rule
-itself. A release pull request's workflow runs wait for the maintainer's
-"Approve workflows to run" (`.claude/rules/ci-cd.md`). Approving them is the same
-kind of step: only under an instruction naming that pull request, and only
-on its final head, since its full UI run takes over an hour and a half.
+deny the commands that publish, tag, run a release workflow, or make,
+read or set a signing key (CONTRIBUTING.md, *Working with Claude Code*):
+a guardrail, not the rule itself. A release pull request's workflow runs
+wait for the maintainer's "Approve workflows to run"
+(`.claude/rules/ci-cd.md`). Approving them is the same kind of step:
+only under an instruction naming that pull request, and only on its
+final head, since its full UI run takes over an hour and a half.
 
 ## Trackers and milestones
 
