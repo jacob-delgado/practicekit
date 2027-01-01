@@ -55,7 +55,7 @@ extension ProgressModel {
             figures: comparison.changeFigure(more: "faster", fewer: "slower"),
             wording: Measure.Wording(
                 about:
-                    "Each day's best tempo held for \(inARow) clean runs in a row (if it rose during them, the slowest counts), on the same songs, sections, scales and chord changes, against their own earlier average: the tempo the chart below draws",
+                    "Each day's best tempo held for \(inARow) clean runs in a row (the tempo the chart below draws; if it rose during them, the slowest counts), each song, section, scale and chord change against its own earlier average",
                 things: "days",
                 toStart: tempoToStart(toStart, inARow: inARow)))
     }
@@ -67,16 +67,16 @@ extension ProgressModel {
         case .first:
             "To start it, play a song, section, scale or chord change \(inARow) times clean in a row in a session, then the same one again a week or more later."
         case .again:
-            "To start it, play a song, section, scale or chord change you held in the 30 days before \(inARow) times clean in a row again, in a session."
+            "To start it, play one you held in the 30 days before (a song, section, scale or chord change) \(inARow) times clean in a row again, in a session."
         case .againAWeekAfter(let first):
-            "What you held in the last 7 days compares once it's a week old: to start it, hold it \(inARow) times clean in a row again on or after \(weekAfter(first))."
+            "What you played \(inARow) clean in a row on \(said(first)) compares once it's a week old: to start it, play it \(inARow) clean in a row again on or after \(said(first, plusDays: 7))."
         }
     }
 
-    /// "Jan 7": a week after `day`, when what was done on it falls in the
-    /// 30 days before.
-    private func weekAfter(_ day: DayNumber) -> String {
-        let date = calendar.date(byAdding: .day, value: 7, to: day.start(in: calendar))
+    /// "Dec 25": `day`, or `days` after it, as a week after the day
+    /// something was done is when it falls in the 30 days before.
+    private func said(_ day: DayNumber, plusDays days: Int = 0) -> String {
+        let date = calendar.date(byAdding: .day, value: days, to: day.start(in: calendar))
         return (date ?? day.start(in: calendar)).formatted(.dateTime.month().day())
     }
 
@@ -148,9 +148,9 @@ extension ProgressModel {
         case .first:
             "To start it, time a minute of a chord change in a session, then the same change again a week or more later."
         case .again:
-            "To start it, time a minute of a chord change you timed in the 30 days before again."
+            "To start it, time again a chord change you timed in the 30 days before."
         case .againAWeekAfter(let first):
-            "What you timed in the last 7 days compares once it's a week old: to start it, time the same change again on or after \(weekAfter(first))."
+            "What you timed on \(said(first)) compares once it's a week old: to start it, time the same change again on or after \(said(first, plusDays: 7))."
         }
     }
 
