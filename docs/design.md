@@ -3859,7 +3859,10 @@ suggestion the user takes is recorded.
   measured, is measured by the length its journal keeps, so Import
   again repairs a damaged one. Two windows importing different songs of
   one title at once each make a song of their own.
-  Nothing is ever replaced
+  A library open on two Macs, or in another version of PracticeKit,
+  keeps what an import there left for a week, as it may still be
+  importing, even through days asleep; then it goes to the Trash whole,
+  never deleted. Nothing is ever replaced
   without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
   new are whole, so Quit, a crash or a power loss partway leaves it
@@ -5416,7 +5419,15 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   the sheet says so as "the songs' own audio is never sent", beside the
   person's recordings, which go along when they choose. Days with no
   session and no recording make no report: the sheet says there's
-  nothing to share, and Save and Share are off. Days whose only
+  nothing to share, and Save and Share are off. When the days can't be
+  read, the sheet says "Which days have notes couldn't be read from
+  your practice history, so the report can't be made yet." with *Try
+  Again*, and Save and Share are off: nothing is shared before the
+  person can choose which days' notes to keep private. While the days
+  are being read, a frame's work, Save and Share stay on. A Save or
+  Share that fails says so of that attempt alone ("The report could not
+  be saved. Choose another place and try again."), cleared as the next
+  one starts. Days whose only
   recordings are left out make none either: the sheet says "There's
   no practice in these days, only your recordings. Select “Include my
   recordings” above to share them.", and Save and Share are off until
