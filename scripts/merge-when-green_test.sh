@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 #
 # Tests for merge-when-green.sh, with a stand-in for gh that answers each
-# kind of question from numbered files, one a look, the last repeated: a
-# green pull request merged, one already closed, a moved head, a failed
-# job, a cancelled run's red checks, a UI part left to its rerun, a branch
-# behind main, and a red nightly run, found and not found.
+# kind of question in JSON from numbered files, one a look, the last
+# repeated, and applies the script's own -q filter with jq: a green pull
+# request merged, one already closed, a moved head, a failed job, a
+# cancelled run's red checks, a UI part left to its rerun, a branch behind
+# main, and a red nightly run, found and not found.
 #
 # Usage:
 #   scripts/merge-when-green_test.sh
@@ -20,17 +21,30 @@ readonly answers="${workdir}/answers"
 readonly sha=0123456789abcdef0123456789abcdef01234567
 
 # The stand-in for gh. Each kind of question answers with the file
-# ${answers}/<kind>.<n> for its nth asking, or its last one; a merge
-# writes what it was asked into ${answers}/merged.
+# ${answers}/<kind>.<n> for its nth asking, or its last one, through the
+# question's -q filter; an answer of !gh-fails fails as gh does when it
+# can't reach GitHub. `run view <id>` answers from the runs the last
+# `run list --commit` was given, without counting as an asking. A merge
+# writes what it was asked into ${answers}/merged. Every call is counted in
+# ${answers}/calls.
 fake_gh="${workdir}/gh"
 cat >"${fake_gh}" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
+echo "$*" >>"${ANSWERS}/calls"
+filter=.
+run=""
+previous=""
+for arg in "$@"; do
+  case "${previous}" in -q | --jq) filter="${arg}" ;; esac
+  previous="${arg}"
+done
 case "$*" in
-  "pr view"*" state "*) kind=state ;;
-  "pr view"*headRefOid*) kind=head ;;
+  "pr view"*) kind=pr ;;
   "pr checks"*) kind=checks ;;
-  "run view "[0-9]*conclusion*) kind="conclusion-$3" ;;
+  "run view "[0-9]*) kind=runs run="$3" ;;
+  "run list"*"--commit"*) kind=runs ;;
+  "api repos/{owner}/{repo}/actions/workflows/ci.yml"*) kind=workflow ;;
   "api repos/{owner}/{repo}/compare/main..."*) kind=behind ;;
   "run list"*schedule*"--status completed"*) kind=nightly ;;
   # A nightly run still going, which only a list of every status holds.
@@ -39,25 +53,79 @@ case "$*" in
   *) echo "fake gh: unexpected: $*" >&2; exit 64 ;;
 esac
 count_file="${ANSWERS}/${kind}.count"
-count=$(( $(cat "${count_file}" 2>/dev/null || echo 0) + 1 ))
-echo "${count}" >"${count_file}"
+count="$(cat "${count_file}" 2>/dev/null || echo 0)"
+if [[ -z "${run}" ]]; then
+  count=$((count + 1))
+  echo "${count}" >"${count_file}"
+fi
 while (( count > 1 )) && [[ ! -e "${ANSWERS}/${kind}.${count}" ]]; do
   count=$((count - 1))
 done
-cat "${ANSWERS}/${kind}.${count}"
+answer_file="${ANSWERS}/${kind}.$(( count > 0 ? count : 1 ))"
+if [[ "$(cat "${answer_file}")" == '!gh-fails' ]]; then
+  echo "error connecting to api.github.com" >&2
+  exit 1
+fi
+if [[ -n "${run}" ]]; then
+  jq -r ".[] | select(.databaseId == ${run}) | ${filter}" "${answer_file}"
+else
+  jq -r "${filter}" "${answer_file}"
+fi
 EOF
 chmod +x "${fake_gh}"
 readonly fake_gh
 
-# answer <kind> <text>... sets the answers to one kind of question, the
-# first text for the first asking, and so on.
+# answer <kind> <json>... sets the answers to one kind of question, the
+# first for the first asking, and so on.
 answer() {
-  local kind="$1" n=0
+  local kind="$1" n=0 text
   shift
   rm -f "${answers}/${kind}".*
   for text in "$@"; do
     n=$((n + 1))
-    printf '%s' "${text}" >"${answers}/${kind}.${n}"
+    printf '%s\n' "${text}" >"${answers}/${kind}.${n}"
+  done
+}
+
+# pull_request <jq update>... answers the pull request's view: open at
+# ${sha}, from a fix branch into main, with no label, changed by each
+# update, such as '.state = "CLOSED"'.
+pull_request() {
+  local json update
+  json="$(jq -n -c --arg sha "${sha}" \
+    '{state: "OPEN", headRefOid: $sha, headRefName: "fix/tempo", baseRefName: "main", labels: []}')"
+  for update in "$@"; do
+    json="$(jq -c "${update}" <<<"${json}")"
+  done
+  answer pr "${json}"
+}
+
+# checks <look>... answers the pull request's checks, a look each, each
+# line of a look "<bucket><tab><name><tab><run id>".
+checks() {
+  local look n=0
+  rm -f "${answers}/checks".*
+  for look in "$@"; do
+    n=$((n + 1))
+    jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t")
+      | {bucket: .[0], name: .[1], link: "https://example.com/actions/runs/\(.[2])/job/1"})' \
+      <<<"${look}" >"${answers}/checks.${n}"
+  done
+}
+
+# runs <look>... answers the runs of the commit, newest first, a look each,
+# each line of a look "<run id> <status> <conclusion> <ci|other>", where
+# ci is ci.yml (workflow 100) and a conclusion of - is none yet.
+runs() {
+  local look n=0
+  rm -f "${answers}/runs".*
+  for look in "$@"; do
+    n=$((n + 1))
+    jq -R -s -c 'split("\n") | map(select(length > 0) | split(" ")
+      | {databaseId: (.[0] | tonumber), status: .[1],
+         conclusion: (if .[2] == "-" then "" else .[2] end),
+         workflowDatabaseId: (if .[3] == "ci" then 100 else 200 end)})' \
+      <<<"${look}" >"${answers}/runs.${n}"
   done
 }
 
@@ -66,12 +134,12 @@ answer() {
 green() {
   rm -rf "${answers}"
   mkdir -p "${answers}"
-  answer state $'OPEN\n'
-  answer head "${sha}"$'\n'
-  answer checks $'pass\tci-gate\thttps://example.com/actions/runs/7/job/1\npass\tlint\thttps://example.com/actions/runs/7/job/2\n'
-  answer conclusion-7 $'success\n'
-  answer behind $'0\n'
-  answer nightly $'success 90\n'
+  pull_request
+  checks $'pass\tci-gate\t7\npass\tlint\t7'
+  runs '7 completed success ci'
+  answer workflow '{"id": 100}'
+  answer behind '{"behind_by": 0}'
+  answer nightly '[{"conclusion": "success", "databaseId": 90}]'
 }
 
 readonly merging=(env GH="${fake_gh}" ANSWERS="${answers}" MERGE_POLL=0
@@ -103,44 +171,46 @@ expect_output pass "a green, current pull request merges" "merged #12" \
   merged_as_asked "${merging[@]}"
 
 green
-answer state $'MERGED\n'
+pull_request '.state = "MERGED"'
 expect_output pass "a pull request merged already has nothing to merge" \
   "#12 is MERGED; nothing to merge" not_merged "${merging[@]}"
 
 green
-answer state $'CLOSED\n'
+pull_request '.state = "CLOSED"'
 expect_output 1 "a pull request closed without merging fails" \
   "#12 was closed without merging" not_merged "${merging[@]}"
 
 green
-answer head $'def\n'
+pull_request '.headRefOid = "def"'
 expect_output 1 "a head that moved isn't merged" "head moved to def" \
   not_merged "${merging[@]}"
 
 green
-answer checks $'fail\tci-gate\thttps://example.com/actions/runs/7/job/1\nfail\tlint\thttps://example.com/actions/runs/7/job/2\n'
+checks $'fail\tci-gate\t7\nfail\tlint\t7'
+runs '7 completed failure ci'
 expect_output 1 "a failed job stops the wait" "failed: lint" \
   not_merged "${merging[@]}"
 
 green
-answer checks $'fail\tci-gate\thttps://example.com/actions/runs/6/job/1\nfail\tlint\thttps://example.com/actions/runs/6/job/2\npass\tci-gate\thttps://example.com/actions/runs/7/job/3\n'
-answer conclusion-6 $'cancelled\n'
+checks $'fail\tci-gate\t6\nfail\tlint\t6\npass\tci-gate\t7'
+runs $'7 completed success ci\n6 completed cancelled ci'
 expect_output pass "a cancelled run's red checks are passed over" "merged #12" \
   merged_as_asked "${merging[@]}"
 
 green
-answer checks $'fail\tci-gate\thttps://example.com/actions/runs/7/job/1\nfail\tUI tests (2)\thttps://example.com/actions/runs/7/job/2\n'
+checks $'fail\tci-gate\t7\nfail\tUI tests (2)\t7'
+runs '7 completed failure ci'
 expect_output 1 "a failed UI part waits for its rerun, then the wait runs out" \
   "stopped waiting for ci-gate after 3 looks" not_merged "${merging[@]}"
 
 green
-answer checks $'pending\tci-gate\thttps://example.com/actions/runs/7/job/1\n' \
-  $'pass\tci-gate\thttps://example.com/actions/runs/7/job/1\n'
+checks $'pending\tci-gate\t7' $'pass\tci-gate\t7'
+runs '7 in_progress - ci' '7 completed success ci'
 expect_output pass "a pending gate is waited for" "merged #12" \
   merged_as_asked "${merging[@]}"
 
 green
-answer behind $'3\n'
+answer behind '{"behind_by": 3}'
 expect_output 1 "a branch behind main isn't merged" "behind main by 3" \
   not_merged "${merging[@]}"
 
@@ -149,7 +219,7 @@ expect_output pass "a nightly run still going doesn't hold it; the last finished
   "merged #12" "${merging[@]}"
 
 green
-answer nightly $'failure 91\n'
+answer nightly '[{"conclusion": "failure", "databaseId": 91}]'
 expect_output 1 "a red nightly run holds the merge" \
   "the last nightly run on main isn't green (failure 91)" not_merged "${merging[@]}"
 
@@ -158,13 +228,22 @@ cause_fixed() {
   NIGHTLY_CAUSE_FIXED="$1" merged_as_asked "${merging[@]}"
 }
 green
-answer nightly $'failure 91\n'
+answer nightly '[{"conclusion": "failure", "databaseId": 91}]'
 expect_output pass "a red nightly run whose cause is fixed on main doesn't hold it" \
   "its cause fixed on main" cause_fixed 91
 green
-answer nightly $'failure 92\n'
+answer nightly '[{"conclusion": "failure", "databaseId": 92}]'
 expect_output fail "a newer red nightly run than the one fixed holds it" \
   "isn't green (failure 92)" cause_fixed 91
+green
+answer nightly '[{"conclusion": "failure", "databaseId": 191}]'
+expect_output fail "a red run whose id ends in the fixed one's still holds it" \
+  "isn't green (failure 191)" cause_fixed 91
+
+green
+answer pr '!gh-fails' "$(cat "${answers}/pr.1")"
+expect_output pass "gh failing for a moment on the pull request is looked at again" \
+  "merged #12" merged_as_asked "${merging[@]}"
 
 expect_output 2 "a commit that isn't a full SHA prints the usage" "Usage:" \
   env GH="${fake_gh}" "${merge}" 12 main
