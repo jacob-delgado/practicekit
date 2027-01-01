@@ -70,7 +70,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer as the room counted it.
-    private var beside: Double { Double(ColumnWidths.stepsAndPlayer) + count.counted.mixer }
+    private var beside: Double { ColumnWidths.fixed(in: room) + count.counted.mixer }
 
     func body(content: Content) -> some View {
         let least = leastWidth
@@ -118,7 +118,9 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// screen, nil elsewhere.
     private var shown: ColumnWidths.Shown? {
         guard session != nil, onTheSessionsScreen else { return nil }
-        return ColumnWidths.Shown(sidebar: columns != .sidebarAway, mixer: room.mixer)
+        return ColumnWidths.Shown(
+            sidebar: columns != .sidebarAway, mixer: room.mixer,
+            fixed: ColumnWidths.fixed(in: room))
     }
 
     private var leastWidth: Double? {

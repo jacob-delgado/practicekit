@@ -1561,30 +1561,30 @@ shift every later layer; tempo and length lock once a loop exists.
   the library's player has no minimum of its own), and has about 320 at
   a 922-point window. While the mixer is kept open on the session's
   screen, whatever the step shows, the window is at least the steps'
-  300 points, the player's 240 and the mixer's width as it opens (300 at
-  first, then the width the person left it at), 841 at first, and the
-  sidebar's own width more while the person shows the sidebar beside
-  it, so the mixer opened in a narrower window widens it and a step
-  without a song doesn't narrow it again. Choosing Today with the mixer
-  kept open widens a window narrowed meanwhile on another page, as
-  opening the mixer there would: the room is the session screen's. It
-  never grows past its screen: it grows right for the mixer and left
-  for a sidebar coming in, so nothing in it moves, each only as far as
-  its screen allows. A divider dragged never resizes the window, as on
-  any Mac: on the session's screen the sidebar and the mixer each stop
-  where the player would go under its 240, the sidebar never under its
-  own 200 and the mixer within its 260 to 360, so the smallest window's
-  sidebar is 219 beside the steps. The split view stops neither at what
-  fits inside it: it lays its content out past the window's edge instead
-  (measured 2026-12-31), so each column's widest is what it stops at. On
-  a screen too narrow for all of it (CI's 1024 points, the sidebar
-  shown) it fills the screen, the sidebar and the mixer narrow to keep
-  the player its floor, and past their own least the player gives up
-  the rest. Full screen, and in full-screen Split View,
-  the Mac sizes the window and the player takes what's left. Closing the
-  mixer, or ending the session, gives back the width the window grew by,
-  unless the person resized it meanwhile. Elsewhere the window's least
-  is 760.
+  300 points (200 in Focus), the player's 240 and the mixer's width as
+  it opens (300 at first, then the width the person left it at), 841 at
+  first (741 in Focus), and the sidebar's own width more while the
+  person shows the sidebar beside it, so the mixer opened in a narrower
+  window widens it and a step without a song doesn't narrow it again.
+  Choosing Today with the mixer kept open widens a window narrowed
+  meanwhile on another page, as opening the mixer there would: the room
+  is the session screen's. It never grows past its screen: it grows
+  right for the mixer and left for a sidebar coming in, so nothing in it
+  moves, each only as far as its screen allows. A divider dragged never
+  resizes the window, as on any Mac: on the session's screen the sidebar
+  and the mixer each stop where the player would go under its 240, the
+  sidebar never under its own 200 and the mixer within its 260 to 360,
+  so the smallest window's sidebar is 219 beside the steps. The split
+  view stops neither at what fits inside it: it lays its content out
+  past the window's edge instead (measured 2026-12-31), so each column's
+  widest is what it stops at. On a screen too narrow for all of it (CI's
+  1024 points, the sidebar shown) it fills the screen, the sidebar and
+  the mixer narrow to keep the player its floor, and past their own
+  least the player gives up the rest. Full screen, and in full-screen
+  Split View, the Mac sizes the window and the player takes what's left.
+  Closing the mixer, or ending the session, gives back the width the
+  window grew by, unless the person resized it meanwhile. Elsewhere the
+  window's least is 760.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
