@@ -3869,10 +3869,7 @@ suggestion the user takes is recorded.
   measured, is measured by the length its journal keeps, so Import
   again repairs a damaged one. Two windows importing different songs of
   one title at once each make a song of their own.
-  A library open on two Macs, or in another version of PracticeKit,
-  keeps what an import there left for a week, as it may still be
-  importing, even through days asleep; then it goes to the Trash whole,
-  never deleted. Nothing is ever replaced
+  Nothing is ever replaced
   without asking: *Separate Again* on a song in the library asks first, and
   makes only its separated tracks again, its old ones kept until the
   new are whole, so Quit, a crash or a power loss partway leaves it
@@ -3900,6 +3897,12 @@ suggestion the user takes is recorded.
   `Songs`; deleted, that *Import Again* imports the file as a new song. A library
   out of reach, its drive disconnected, is said apart, keeps *Separate
   Again*, and nothing is made where it was.
+- **What an import left elsewhere** is never deleted. Another Mac's, in
+  a library synced or moved between Macs, or one a PracticeKit that
+  keeps its imports differently left (another version or build), stays
+  a week, as it may still be importing, even through days asleep; then
+  it goes to the Trash whole. Another copy of PracticeKit running on this
+  Mac keeps its imports while it runs.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
   separate less cleanly, and imports anyway; a low bit rate is said
@@ -5435,9 +5438,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   Again*, and Save and Share are off: nothing is shared before the
   person can choose which days' notes to keep private. While the days
   are being read, a frame's work, Save and Share stay on. A Save or
-  Share that fails says so of that attempt alone ("The report could not
-  be saved. Choose another place and try again."), cleared as the next
-  one starts. Days whose only
+  Share that fails says so of that attempt alone, cleared as the next
+  one starts: "The report could not be saved. Choose another place and
+  try again." for Save, "The report could not be made. Try again." for
+  Share. Days whose only
   recordings are left out make none either: the sheet says "There's
   no practice in these days, only your recordings. Select “Include my
   recordings” above to share them.", and Save and Share are off until
