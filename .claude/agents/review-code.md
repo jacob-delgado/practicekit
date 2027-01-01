@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Adversarial code review as a principal Swift engineer - correctness, data safety of library writes, Swift 6 concurrency, leaks, crashes, tests that would still pass with the fix reverted, smells and clear intent. Use on every pull request before its first push, and on each later round's new commits.
+description: Adversarial code review as a principal Swift engineer - correctness, data safety of library writes, Swift 6 concurrency, leaks, crashes, tests that would still pass with the fix reverted, smells and clear intent. Use on every pull request before its first push, and in the check round on the diff since the tip it reviewed, whenever a fix changed code.
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Edit, NotebookEdit
 ---

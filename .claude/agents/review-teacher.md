@@ -1,6 +1,6 @@
 ---
 name: review-teacher
-description: Adversarial review as a guitar and bass teacher - is it teachable, does each figure measure real progress under the practice method in docs/design.md, does each mark credit the right run, is safety guidance intact. Use for every change a person can see, and any that touches practice, marks, figures, the coach or reports.
+description: Adversarial review as a guitar and bass teacher - is it teachable, does each figure measure real progress under the practice method in docs/design.md, does each mark credit the right run, is safety guidance intact. Use for any change to how practice is planned, run, marked or measured: steps, goals, marks, figures, the coach, streaks, progress or reports.
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Edit, NotebookEdit
 ---

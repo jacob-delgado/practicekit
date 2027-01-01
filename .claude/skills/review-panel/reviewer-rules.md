@@ -42,9 +42,10 @@ coordinator routes them, and the builder needs the label.
   should-fix, nits; your answer on each decision the brief puts to you;
   *Checked and fine*, one line for each question the brief asked that found
   nothing, so silence reads as checked, not skipped; then the counts.
-- In a re-review round, first mark each of your lens's earlier findings
+- In the check round, first mark each of your lens's earlier findings
   **Fixed**, **Partly** or **Not fixed** with its place, then review only
-  the new commits, except where they change how earlier ones behave.
+  the diff between the two tips the brief names, except where it changes
+  how the rest of the branch behaves.
 - Reply with the counts, then each blocker and should-fix in a line or two,
   in under 200 words (500 for a design, schema or large code review), unless
   the brief sets another limit.
