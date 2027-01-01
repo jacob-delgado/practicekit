@@ -183,7 +183,8 @@ public struct ExportPlan: Equatable, Sendable {
             sentences.append(
                 "\(songsFiles) files couldn't be read, so \(their) mixes aren't counted.")
         }
-        return ([sentences, doing + artworkLeftOff.map(\.sentence)].filter { !$0.isEmpty }.map { $0.joined(separator: " ") })
+        let paragraphs = [sentences, doing + artworkLeftOff.map(\.sentence)]
+        return paragraphs.filter { !$0.isEmpty }.map { $0.joined(separator: " ") }
             .joined(separator: "\n\n")
     }
 
