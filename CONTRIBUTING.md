@@ -232,9 +232,28 @@ current: rebase it on `origin/main`, push, and merge on that run.
 ## Dependencies
 
 A new dependency, Swift package or vendored code alike, needs approval in the
-pull request before it is added: name it and say why. No version younger than
-7 days, unless it fixes a known vulnerability. Renovate proposes updates
-monthly.
+pull request before it is added: name it and say why. Renovate proposes
+updates in one pull request a month.
+
+No version younger than 7 days, unless it fixes a known vulnerability: the
+commit names the advisory, or for Renovate's security pull request, which
+skips the wait, its body does. A version's age is a date GitHub vouches
+for:
+
+- **An immutable release's** `published_at`: `scripts/release-date.sh
+  <owner/repo> <tag>` exits 0. Its tag can't move, so the date dates the
+  commit.
+- **Otherwise, the first push that showed the version's exact commit** in
+  a pull request here, which the pull request's timeline dates. An
+  action's pin is a commit SHA, so the push that moves it shows it. A
+  Swift package's commit is in `Package.resolved`: if Renovate's pull
+  request leaves that file as it was, resolve it on the branch (`swift
+  package resolve --package-path Packages/PracticeKit`) and push the
+  change as a `build:` commit, and the count starts there.
+- **A pull request that moves several pins** merges no sooner than 7 days
+  after its last push that changed one, with `Package.resolved` still
+  pinning the commits that push showed. mise holds its own tools to the
+  week (`minimum_release_age`).
 
 ## Releasing
 
