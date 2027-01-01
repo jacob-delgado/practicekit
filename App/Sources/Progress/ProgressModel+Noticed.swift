@@ -22,12 +22,10 @@ extension ProgressModel {
         ].compactMap { $0 }
     }
 
-    /// Plain findings from the `paced` steps, their `paces` and the
-    /// `bestTimes` of the week, each with its evidence; none where the
-    /// data is thin.
-    static func noticed(
-        paced: [PacedStep], paces: [StepPace: Int], bestTimes: [BestSlot], calendar: Calendar
-    ) -> [String] {
+    /// Plain findings from the `paced` steps and their `paces`, with
+    /// their evidence; none where the data is thin. When the person plays
+    /// cleanest is its chart's answer, said there alone.
+    static func noticed(paced: [PacedStep], paces: [StepPace: Int]) -> [String] {
         var found: [String] = []
         let total = paces.values.reduce(0, +)
         if total >= 10, let over = paces[.over], over > 0 {
@@ -40,13 +38,6 @@ extension ProgressModel {
             let name = most?.title.lowercased()
             found.append(
                 "\(over) of \(total) steps ran over their time\(name.map { ", most often \($0)" } ?? "")."
-            )
-        }
-        if bestTimes.count >= BestTimes.slotsToChart,
-            let best = bestTimes.first(where: \.isCleanest)
-        {
-            found.append(
-                "Your cleanest reps come \(BestTimesChart.when(best, calendar: calendar)): \(BestTimesChart.said(best.slot))."
             )
         }
         return found
