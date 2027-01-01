@@ -44,24 +44,34 @@ struct GettingBetterTests {
     private static let verse = PracticeItem.section(id: .verse)
     private static let scale = PracticeItem.scale(id: "A-minorPentatonic-1")
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
 
-    @Test func eachItemsTempoIsAShareOfItsOwnAverageBefore() {
+    @Test func eachItemsTempoIsAShareOfItsOwnAverageBefore() throws {
         // Arrange: the verse at 100 then 110; the scale at 60 then 66
-        let before = [Self.verse: [100, 100], Self.scale: [60, 60]]
-        let recent = [Self.verse: [110], Self.scale: [66]]
+        let (day10, day11) = try (
+            #require(DayNumber(rawValue: 10)), #require(DayNumber(rawValue: 11))
+        )
+        let before = [
+            Self.verse: Self.held(on: [1, 2]), Self.scale: Self.held(on: [1, 2], at: 60),
+        ]
+        let recent = [Self.verse: [day10: 110], Self.scale: [day11: 66]]
 
         // Act
-        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
 
         // Assert: both 10% faster, so alike, whatever their tempo
         #expect(shares.recent.map { ($0 * 100).rounded() } == [110, 110])
-        #expect(shares.before == [1, 1, 1, 1])
+        #expect(shares.before == [1, 1])
     }
 
-    /// Held on `days` (raw values), at 100 BPM.
-    private static func held(on days: [Int]) -> [DayNumber: Int] {
+    /// Held on `days` (raw values), at `tempo`.
+    private static func held(on days: [Int], at tempo: Int = 100) -> [DayNumber: Int] {
         Dictionary(
-            uniqueKeysWithValues: days.compactMap { DayNumber(rawValue: $0) }.map { ($0, 100) })
+            uniqueKeysWithValues: days.compactMap { DayNumber(rawValue: $0) }.map { ($0, tempo) })
     }
 
     /// The floor is days: a song, its verse and a scale held on one evening
@@ -130,30 +140,64 @@ struct GettingBetterTests {
 
     @Test func anItemPlayedInOnlyOneSpanDoesntCount() {
         // Arrange: the scale only recently, at a tempo the verse never reached
-        let before = [Self.verse: [100, 100]]
-        let recent = [Self.verse: [100], Self.scale: [200]]
+        let before = [Self.verse: Self.held(on: [1, 2])]
+        let recent = [Self.verse: Self.held(on: [10]), Self.scale: Self.held(on: [11], at: 200)]
 
         // Act
-        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
 
         // Assert
         #expect(shares.recent == [1])
         #expect(shares.before == [1, 1])
     }
 
+    /// `counts`, one-minute drills of each change on days after the
+    /// first (hours in), each change's best minute a day.
+    private static func drills(
+        _ counts: [String: [(hours: Double, count: Int)]]
+    )
+        -> [String: [DayNumber: Int]]
+    {
+        GettingBetter.bestEachDay(
+            counts.mapValues { $0.map { (at: noon + $0.hours * 3_600, value: $0.count) } },
+            calendar: utc)
+    }
+
     /// A hard new change drilled only this week, slower than the pair
-    /// drilled all month, isn't read as the old pair getting worse.
-    @Test func chordChangesCompareEachPairWithItsOwnEarlierDrills() {
-        // Arrange: G to C at 20 then 24 a minute; Bm to F♯m new, at 8
-        let before = ["G→C": [20, 20]]
-        let recent = ["G→C": [24], "Bm→F♯m": [8]]
+    /// drilled all month, isn't read as the old pair getting worse; a
+    /// pair's minutes in a day count as its best.
+    @Test func chordChangesCompareEachPairsBestMinuteADayWithItsOwnEarlierDays() {
+        // Arrange: G to C at 18 and 20 on a day, then 24; Bm to F♯m new, 8
+        let before = Self.drills(["G→C": [(0, 18), (0.5, 20), (24, 20)]])
+        let recent = Self.drills(["G→C": [(240, 24)], "Bm→F♯m": [(240, 8)]])
 
         // Act
-        let shares = GettingBetter.sharesOfOwnAverage(recent: recent, before: before)
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
 
-        // Assert: G to C alone, 20% up
+        // Assert: G to C alone, 20% up, two earlier days
         #expect(shares.recent.map { ($0 * 100).rounded() } == [120])
         #expect(shares.before == [1, 1])
+    }
+
+    /// Chord changes count days: three pairs drilled in one evening are
+    /// one day's hands, too few for a verdict; three days give one.
+    @Test(arguments: [
+        ([240.0, 240.5, 241], Trend.notEnoughYet), ([240, 264, 288], .aboutTheSame),
+    ])
+    func chordChangesCountDays(hours: [Double], trend: Trend) {
+        // Arrange: three pairs on five earlier days, then once each lately
+        let pairs = ["G→C", "D→A", "E→Am"]
+        let before = Self.drills(
+            Dictionary(
+                uniqueKeysWithValues: pairs.map { ($0, (0..<5).map { (Double($0) * 24, 20) }) }))
+        let recent = Self.drills(
+            Dictionary(uniqueKeysWithValues: zip(pairs, hours).map { ($0, [($1, 20)]) }))
+
+        // Act
+        let shares = GettingBetter.dailySharesOfOwnAverage(recent: recent, before: before)
+
+        // Assert
+        #expect(Trend.compare(recent: shares.recent, before: shares.before) == trend)
     }
 
     @Test func eachDaySharesTheCardsRightTheFirstTimeTheyCameUp() {

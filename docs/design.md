@@ -4504,8 +4504,10 @@ suggestion the user takes is recorded.
   counts days: a song, its verse and a scale held in one evening are one
   day, never three. A looped section's runs
   are that section's, and a plain loop's are left out, as for goals.
-  Chord changes per minute is read the same way, each pair against its
-  own earlier drills, so a hard new pair isn't the old one slipping. Cards right first time is
+  Chord changes per minute is read the same way: each pair's best minute
+  a day, as its chart draws it, against its own earlier days, so a hard
+  new pair isn't the old one slipping, and three pairs timed in one
+  evening are one day. Cards right first time is
   each day's share of cards answered right the first time they came up
   that day. Each says *Clearly better*, *Better* or *About the same*
   (within the person's normal ups and downs, which it says beside
