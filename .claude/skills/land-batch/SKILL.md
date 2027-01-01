@@ -87,8 +87,9 @@ through the MCP, whose log it reads.
   labeled `full-ci` (`.claude/rules/ci-cd.md`). Don't add to a stack that
   is about to merge.
 - Label it `ui-tests` as it opens only when its screens may differ on CI's
-  macOS 27.0.x (`.claude/rules/ci-cd.md`), and say why in the
-  description; never out of habit.
+  macOS 27.0.x (`.claude/rules/ci-cd.md`): the journal's rollbacks, or a
+  layout near CI's 1024-point window. Say why in the description; never
+  out of habit.
 - The description says what changed and why, which UI suites ran here with
   their counts (passed, failed, skipped of N), the review rounds, and
   anything left, each with its issue. No `#N` in commit messages; the
@@ -117,21 +118,27 @@ result bundle's crash log and named window shots before calling it flaky
 ## 7. Merge
 
 Only when the maintainer lets Claude merge, and never a release pull
-request (root `CLAUDE.md`, *Releases are the maintainer's*):
+request (root `CLAUDE.md`, *Releases are the maintainer's*), which the
+script refuses:
 
 ```sh
 just merge-when-green <pr> <full head sha>
 ```
 
-It waits for `ci-gate` at that commit, refuses any other failed check, a
-branch behind `main` (`behind_by` must be 0: a stale green once broke
-`main`) or a red last finished nightly run, and merges by rebase. A red nightly whose root cause is
-fixed on `main` is passed with `NIGHTLY_CAUSE_FIXED=<run id>`, naming the
-fixing commit in the report. A stack lands whole with `gh stack merge <stack>
---rebase`, which checks none of that: first check its top is current
-(`gh api repos/<owner>/<repo>/compare/main...<top sha> --jq .behind_by` is
-0), every pull request's `ci-gate` is green, and the nightly run allows
-it. Then watch `main`'s run: `gh run watch <run> --exit-status`.
+It merges by rebase once the newest `ci.yml` run at that commit is green
+with no check pending, the branch is current with `main` (`behind_by`
+must be 0: a stale green once broke `main`) and main's last finished
+nightly run allows it; what it checks, passes over and refuses is in its
+header. A red nightly whose root cause is fixed on `main` is passed with
+`NIGHTLY_CAUSE_FIXED=<run id>`, naming the fixing commit in the report.
+
+A stacked pull request's base isn't `main`, so the script refuses it: a
+stack lands whole with `gh stack merge <stack> --rebase`, which checks
+none of the above. First check its top is current (`gh api
+repos/<owner>/<repo>/compare/main...<top sha> --jq .behind_by` is 0),
+every pull request's newest `ci-gate` is green with nothing pending, and
+the nightly run allows it. Then watch `main`'s run: `gh run watch <run>
+--exit-status`.
 
 While a release waits on the maintainer, the next batches go up as a stack
 and merge together after it is published.
