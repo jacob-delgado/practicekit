@@ -58,9 +58,10 @@ paths:
   app's UI coverage floor (`ui-coverage`) is checked only where the
   suite runs. Why: on 2026-12-23 and 24 a part froze on its runner's
   window server (`AppleParavirtGPU`) in most pull request runs, and each
-  freeze held the merge for a forty-minute rerun. This is a trial over
-  five pull requests, each counting itself in its description; it ends
-  if the nightly run finds more than one failure the local runs missed.
+  freeze held the merge for a forty-minute rerun. It began as a trial
+  over five pull requests (#551, #554, #558, #555, #562), to end if the
+  nightly run found more than one failure the local runs missed; none
+  did, and the maintainer kept it on 2026-12-24.
   Label a pull request `ui-tests` as it opens for a change whose UI may
   differ on CI's macOS 27.0.x (the journal's rollbacks, a layout near
   CI's 1024-point window): any label added to an open pull request
