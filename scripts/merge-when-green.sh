@@ -76,13 +76,19 @@ live_checks() {
     || true)
 }
 
-# nightly_allows exits 0 when main's last finished nightly run lets a merge
-# go. One still running has no verdict yet, so the one before it decides.
-nightly_allows() {
-  local nightly
-  nightly="$("${gh}" run list --workflow ci.yml --event schedule --branch main \
+# last_nightly prints "<conclusion> <run id>" of main's last finished
+# nightly run. One still running has no verdict yet, so the one before it
+# decides.
+last_nightly() {
+  "${gh}" run list --workflow ci.yml --event schedule --branch main \
     --status completed --limit 1 --json conclusion,databaseId \
-    -q '.[0] | "\(.conclusion) \(.databaseId)"')"
+    -q '.[0] | "\(.conclusion) \(.databaseId)"'
+}
+
+# nightly_allows exits 0 when the last nightly run, "<conclusion> <run
+# id>", lets a merge go.
+nightly_allows() {
+  local nightly="$1"
   case "${nightly}" in
     success*) ;;
     *" ${NIGHTLY_CAUSE_FIXED:-none}")
@@ -153,13 +159,19 @@ for ((look = 1; look <= looks; look++)); do
   pending="$(awk -F'\t' '$1 == "pending"' <<<"${checks}")"
   newest_ci="$(awk -v id="${newest_ci_run}" '$1 == id {print $2, $3}' <<<"${runs}")"
   if [[ "${gate}" == pass && -z "${pending}" && "${newest_ci}" == "completed success" ]]; then
-    behind="$("${gh}" api "repos/{owner}/{repo}/compare/main...${sha}" --jq .behind_by)"
+    behind="$("${gh}" api "repos/{owner}/{repo}/compare/main...${sha}" --jq .behind_by || true)"
+    # shellcheck disable=SC2310 # a failed answer is handled as no answer
+    nightly="$(last_nightly || true)"
+    if [[ -z "${behind}" || -z "${nightly}" ]]; then
+      sleep "${poll}"
+      continue
+    fi
     if [[ "${behind}" != 0 ]]; then
       echo "merge-when-green: behind main by ${behind}; rebase on origin/main and push" >&2
       exit 1
     fi
     # shellcheck disable=SC2310 # nightly_allows only returns a status
-    nightly_allows || exit 1
+    nightly_allows "${nightly}" || exit 1
     "${gh}" pr merge "${pr}" --rebase --match-head-commit "${sha}"
     echo "merge-when-green: merged #${pr}"
     exit 0

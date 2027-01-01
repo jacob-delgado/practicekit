@@ -293,6 +293,21 @@ answer pr '!gh-fails' "$(cat "${answers}/pr.1")"
 expect_output pass "gh failing for a moment on the pull request is looked at again" \
   "merged #12" merged_as_asked "${merging[@]}"
 
+green
+answer behind '!gh-fails' '{"behind_by": 0}'
+expect_output pass "gh failing for a moment on how far behind main is looks again" \
+  "merged #12" merged_as_asked "${merging[@]}"
+
+green
+answer nightly '!gh-fails' '[{"conclusion": "success", "databaseId": 90}]'
+expect_output pass "gh failing for a moment on the nightly run looks again" \
+  "merged #12" merged_as_asked "${merging[@]}"
+
+green
+answer runs '!gh-fails' "$(cat "${answers}/runs.1")"
+expect_output pass "gh failing for a moment on the commit's runs looks again" \
+  "merged #12" merged_as_asked "${merging[@]}"
+
 expect_output 2 "a commit that isn't a full SHA prints the usage" "Usage:" \
   env GH="${fake_gh}" "${merge}" 12 main
 expect_output 2 "no arguments print the usage" "Usage:" "${merge}"
