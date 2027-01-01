@@ -126,6 +126,11 @@ expect_output 1 "no release or tag fails, saying so" \
 expect_output 1 "no latest release fails, asking for a tag" \
   "apple/swift-syntax has no latest release; name the tag" "${dating[@]}" apple/swift-syntax
 
+given ref='!gh-fails'
+expect_output 1 "gh failing on the tag is said, not taken for no tag" \
+  "couldn't read apple/swift-syntax's tag 1.2.3: error connecting" \
+  "${dating[@]}" apple/swift-syntax 1.2.3
+
 given release='!gh-fails' ref="${lightweight}"
 expect_output 1 "gh failing on the release is said, not taken for no release" \
   "couldn't read apple/swift-syntax's release of 1.2.3: error connecting" \
