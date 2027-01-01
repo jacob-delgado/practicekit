@@ -33,13 +33,18 @@ public struct SongTempo: Hashable, Sendable {
     /// Whether a person confirmed the tempo.
     public var isConfirmed: Bool { confirmedBPM != nil }
 
-    /// What `speed`, a share of full speed, reads as: the BPM rounded, but
-    /// never full speed below a speed of 1, so a run short of it isn't
-    /// shown as a clean run at full speed. Nil with no tempo yet, as the
-    /// run keeps its speed until one is known.
+    /// What `speed`, a share of full speed, reads as: the BPM rounded, a
+    /// half up, but never full speed below a speed of 1, so a run short
+    /// of it isn't shown as a clean run at full speed. A BPM a millionth
+    /// off a half, as binary arithmetic leaves 35% of 90, reads as the
+    /// half. Nil with no tempo yet, as the run keeps its speed until one
+    /// is known.
     public func bpm(atSpeed speed: Double) -> Int? {
+        let millionths = 1_000_000.0
         guard let fullSpeedBPM, speed > 0,
-            let bpm = Int(exactly: (Double(fullSpeedBPM) * speed).rounded())
+            let bpm = Int(
+                exactly: ((Double(fullSpeedBPM) * speed * millionths).rounded() / millionths)
+                    .rounded())
         else { return nil }
         return speed < PracticeMethod.fullSpeed ? min(bpm, fullSpeedBPM - 1) : bpm
     }
