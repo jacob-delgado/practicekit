@@ -53,13 +53,14 @@ EOF
 chmod +x "${fake_build_server}"
 readonly fake_build_server
 
-checkouts=0
-# checkout makes a fresh folder holding a project settings file that
-# enables a@market and b@market and turns c@market off, and prints it.
+# checkout makes a fresh repository holding a project settings file that
+# enables a@market and b@market and turns c@market off, and a folder App,
+# and prints it. It runs in a subshell, so a counter would never count.
 checkout() {
-  checkouts=$((checkouts + 1))
-  local dir="${workdir}/checkout-${checkouts}"
-  mkdir -p "${dir}/.claude"
+  local dir
+  dir="$(mktemp -d "${workdir}/checkout-XXXXXX")"
+  mkdir -p "${dir}/.claude" "${dir}/App"
+  git init -q "${dir}"
   cat >"${dir}/.claude/settings.json" <<'EOF'
 {
   "enabledPlugins": {
@@ -151,6 +152,15 @@ expect_output pass "an Xcode without the plugin is said, not fatal" \
   "agent-setup: this Xcode has no Claude Code plugin" \
   run_in "${dir}" env "${stand_ins[@]}" XCODE_BUILD_SERVER= PLUGIN_PATH= \
   "${setup}"
+
+given_installed a@market
+dir="$(checkout)"
+expect_output pass "run from a folder of the checkout, it sets up the checkout" \
+  "agent-setup: xcode-build-server reads this checkout" \
+  run_in "${dir}/App" env "${stand_ins[@]}" \
+  XCODE_BUILD_SERVER="${fake_build_server}" PLUGIN_PATH=/x "${setup}"
+expect_exit pass "its build server file is the checkout's" \
+  test -f "${dir}/buildServer.json"
 
 expect_output 2 "an argument prints the usage" "Usage:" "${setup}" extra
 
