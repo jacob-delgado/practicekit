@@ -356,6 +356,45 @@ expect_output 1 "the status of a held screen names who holds it" \
 expect_output pass "the status of a lock left by a run that's gone says it's free" \
   "the screen is free" within "${limit}" status_of gone
 
+# early_return_keeps_the_hold starts a hold while another run holds the
+# screen, types Return while the hold waits its turn, and fails unless the
+# hold, once it begins, still keeps a run waiting until the next Return.
+early_return_keeps_the_hold() {
+  local holder hold waiter marker="${workdir}/ran-after-early-return" fifo="${workdir}/early"
+  fresh
+  rm -f "${marker}" "${fifo}"
+  mkfifo "${fifo}"
+  sleep 30 &
+  holder=$!
+  printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
+  "${locked_run[@]}" --hold <"${fifo}" &
+  hold=$!
+  exec 4>"${fifo}"
+  echo >&4
+  sleep 2
+  rm -f "${lock_dir}/ui-test.lock"
+  kill "${holder}"
+  sleep 3
+  "${locked_run[@]}" touch "${marker}" &
+  waiter=$!
+  sleep 3
+  if [[ -e "${marker}" ]]; then
+    exec 4>&-
+    echo "a Return typed before the hold began ended it"
+    return 99
+  fi
+  echo >&4
+  exec 4>&-
+  wait "${hold}"
+  wait "${waiter}"
+  [[ -e "${marker}" ]] || {
+    echo "the run never started after the hold"
+    return 98
+  }
+}
+expect_exit pass "a Return typed before a hold begins doesn't end it" \
+  within "${limit}" early_return_keeps_the_hold
+
 expect_output 2 "no command prints the usage" "Usage:" "${run}"
 
 finish_tests

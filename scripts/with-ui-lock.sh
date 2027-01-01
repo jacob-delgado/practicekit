@@ -187,6 +187,8 @@ say_status() {
 
 if [[ "$1" == --hold ]]; then
   take_lock "a person, from $(date +%T)"
+  # A Return typed while the hold waited its turn asked for nothing yet.
+  while read -r -t 1 _; do :; done
   echo "with-ui-lock: the screen is held from $(date +%T); press Return to let UI runs go on"
   read -r -t "${hold_seconds}" _ || true
   echo "with-ui-lock: released at $(date +%T)"
