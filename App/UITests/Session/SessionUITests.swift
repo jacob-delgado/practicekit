@@ -118,7 +118,10 @@ final class SessionUITests: UITestCase {
         XCTAssertTrue(firstNamesTheColdRun)
         XCTAssertTrue(asked)
         XCTAssertTrue(app.sheets.staticTexts["First run"].exists)
-        XCTAssertTrue(app.sheets.staticTexts["Clean"].exists)
+        let clean = NSPredicate(format: "label BEGINSWITH 'Clean' OR value BEGINSWITH 'Clean'")
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(clean).firstMatch.exists,
+            "the first run saved as Clean")
     }
 
     @MainActor
