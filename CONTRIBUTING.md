@@ -83,9 +83,10 @@ UI runs take the screen, so they take turns: `just test-ui-only` and
 `just test-ui` build first, then wait until no other UI run on the Mac
 holds the screen (one from this worktree, another worktree or another
 clone), refuse to start on a locked screen, and keep each run's result
-bundle in `tmp/ui-results/`. To keep the screen for yourself a while,
-run `just hold-screen`: runs wait until you press Return, or for 45
-minutes.
+bundle in `tmp/ui-results/`. A waiting run says whose run it waits for,
+and `scripts/with-ui-lock.sh --status` says who holds the screen. To
+keep the screen for yourself a while, run `just hold-screen`: runs wait
+until you press Return, or for 45 minutes.
 
 ## Working with Claude Code
 

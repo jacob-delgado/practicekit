@@ -34,14 +34,19 @@ just test-ui-only TodayUITests/testThePickersDoneWaitsForASongOrSection
 
 The recipe builds first, outside the lock, then waits its turn: one UI run
 at a time on the Mac, from any clone or worktree (`scripts/with-ui-lock.sh`,
-the lock in `/tmp/practicekit-ui-<user id>`). It refuses a locked screen
-(exit 3), keeps the Mac awake, checks the app settles after launch, and
+the lock in `/tmp/practicekit-ui-<user id>`), saying whose run it waits
+for. It refuses a locked screen (exit 3), keeps the Mac awake, checks the app settles after launch, and
 keeps the result bundle in `tmp/ui-results/<start time>.xcresult`,
 printed as it starts. A person who needs the screen for a while runs `just hold-screen`,
 which holds the lock until they press Return, or for 45 minutes.
 
-Render previews and run snippets only while no UI run holds the lock: a
-preview host's crash dialog over the screen fails the run's tests falsely.
+Render previews and run snippets only while no UI run holds the lock
+(`scripts/with-ui-lock.sh --status` exits 0): a preview host's crash
+dialog over the screen fails the run's tests falsely.
+
+Two runs from one worktree share its build: the second's build replaces
+the app and tests the first, still waiting, will run. Start one UI run at
+a time from a worktree.
 
 ## Reading the result
 
