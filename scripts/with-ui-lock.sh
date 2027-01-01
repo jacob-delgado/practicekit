@@ -134,9 +134,12 @@ break_dead_lock() {
 # could remove the lock another had just taken.
 #   take_lock <label>
 take_lock() {
-  local label="$1" holder waiting_for said="" looks=0
+  local label="$1" holder waiting_for said="" looks=0 made
   # Made by whichever run comes first; another may make it at once.
-  mkdir -m 700 "${lock_dir}" 2>/dev/null || true
+  if ! made="$(mkdir -m 700 "${lock_dir}" 2>&1)" && [[ ! -d "${lock_dir}" ]]; then
+    echo "with-ui-lock: couldn't make ${lock_dir}: ${made##*: }; set UI_LOCK_DIR to a folder this user can write in" >&2
+    exit 1
+  fi
   # Another user's folder of the same name would let them hold this
   # user's runs, or read their labels.
   if [[ ! -O "${lock_dir}" || -L "${lock_dir}" ]]; then

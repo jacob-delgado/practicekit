@@ -3,8 +3,9 @@
 # Tests for with-ui-lock.sh, with stand-ins for the screen check and
 # caffeinate: a run in turn, a locked screen, one that locks while a run
 # waits, a lock or ticket another live run holds (read in another time
-# zone too), one left by a process that's gone, a run stopped while it waits, the lock shared by every
-# clone on the Mac, and a person's hold.
+# zone too), one left by a process that's gone, a lock folder that is a
+# symlink or can't be made, a run stopped while it waits, the lock shared
+# by every clone on the Mac, and a person's hold.
 #
 # Usage:
 #   scripts/with-ui-lock_test.sh
@@ -416,6 +417,41 @@ early_return_keeps_the_hold() {
 }
 expect_exit pass "a Return typed before a hold begins doesn't end it" \
   within "${limit}" early_return_keeps_the_hold
+
+# in_folder <how> runs with the lock's folder a symlink to a folder (<how>
+# = symlink) or in a folder this user can't write in (<how> = unwritable),
+# and fails if the command ran.
+in_folder() {
+  local folder status=0
+  rm -rf "${workdir}/real" "${workdir}/linked" "${workdir}/ran-in-folder"
+  chmod -R u+w "${workdir}/sealed" 2>/dev/null || true
+  rm -rf "${workdir}/sealed"
+  case "$1" in
+    symlink)
+      mkdir -m 700 "${workdir}/real"
+      ln -s "${workdir}/real" "${workdir}/linked"
+      folder="${workdir}/linked"
+      ;;
+    unwritable)
+      mkdir -m 500 "${workdir}/sealed"
+      folder="${workdir}/sealed/lock"
+      ;;
+    *) return 64 ;;
+  esac
+  env UI_LOCK_DIR="${folder}" SCREEN_LOCKED=false CAFFEINATE="" UI_LOCK_POLL=1 \
+    "${run}" touch "${workdir}/ran-in-folder" || status=$?
+  chmod u+w "${workdir}/sealed" 2>/dev/null || true
+  if [[ -e "${workdir}/ran-in-folder" ]]; then
+    echo "ran with the lock in ${folder}"
+    return 99
+  fi
+  return "${status}"
+}
+expect_output 1 "a lock folder that is a symlink runs nothing" \
+  "isn't this user's own folder" within "${limit}" in_folder symlink
+expect_output 1 "a lock folder that can't be made says so, and why" \
+  "couldn't make ${workdir}/sealed/lock: Permission denied" \
+  within "${limit}" in_folder unwritable
 
 expect_output 2 "no command prints the usage" "Usage:" "${run}"
 
