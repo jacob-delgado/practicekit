@@ -116,7 +116,8 @@ same way:
   pull request through the API, push a version tag, run the tag script
   or a release workflow, approve or change the `release` environment
   (REST or GraphQL), or make, read or set a signing key: releases are
-  the maintainer's. The rules fail closed: they name what an act
+  the maintainer's. They also deny `git stash`: worktrees share one stash,
+  so a pop in one takes another's changes; set work aside in a commit. The rules fail closed: they name what an act
   touches, whatever its flags, so they stop some reads too. Most have a
   route of their own. The tag script: read it with Claude Code's Read
   tool or an editor, search it with the Grep tool, review it with `git
@@ -137,8 +138,9 @@ same way:
 ### First run, once a clone
 
 1. Install Claude Code, then run `just agent-setup`. It installs the
-   plugins the project settings turn on (`swift-lsp` and `code-review`, from
-   Anthropic's official marketplace), and, if
+   plugins the project settings turn on (`swift-lsp`, `clangd-lsp` for the
+   vendored C and C++, and `code-review`, from Anthropic's official
+   marketplace), and, if
    [xcode-build-server](https://github.com/SolaWing/xcode-build-server) is
    installed, points it at the checkout so `swift-lsp` understands `App/`
    (it reads Xcode's build log: build once through Xcode's MCP after). Run
