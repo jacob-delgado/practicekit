@@ -30,6 +30,14 @@ disagree, fix one of them in the same change.
   a tempo, the quiz's score).
 - **Plain words.** "Slower", "Key", "Clean", "Just playing". Technical terms
   (dB, semitones, impulse response) only in Advanced places.
+- **Many people, each on their own Mac.** A library and its journal
+  belong to one Mac, and nothing is shared between Macs but what a
+  person sends (a report, a mix). A loss of someone's data is weighed as
+  one that would reach many people.
+- **Laptops first.** Most people practice on a Retina laptop, some beside
+  an external or second display: screens are designed for laptop sizes
+  and Larger Text, contrast is checked on Retina, and work done while a
+  song plays counts against the battery.
 - **You compared with you.** Every number is the user's own. Nothing is
   compared with other players.
 - **Blank is not zero.** A day with no practice, or a reading the app could
