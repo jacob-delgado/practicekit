@@ -66,15 +66,30 @@ public struct SessionRoom: Equatable, Sendable {
     /// Of a window `width` wide growing to `least`, the part on its left:
     /// a sidebar coming in where the window had no room for one beside
     /// `beside`, less than `sidebarLeast`, the narrowest a sidebar shows,
-    /// grows it left, so nothing in it moves. A shown sidebar dragged
-    /// wider grows it right, as the mixer does: grown left, the window
-    /// would slide the divider from under the pointer, and the drag widen
-    /// it again.
+    /// grows it left, so nothing in it moves. The mixer opening beside a
+    /// sidebar already shown grows it right, as windows grow.
     public static func leftGrowth(
         from width: Double, to least: Double, beside: Double, sidebarLeast: Double
     ) -> Double {
         guard width - beside < sidebarLeast else { return 0 }
         return max(0, least - max(width, beside))
+    }
+
+    /// The widest a column beside the session's player goes, the sidebar
+    /// on its left or the mixer on its right, in a window `window` wide,
+    /// the other column at `other` (0 while it's away): what leaves
+    /// `beside`, the steps, their divider and the player at its floor,
+    /// their room. So a divider dragged stops at the player's floor, as a
+    /// divider whose drag can't resize the window does on a Mac, and the
+    /// window holds still. Never under the column's own least, `least`,
+    /// where the window is too narrow for the floor, nor past its own
+    /// widest, `most`.
+    public static func widestColumn(
+        inWindow window: Double, beside: Double, other: Double, least: Double,
+        most: Double? = nil
+    ) -> Double {
+        let room = max(window - beside - other, least)
+        return most.map { min(room, $0) } ?? room
     }
 
     /// Where a window spanning `window`, left edge to right, holds still
