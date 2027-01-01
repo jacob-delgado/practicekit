@@ -85,7 +85,7 @@ built with no change to the project.
 
 - **`Unit`**, the default plan, holds every package test target, with
   coverage: ⌘U, `RunAllTests` and `RunSomeTests` run it. Check with
-  `XcodeListTestPlans` that `Unit` is active before `RunAllTests`.
+  `XcodeListTestPlans` that `Unit` is active before either.
   `GetCodeCoverage` reads the last run's; ask it about one file (`files:`),
   as its overall figure counts test files too. `GetTestList` lists tests
   once a `BuildProject` with `buildForTesting` has built them.
