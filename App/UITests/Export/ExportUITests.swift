@@ -64,7 +64,7 @@ final class ExportUITests: UITestCase {
         let counted = said("Makes 8 mixes of Song A: no guitar,")
         XCTAssertTrue(counted.appears(within: 10))
         let text = (counted.value as? String) ?? counted.label
-        XCTAssertTrue(text.hasSuffix("They go in “mixes” in the song's folder in your library."))
+        XCTAssertTrue(text.hasSuffix("They go in the song's “mixes” folder in your library."))
     }
 
     /// The sheet keeps one height, at the smallest window too: neither the
@@ -124,7 +124,7 @@ final class ExportUITests: UITestCase {
         app.typeKey("e", modifierFlags: .command)
 
         // Assert
-        let made = "Every mix of Song A is already made, in “mixes” in the song's folder in your"
+        let made = "Every mix of Song A is already made, in the song's “mixes” folder in your"
         XCTAssertTrue(
             app.sheets.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", made, made)

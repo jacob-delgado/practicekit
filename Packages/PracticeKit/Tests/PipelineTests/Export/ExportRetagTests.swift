@@ -315,10 +315,10 @@ struct ExportRetagTests {
         #expect(!plan.everyMixIsMade)
         #expect(
             plan.sentence
-                == "Every mix of Morning Tone is already made, in “mixes” in the song's folder "
-                + "in your library. Renames \(made) mixes named with an old tempo to show the "
-                + "song's tempo, 76 BPM. Their sound doesn't change. To make every mix again, "
-                + "turn on “Replace mixes already made”.")
+                == "Every mix of Morning Tone is already made, in the song's “mixes” folder in "
+                + "your library. To make every mix again, turn on “Replace mixes already made”."
+                + "\n\nRenames \(made) mixes named with an old tempo to show the song's tempo, 76 BPM. "
+                + "Their sound doesn't change.")
     }
 }
 
@@ -414,10 +414,10 @@ extension ExportRetagTests {
         #expect(plan.filesRenamed == made)
         #expect(
             plan.sentence
-                == "Every mix of Morning Tone is already made, in “mixes” in the song's folder "
-                + "in your library. Renames \(made) mixes named without a tempo to show the "
-                + "song's tempo, 76 BPM. Their sound doesn't change. To make every mix again, "
-                + "turn on “Replace mixes already made”.")
+                == "Every mix of Morning Tone is already made, in the song's “mixes” folder in "
+                + "your library. To make every mix again, turn on “Replace mixes already made”."
+                + "\n\nRenames \(made) mixes named without a tempo to show the song's tempo, 76 BPM. "
+                + "Their sound doesn't change.")
     }
 
     /// Mixes of one song at its old tempo and another's named before it

@@ -3996,9 +3996,9 @@ suggestion the user takes is recorded.
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
   guitar left with the band right, guitar only, drums and bass, guitar
   and drums, drums only, and vocals only; the first four also at 75%
-  speed. Keeps the 8 already made. They go in “mixes” in the song's
+  speed. Keeps the 8 already made. They go in the song's “mixes”
   folder in your library." All songs says "your 3 songs that can play"
-  when some can't, and "Each song's mixes go in “mixes” in its folder".
+  when some can't, and "They go in each song's “mixes” folder".
   What the mixes differ by from the record follows, each on a short
   line of its own behind an information sign, never mid-paragraph,
   where it is missed, naming its songs (up to three, then "and 4
@@ -4085,11 +4085,11 @@ suggestion the user takes is recorded.
   mixes), with "The BPM in a name is an estimate until you confirm the
   song's tempo in Song › Song Tempo… (⌥⌘B)." while one isn't. Every mix
   already made says where they are and how to make them again ("Every
-  mix of Harbor Road is already made, in “mixes” in the song's folder in
+  mix of Harbor Road is already made, in the song's “mixes” folder in
   your library. To make them again, turn on “Replace mixes already
   made”."), what Export does to some of them, renaming them or giving
-  them new artwork, coming before that ("…To make every mix again…"),
-  never read as what Replace does; and what sends them on takes
+  them new artwork, a paragraph of its own after that ("…To make every
+  mix again…"), never read as what Replace does; and what sends them on takes
   Export's place as the default button, as the mixes made are what the
   person came for: *Show in Finder* for one song, and for many *Copy
   Mixes To…*, the end's button (below), which runs the export, making

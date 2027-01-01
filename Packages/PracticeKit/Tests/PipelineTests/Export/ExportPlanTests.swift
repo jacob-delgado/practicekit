@@ -74,7 +74,7 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Makes 12 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. They go in “mixes” in the song's folder in your library.")
+                + "speed. They go in the song's “mixes” folder in your library.")
     }
 
     @Test func mixesAlreadyMadeAreKeptAndSaidSo() async throws {
@@ -121,7 +121,7 @@ struct ExportPlanTests {
         // Assert: where they are, and Export has nothing to do
         #expect(
             plan.sentence
-                == "Every mix of Harbor Road is already made, in “mixes” in the song's folder in "
+                == "Every mix of Harbor Road is already made, in the song's “mixes” folder in "
                 + "your library. To make them again, turn on “Replace mixes already made”.")
         #expect(plan.makesNothing)
         #expect(plan.everyMixIsMade)
@@ -143,8 +143,8 @@ struct ExportPlanTests {
         // Assert
         #expect(
             plan.sentence
-                == "Makes 16 mixes of your 2 songs: \(Self.mixes). Each song's mixes go in "
-                + "“mixes” in its folder in your library.")
+                == "Makes 16 mixes of your 2 songs: \(Self.mixes). They go in each song's "
+                + "“mixes” folder in your library.")
     }
 
     @Test func everySongSaysSongsThatCantPlayAreLeftOut() async throws {
@@ -180,7 +180,7 @@ struct ExportPlanTests {
         #expect(
             plan.sentence
                 == "Makes 23 mixes of Harbor Road: \(Self.mixes); the first four also at 75% "
-                + "speed. They go in “mixes” in the song's folder in your library.")
+                + "speed. They go in the song's “mixes” folder in your library.")
         #expect(
             plan.notices(tunerAt: 440) == [
                 "Harbor Road is in E♭ standard (half step down), so every mix except drums only "
@@ -438,21 +438,24 @@ extension ExportPlanTests {
         #expect(plan.sentence.contains(renaming.said), "\(plan.sentence)")
     }
 
-    /// Every mix made, what Export does to some of them comes before how
-    /// to make them all again, so neither reads as what Replace does.
+    /// Every mix made, what Export does to some of them is a paragraph of
+    /// its own, after what's made and how to make it all again, so
+    /// neither reads as what Replace does.
     @Test(arguments: [(12, 0), (0, 12)])
-    func whatExportDoesComesBeforeHowToMakeEveryMixAgain(renamed: Int, givenArtwork: Int) {
+    func whatExportDoesToSomeIsAParagraphOfItsOwn(renamed: Int, givenArtwork: Int) {
         // Act
         let plan = ExportPlan(
             songs: .chosen(Self.confirmed), slowerSpeeds: [0.75], toMake: 0, kept: 12,
             renamed: renamed, givenArtwork: givenArtwork)
 
         // Assert
-        #expect(plan.sentence.hasPrefix("Every mix of Morning Tone is already made, "))
+        let paragraphs = plan.sentence.components(separatedBy: "\n\n")
         #expect(
-            plan.sentence.hasSuffix(
-                " doesn't change. To make every mix again, turn on “Replace mixes already "
-                    + "made”."), "\(plan.sentence)")
+            paragraphs.first
+                == "Every mix of Morning Tone is already made, in the song's “mixes” folder in "
+                + "your library. To make every mix again, turn on “Replace mixes already made”.")
+        #expect(paragraphs.count == 2, "\(plan.sentence)")
+        #expect(paragraphs.last?.hasSuffix(" doesn't change.") == true, "\(plan.sentence)")
     }
 
     struct Estimate: Sendable, CustomTestStringConvertible {
