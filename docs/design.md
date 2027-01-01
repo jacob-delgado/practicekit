@@ -4669,7 +4669,7 @@ suggestion the user takes is recorded.
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair, each pair its own color and shape;
   best times to practice (day × time of
-  day, an outlined blank, "No reps marked", where no rep was marked
+  day, an outlined blank, "Blank: no reps marked", where no rep was marked
   Clean or Miss, as a minute of changes or a session left unmarked is
   practice all the same; each rep read against how clean its piece
   usually goes, so a hard piece doesn't mark down the time it's played,
@@ -4678,7 +4678,10 @@ suggestion the user takes is recorded.
   sits at the legend's middle, "Less clean than usual" to "Cleaner than
   usual", never at the person's overall share on a 0–100 ramp, where
   someone clean 85% of the time saw every cell at the cleaner end; a
-  cell under 10 reps drawn paler by how few; each cell with its reps,
+  cell under 10 reps drawn paler by how few, at half the scale's reach
+  at most, so it's never the loudest on the grid, and dashed, as a pale
+  cell also reads as one near usual: "A time with a dashed edge has
+  fewer than 10 reps: too few to go by."; each cell with its reps,
   as one rep at 100% says less than forty; the values and VoiceOver
   saying what was counted in reps, beside how many what was played
   there usually goes clean, "23 of 24 clean on 4 days, where what you
