@@ -115,11 +115,14 @@ same way:
   plugins and deny the commands that would publish a release, push a
   version tag, run the tag script or a release workflow, change the
   `release` environment, or make, read or set a signing key: releases
-  are the maintainer's. A rule denies the act, not the name, so reading,
-  linting and committing the release scripts, and reading any
-  repository's releases, stay free. The deny list is a guardrail against
-  a slip, not a boundary: a rule matches a command as it is written, so
-  the same action written another way gets through. The rule in `CLAUDE.md`, the
+  are the maintainer's. The rules fail closed: they name what an act
+  touches, whatever its flags, so they stop some reads too, each with a
+  route of its own. Read the tag script with Claude Code's Read tool or
+  an editor, and stage it by its folder (`git add scripts/release`) or
+  with `-A`; read a release's or tag's date with
+  `scripts/release-date.sh`. The deny list is a guardrail against a
+  slip, not a boundary: a rule matches a command as it is written, so the
+  same action written another way gets through. The rule in `CLAUDE.md`, the
   `release` environment's required reviewer and `merge-when-green`'s
   refusal of the release pull request are what hold.
 
