@@ -37,6 +37,10 @@ final class ColumnWidths {
     /// screen, where neither column stops for it.
     var beside: Beside?
 
+    /// The sidebar's and the mixer's widths as laid out, for the room to
+    /// count (``RoomCount``).
+    var laidOut: RoomCount.Widths { .init(sidebar: sidebar, mixer: mixer) }
+
     /// The widest the sidebar is dragged: nil, the split view's own, off
     /// the session's screen.
     var widestSidebar: CGFloat? {

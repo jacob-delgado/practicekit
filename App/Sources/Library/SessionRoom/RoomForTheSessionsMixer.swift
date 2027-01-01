@@ -62,17 +62,15 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// as the body runs.
     @State private var space: WindowSpace?
     @State private var growth = RoomGrowth()
-    /// The sidebar's and the mixer's widths as the room last counted
-    /// them: the sidebar as it came in or the room changed, the mixer as
-    /// the sidebar came in beside it or as it closed, the width it opens
-    /// at again; never as either is dragged, so a drag never resizes the
-    /// window.
-    @State private var countedSidebar = Double(SidebarWidth.ideal)
-    @State private var countedMixer = Double(MixerInspector.idealWidth)
+    /// The sidebar's and the mixer's widths as the room counts them
+    /// (``RoomCount``), never as either is dragged, so a drag never
+    /// resizes the window.
+    @State private var count = RoomCount(
+        .init(sidebar: Double(SidebarWidth.ideal), mixer: Double(MixerInspector.idealWidth)))
 
     /// The steps' panel and its divider, the player at its floor and the
     /// mixer as the room counted it.
-    private var beside: Double { Double(ColumnWidths.stepsAndPlayer) + countedMixer }
+    private var beside: Double { Double(ColumnWidths.stepsAndPlayer) + count.counted.mixer }
 
     func body(content: Content) -> some View {
         let least = leastWidth
@@ -87,16 +85,13 @@ struct RoomForTheSessionsMixer: ViewModifier {
             .windowResizeAnchor(anchor(growingTo: least))
             // As the least changes, before the window grows to it.
             .onChange(of: least) { _, asked in growth.grows(window, to: asked) }
-            .onChange(of: columns) { earlier, _ in
-                countedSidebar = widths.sidebar
-                // The sidebar coming in beside the mixer, laid out open.
-                if room.mixer, earlier == .sidebarAway { countedMixer = widths.mixer }
+            .onChange(of: columns) { earlier, now in
+                count = count.columnsChanged(
+                    from: earlier, to: now, in: room, laidOut: widths.laidOut)
             }
-            .onChange(of: room) { countedSidebar = widths.sidebar }
-            // As the mixer closes, before its column narrows away: read
-            // later, it opens again at its least.
-            .onChange(of: room.mixer) { _, open in
-                if !open { countedMixer = widths.mixer }
+            // As the mixer closes, before its column narrows away.
+            .onChange(of: room) { earlier, now in
+                count = count.roomChanged(from: earlier, to: now, laidOut: widths.laidOut)
             }
             .onChange(of: besideThePlayer, initial: true) { widths.beside = besideThePlayer }
             .onChange(of: least, initial: true) { widths.least = least }
@@ -129,7 +124,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
     private var leastWidth: Double? {
         room.leastWindowWidth(
             beside: beside,
-            sidebar: columns == .sidebarAway ? nil : countedSidebar,
+            sidebar: columns == .sidebarAway ? nil : count.counted.sidebar,
             in: space ?? Self.space(of: window))
     }
 
