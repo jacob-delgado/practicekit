@@ -1,6 +1,6 @@
 ---
 name: review-music
-description: Adversarial review as a working guitarist, bassist and theory teacher that everything musical is accurate - notes, spellings, intervals, chord names, keys, tempo and its rounding, speed arithmetic, fingerings that can be played, tuning, count-ins, and mixes sent to other players. Use for every change a person can see, and any that shows, plays or stores anything musical.
+description: Adversarial review as a working guitarist, bassist and theory teacher that everything musical is accurate - notes, spellings, intervals, chord names, keys, tempo and its rounding, speed arithmetic, fingerings that can be played, tuning, count-ins, and mixes sent to other players. Use for any change to what the app says, plays or stores musically.
 tools: Read, Grep, Glob, Bash, Write, WebFetch
 disallowedTools: Edit, NotebookEdit
 ---

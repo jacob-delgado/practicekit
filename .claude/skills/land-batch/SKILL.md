@@ -63,12 +63,13 @@ through the MCP, whose log it reads.
   `ui-tests-local`). A fault the tip finds is fixed in the commit it belongs
   to.
 - **Fold a fix into an earlier commit** without `fixup!` (the commit-msg
-  gate refuses it): mark the commit `edit` in `git rebase -i origin/main`
-  (`GIT_SEQUENCE_EDITOR` with a `sed` that matches the Mac's: `sed -i ''`
+  gate refuses it): mark the commit `edit` in `git rebase -i <base>`, where
+  `<base>` is `git merge-base HEAD origin/main`, so a fold never also moves
+  the branch onto a newer `main` (`GIT_SEQUENCE_EDITOR` with a `sed` that matches the Mac's: `sed -i ''`
   for BSD), change it, `git commit --amend --no-edit`, `GIT_EDITOR=true git
   rebase --continue`. For many fixes: a temporary commit per group, a
   written todo of `pick` and `fixup <temp>` lines, `GIT_SEQUENCE_EDITOR="cp
-  <todo>" git rebase -i origin/main`, then check `git diff <old head> HEAD`
+  <todo>" git rebase -i <base>`, then check `git diff <old head> HEAD`
   is empty. Check each temporary commit happened: a failed one leaves its
   files staged for the next.
 - Then the reviews, before the first push (skill `review-panel`).
@@ -162,4 +163,5 @@ and merge together after it is published.
 
 A change to this procedure to go faster gets a baseline from past runs, a
 metric and a decision rule written before it starts, and is kept or dropped
-on the numbers. The number of reviews is never the lever.
+on the numbers. Which reviews a change gets is the maintainer's to change
+(skill `review-panel`).
