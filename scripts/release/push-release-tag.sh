@@ -40,7 +40,16 @@
 #   GITHUB_OUTPUT    the file the decide step appends its answer to.
 #   GH_TOKEN         needs actions:write (workflow run) and pull-requests:write
 #                    (label flip); only the tag step reads it.
+#   GITHUB_ACTIONS   true on a runner. It runs only there: on a Mac, tagging and
+#                    dispatching a release would be a person's or an agent's
+#                    slip, as a release is the maintainer's, through the release
+#                    pull request, and a failed tag job is re-run in Actions.
 set -euo pipefail
+
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+  echo "push-release-tag.sh runs only in GitHub Actions (release-please.yml); a release goes out through the release pull request." >&2
+  exit 1
+fi
 
 readonly manifest=".release-please-manifest.json"
 readonly pending_label="autorelease: pending"

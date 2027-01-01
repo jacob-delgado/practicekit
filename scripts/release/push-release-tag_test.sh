@@ -14,6 +14,10 @@ readonly script="${here}/push-release-tag.sh"
 # shellcheck source=../lib/testing.sh
 source "${here}/../lib/testing.sh"
 
+# The script runs only in GitHub Actions, which sets this; every case but
+# the one that leaves it out runs as there.
+export GITHUB_ACTIONS=true
+
 # A gh that records what it was asked and answers the questions the script
 # puts to it as gh api does: which pull requests a commit came from
 # (GH_STUB_PULLS), which releases are published (GH_STUB_RELEASES) and which
@@ -213,6 +217,25 @@ if (cd "${workdir}/unknown" \
   || git -C "${workdir}/unknown.git" rev-parse --verify --quiet refs/tags/v1.4.0 >/dev/null 2>&1; then
   fail_case "an unknown step" "want it refused with nothing tagged"
   sed 's/^/    /' "${workdir}/unknown.out" >&2
+fi
+
+# Outside GitHub Actions, as a person's or an agent's slip on a Mac, it
+# refuses, asking gh nothing and tagging nothing, even on a release commit.
+count_case
+repository outside "1.4.0"
+quiet_git -C "${workdir}/outside" commit -m "chore(main): release 1.4.0"
+quiet_git -C "${workdir}/outside" push origin main
+
+if (cd "${workdir}/outside" \
+  && env -u GITHUB_ACTIONS PATH="${workdir}/bin:${PATH}" GH_STUB_LOG="${workdir}/outside.log" \
+    GH_STUB_PULLS="${released}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    HEAD_COMMIT_MSG="chore(main): release 1.4.0" \
+    bash "${script}" >"${workdir}/outside.out" 2>&1) \
+  || git -C "${workdir}/outside.git" rev-parse --verify --quiet refs/tags/v1.4.0 >/dev/null 2>&1 \
+  || [[ -s "${workdir}/outside.log" ]] \
+  || ! grep -q "runs only in GitHub Actions" "${workdir}/outside.out"; then
+  fail_case "outside GitHub Actions" "want it refused, saying so, with gh asked nothing and nothing tagged"
+  sed 's/^/    /' "${workdir}/outside.out" >&2
 fi
 
 finish_tests
