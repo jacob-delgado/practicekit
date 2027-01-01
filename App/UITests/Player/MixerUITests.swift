@@ -146,7 +146,7 @@ final class MixerUITests: UITestCase {
             "the sidebar hidden")
         let oneLineTitle = try XCTUnwrap(playersTitle("Song Parts", in: app), "the title")
         let titleHeight = oneLineTitle.frame.height
-        let smallest = app.windows.firstMatch.frame.width
+        let smallest = app.windows.firstMatch.frame
         keepPicture(of: app, named: "session-smallest-window")
 
         // Act: the mixer shown
@@ -179,14 +179,41 @@ final class MixerUITests: UITestCase {
         // Act: the mixer closed
         app.typeKey("i", modifierFlags: [.option, .command])
 
-        // Assert: the window as narrow as before it opened
+        // Assert: the window as before the mixer opened
         XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer closed")
+        assertTheWindowIsBack(at: smallest, in: app)
+    }
+
+    /// The mixer opened at the window's least, against its screen's
+    /// trailing edge, the sidebar shown: closing it puts the window back
+    /// where it was, as wide as it was, the sidebar back beside the steps.
+    @MainActor
+    func testTheMixerOpenedBesideTheSidebarGivesTheWindowBack() throws {
+        // Arrange: Song Parts' step in the smallest window, at the screen's
+        // trailing edge, the sidebar shown
+        var library = FixtureLibrary(songs: ["Song Parts"], screen: "800x600")
+        library.windowAtTrailingEdge = true
+        let app = library.launch()
+        app.startSession(song: "Song Parts")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        let start = app.windows.firstMatch.frame
+        app.typeKey("i", modifierFlags: [.option, .command])
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
         XCTAssertTrue(
-            eventually(within: 5, for: "the width given back") {
-                abs(app.windows.firstMatch.frame.width - smallest) < 1
+            eventually(within: 5, for: "the room") {
+                app.windows.firstMatch.frame.width > start.width
             },
-            "the window \(smallest) wide again, not \(app.windows.firstMatch.frame.width)")
-        assertTheWindowIsOnItsScreen(app)
+            "the window grown for the mixer")
+
+        // Act
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert
+        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer closed")
+        assertTheWindowIsBack(at: start, in: app)
+        XCTAssertTrue(
+            app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar back")
     }
 
     /// A session on the step of Song Parts, whose sections are marked, at
@@ -394,6 +421,26 @@ extension MixerUITests {
         XCTAssertLessThanOrEqual(
             change.frame.maxX, rightEdge, "Change… clear of the mixer and the window's edge",
             file: file, line: line)
+    }
+
+    /// The window back at `frame`, its left edge and its width, on its
+    /// screen.
+    @MainActor
+    private func assertTheWindowIsBack(
+        at frame: CGRect, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch
+        XCTAssertTrue(
+            eventually(within: 5, for: "the width given back") {
+                abs(window.frame.width - frame.width) < 1
+            },
+            "the window \(frame.width) wide again, not \(window.frame.width)", file: file,
+            line: line)
+        XCTAssertEqual(
+            window.frame.minX, frame.minX, accuracy: 1, "the window back where it was",
+            file: file, line: line)
+        assertTheWindowIsOnItsScreen(app, file: file, line: line)
     }
 
     /// The narrowest a push button titled Change… is whole.

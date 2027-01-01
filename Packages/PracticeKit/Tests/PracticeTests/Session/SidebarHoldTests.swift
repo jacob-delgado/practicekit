@@ -327,3 +327,70 @@ extension SidebarHoldTests {
         #expect(anchor == nil)
     }
 }
+
+/// What the session's room grew a window by, given back as the mixer
+/// closes: what the window did, read off its frame, never what the room
+/// asked of it.
+struct RoomGrownTests {
+    /// Two asks in one update, the sidebar's room then none as it goes
+    /// away, grow the window once: it gives back what it grew, right.
+    @Test func aWindowGivesBackWhatItGrewNotWhatWasFirstAsked() {
+        // Arrange
+        var grown = RoomGrown(before: 100...860, asked: 1141)
+        grown.ask(901)
+        grown.took(100...1001)
+
+        // Act
+        let back = grown.givenBack(from: 100...1001)
+
+        // Assert
+        #expect(back == 100...860)
+    }
+
+    /// At the screen's trailing edge the window grew left: it goes back
+    /// right by that, no more, staying on its screen.
+    @Test func aWindowGrownLeftAtTheScreensEdgeGoesBackRightByAsMuch() {
+        // Arrange
+        var grown = RoomGrown(before: 740...1500, asked: 901)
+        grown.took(599...1500)
+
+        // Act
+        let back = grown.givenBack(from: 599...1500)
+
+        // Assert
+        #expect(back == 740...1500)
+    }
+
+    @Test func aWindowMovedSinceGivesBackWhereItIsNow() {
+        // Arrange: it grew 60 left and 81 right, then moved 200 right
+        var grown = RoomGrown(before: 100...860, asked: 901)
+        grown.took(40...941)
+
+        // Act
+        let back = grown.givenBack(from: 240...1141)
+
+        // Assert
+        #expect(back == 300...1060)
+    }
+
+    /// The room grows a window to the least it asks; a window tiled or
+    /// zoomed to another width meanwhile isn't its doing, and a window
+    /// resized since is the person's.
+    @Test(arguments: [
+        (took: [ClosedRange<Double>](), now: 100.0...860.0),
+        (took: [100...1001, 0...1400], now: 0...1400),
+        (took: [100...1001], now: 100...1100),
+    ])
+    func aWindowTheRoomDidntGrowKeepsItsWidth(took: [ClosedRange<Double>], now: ClosedRange<Double>)
+    {
+        // Arrange
+        var grown = RoomGrown(before: 100...860, asked: 901)
+        for span in took { grown.took(span) }
+
+        // Act
+        let back = grown.givenBack(from: now)
+
+        // Assert
+        #expect(back == nil)
+    }
+}

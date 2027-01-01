@@ -151,8 +151,9 @@ struct RoomForTheSessionsMixer: ViewModifier {
         return content.frame(minWidth: least.map { CGFloat($0) })
             .windowResizeAnchor(anchor(growingTo: least))
             // As the least changes, before the window grows to it.
-            .onChange(of: least) { _, asked in
-                growth.grows(window, to: asked, anchor: anchor(growingTo: asked))
+            .onChange(of: least) { _, asked in growth.grows(window, to: asked) }
+            .onReceive(windowResizes) { note in
+                if let window, note.object as? NSWindow === window { growth.resized(window) }
             }
             .onInteractiveResizeChange { resizing in
                 if resizing { growth.forget() }
@@ -212,6 +213,11 @@ struct RoomForTheSessionsMixer: ViewModifier {
             .merge(with: center.publisher(for: NSWindow.didExitFullScreenNotification))
     }
 
+    /// Any window resized: this one's growth is read off its frame.
+    private var windowResizes: NotificationCenter.Publisher {
+        NotificationCenter.default.publisher(for: NSWindow.didResizeNotification)
+    }
+
     /// A screen added, taken away or resized, or the Dock moved.
     private var screensChange: NotificationCenter.Publisher {
         NotificationCenter.default.publisher(
@@ -220,46 +226,48 @@ struct RoomForTheSessionsMixer: ViewModifier {
 }
 
 /// What the session's room grew the window by, to give back as the
-/// mixer closes: its width before the room first grew it, how far it
-/// grew left, and the width it last grew to. Written as the room's least
-/// changes, before the window grows, never by a body, so an object
-/// nothing observes.
+/// mixer closes (``RoomGrown``): its frame before the room first asked it
+/// to grow, and the frame it took at the width last asked, read off the
+/// window as it resizes. Written as the room's least changes and as the
+/// window resizes, never by a body, so an object nothing observes.
 @MainActor
 final class RoomGrowth {
-    private var before: Double?
-    private var left = 0.0
-    private var grownTo: Double?
+    private var grown: RoomGrown?
 
-    /// The room asks `window` for `least`, growing it about `anchor`
-    /// where it's narrower.
-    func grows(_ window: NSWindow?, to least: Double?, anchor: UnitPoint?) {
+    /// The room asks `window` for `least`, before it grows to it.
+    func grows(_ window: NSWindow?, to least: Double?) {
         guard let window, let least else { return }
-        let width = Double(window.frame.width)
-        guard least > width + 0.5 else { return }
-        if before == nil { before = width }
-        left += Double(anchor?.x ?? 0) * (least - width)
-        grownTo = least
+        if grown != nil {
+            grown?.ask(least)
+        } else if least > Double(window.frame.width) + 0.5 {
+            grown = RoomGrown(before: Self.span(of: window), asked: least)
+        }
     }
 
-    /// Narrows `window` by what the room grew it by, from the sides it
-    /// grew on, unless the person has resized it since.
+    /// `window` resized: the room's growth, at the width it asked.
+    func resized(_ window: NSWindow) {
+        grown?.took(Self.span(of: window))
+    }
+
+    /// Narrows `window` by what the room grew it by, on the sides it
+    /// grew, unless the person has resized it since.
     func giveBack(_ window: NSWindow?) {
         defer { forget() }
-        guard let window, let before, let grownTo,
-            abs(Double(window.frame.width) - grownTo) < 0.5
-        else { return }
+        guard let window, let back = grown?.givenBack(from: Self.span(of: window)) else { return }
         var frame = window.frame
-        frame.origin.x += left
-        frame.size.width = before
+        frame.origin.x = back.lowerBound
+        frame.size.width = back.upperBound - back.lowerBound
         window.setFrame(frame, display: true, animate: true)
     }
 
     /// Nothing to give back: the person resized the window, or it went
     /// full screen.
     func forget() {
-        before = nil
-        left = 0
-        grownTo = nil
+        grown = nil
+    }
+
+    private static func span(of window: NSWindow) -> ClosedRange<Double> {
+        Double(window.frame.minX)...Double(window.frame.maxX)
     }
 }
 
