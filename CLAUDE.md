@@ -176,8 +176,9 @@ Mode and onboarding; `App/CLAUDE.md` turns them into this app's rules.
   (`just lint-notice`, `ModelNoticeTests`); its list of allowed licenses
   grows only by approval.
 - **Week-long age gate.** Never adopt a version published less than 7 days
-  ago (mise enforces it for tools; check a Swift package's tag date by hand).
-  A known-CVE fix overrides the cooldown; name the advisory in the commit.
+  ago (mise enforces it for tools; for a Swift package,
+  `scripts/release-date.sh <owner/repo> <tag>` reads its date). A
+  known-CVE fix overrides the cooldown; name the advisory in the commit.
   Spikes are exempt.
 - **Tool versions are exact pins** in `mise.toml` and `.xcode-version`; a copy
   elsewhere is gated (`scripts/check-xcode-version.sh`), never trusted.
