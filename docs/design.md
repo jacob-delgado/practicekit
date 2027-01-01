@@ -4529,10 +4529,12 @@ suggestion the user takes is recorded.
   choose it by which span holds one: none, "To start it, play a song,
   section, scale or chord change 5 times clean in a row in a session,
   then the same one again a week or more later."; the 30 before, one of
-  those again; the last 7 days alone, "What you held in the last 7 days
-  compares once it's a week old: to start it, hold it 5 times clean in
-  a row again on or after Jan 7.", as doing it again today can't count
-  yet. While no
+  those again ("To start it, play one you held in the 30 days before (a
+  song, section, scale or chord change) 5 times clean in a row again, in
+  a session."); the last 7 days alone, naming the first day done there,
+  "What you played 5 clean in a row on Dec 31 compares once it's a week
+  old: to start it, play it 5 clean in a row again on or after Jan 7.",
+  as doing it again today can't count yet. While no
   measure has a verdict and none can come yet, one line stands for the
   five, where five rows of *Not enough yet* told a beginner nothing: "Too
   soon to compare. Practice each day and your first comparison comes
@@ -4556,8 +4558,9 @@ suggestion the user takes is recorded.
   rose during them, the slowest counts), in BPM (beats per minute).",
   never "fastest" beside "slowest", and best clean tempo's evidence
   says the same of it, "Each day's best tempo held for 5 clean runs in
-  a row (if it rose during them, the slowest counts), … : the tempo the
-  chart below draws". Its
+  a row (the tempo the chart below draws; if it rose during them, the
+  slowest counts), each song, …", one colon-free clause, as its Not
+  enough yet adds one of its own. Its
   full speed (its
   tempo as found, or as corrected in the player) is the goal line, and
   the tempo axis runs from the lower of the slowest point and 80% of
