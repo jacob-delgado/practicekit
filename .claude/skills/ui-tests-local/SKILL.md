@@ -1,6 +1,6 @@
 ---
 name: ui-tests-local
-description: Run PracticeKit's UI tests on this Mac without taking it over - only the touched suites or single tests, one run at a time across worktrees, never on a locked screen, and reading the result bundle before calling a failure flaky. Use before pushing a change a person can see, or when chasing a UI test failure.
+description: Run PracticeKit's UI tests on this Mac without taking it over - only the touched suites or single tests, one run at a time on the Mac, never on a locked screen, and reading the result bundle before calling a failure flaky. Use before pushing a change a person can see, or when chasing a UI test failure.
 ---
 
 # UI tests on this Mac
@@ -33,11 +33,11 @@ just test-ui-only TodayUITests/testThePickersDoneWaitsForASongOrSection
 ```
 
 The recipe builds first, outside the lock, then waits its turn: one UI run
-at a time across every worktree of the clone (`scripts/with-ui-lock.sh`,
-the lock in the common git folder). It refuses a locked screen (exit 3),
-keeps the Mac awake, checks the app settles after launch, and keeps the
-result bundle in `tmp/ui-results/<start time>.xcresult`, printed as it
-starts. A person who needs the screen for a while runs `just hold-screen`,
+at a time on the Mac, from any clone or worktree (`scripts/with-ui-lock.sh`,
+the lock in `/tmp/practicekit-ui-<user id>`). It refuses a locked screen
+(exit 3), keeps the Mac awake, checks the app settles after launch, and
+keeps the result bundle in `tmp/ui-results/<start time>.xcresult`,
+printed as it starts. A person who needs the screen for a while runs `just hold-screen`,
 which holds the lock until they press Return, or for 45 minutes.
 
 Render previews and run snippets only while no UI run holds the lock: a

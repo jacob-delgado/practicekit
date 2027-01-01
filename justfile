@@ -240,8 +240,9 @@ test-cover: unit-tests
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
 # UI tests drive the one screen, so a local run waits its turn behind any
-# other in this clone's worktrees, and runs nothing on a locked screen
-# (scripts/with-ui-lock.sh). The build before it doesn't wait.
+# other on this Mac, from any clone or worktree, and runs nothing on a
+# locked screen (scripts/with-ui-lock.sh). The build before it doesn't
+# wait.
 #
 # UI tests, including Apple's accessibility audit
 test-ui: build-ui-tests
@@ -269,7 +270,7 @@ ui-tests-in-turn +tests:
     @mkdir -p tmp/ui-results && echo "UI results: {{ ui_results }}"
     TEST_RUNNER_PRACTICEKIT_UI_APPEARANCE="${PRACTICEKIT_UI_APPEARANCE:-}" TEST_RUNNER_PRACTICEKIT_UI_ACCENT="${PRACTICEKIT_UI_ACCENT:-}" {{ xcodebuild }} test-without-building -quiet {{ ui_test_plan }} -resultBundlePath {{ ui_results }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
-# For a person working in Xcode's window: UI runs in every worktree wait until Return, or 45 minutes
+# For a person working in Xcode's window: UI runs on this Mac wait until Return, or 45 minutes
 hold-screen:
     scripts/with-ui-lock.sh --hold
 

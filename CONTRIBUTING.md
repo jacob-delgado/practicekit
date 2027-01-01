@@ -80,11 +80,12 @@ and a half on one Mac, only nightly on `main` and on a pull request
 labeled `ui-tests`, so these local runs are a pull request's UI check.
 
 UI runs take the screen, so they take turns: `just test-ui-only` and
-`just test-ui` build first, then wait for any other worktree's UI run
-to finish, refuse to start on a locked screen, and keep each run's
-result bundle in `tmp/ui-results/`. To keep the screen for yourself a
-while, run `just hold-screen`: runs wait until you press Return, or for
-45 minutes.
+`just test-ui` build first, then wait until no other UI run on the Mac
+holds the screen (one from this worktree, another worktree or another
+clone), refuse to start on a locked screen, and keep each run's result
+bundle in `tmp/ui-results/`. To keep the screen for yourself a while,
+run `just hold-screen`: runs wait until you press Return, or for 45
+minutes.
 
 ## Working with Claude Code
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
 # Runs a command that takes over the Mac's screen, a UI test run, once no
-# other such run in any worktree of this clone holds it. UI tests drive the
-# one screen and keyboard focus, so two runs at once fail each other. The
-# lock lives in git's common folder, which every worktree of the clone
-# shares.
+# other such run on this Mac holds it. UI tests drive the one screen and
+# keyboard focus, so two runs at once fail each other. The lock is the
+# Mac's, not a clone's: it lives in /tmp/practicekit-ui-<user id>, which
+# every clone and worktree shares and a restart clears.
 #
 # Usage:
 #   scripts/with-ui-lock.sh <command> [argument...]
@@ -43,10 +43,7 @@ usage() {
 
 (($# >= 1)) || usage
 
-lock_dir="${UI_LOCK_DIR:-}"
-if [[ -z "${lock_dir}" ]]; then
-  lock_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
-fi
+lock_dir="${UI_LOCK_DIR:-/tmp/practicekit-ui-$(id -u)}"
 readonly lock_dir
 readonly lock="${lock_dir}/ui-test.lock" queue="${lock_dir}/ui-test.queue"
 readonly poll="${UI_LOCK_POLL:-20}"
@@ -136,6 +133,14 @@ break_dead_lock() {
 #   take_lock <label>
 take_lock() {
   local label="$1" holder waiting_for said="" looks=0
+  # Made by whichever run comes first; another may make it at once.
+  mkdir -m 700 "${lock_dir}" 2>/dev/null || true
+  # Another user's folder of the same name would let them hold this
+  # user's runs, or read their labels.
+  if [[ ! -O "${lock_dir}" || -L "${lock_dir}" ]]; then
+    echo "with-ui-lock: ${lock_dir} isn't this user's own folder; remove it, or set UI_LOCK_DIR" >&2
+    exit 1
+  fi
   mkdir -p "${queue}"
   ticket="$(date +%s)-$$"
   printf '%s\n%s\n' "${token}" "${label}" >"${queue}/${ticket}"
@@ -178,10 +183,10 @@ say_status() {
   holder="$(head -1 "${lock}" 2>/dev/null || true)"
   # shellcheck disable=SC2310 # holder_alive only returns a status
   if [[ -n "${holder}" ]] && holder_alive "${holder}"; then
-    echo "with-ui-lock: the screen is held: $(sed -n 2p "${lock}")"
+    echo "with-ui-lock: the screen is held: $(sed -n 2p "${lock}") (the lock: ${lock})"
     exit 1
   fi
-  echo "with-ui-lock: the screen is free"
+  echo "with-ui-lock: the screen is free (the lock: ${lock})"
   exit 0
 }
 
