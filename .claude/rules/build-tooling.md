@@ -180,7 +180,11 @@ The reasons behind the project's settings, which its JSON can't hold.
   never its default, so ⌘U doesn't wait for an instrumented build.
   `scripts/check-test-plan.sh` holds it to the packages' test targets,
   each whole, with the sanitizer on.
-- **The `UI` test plan** runs only on purpose (`just test-ui-only`):
+- **The `UI` test plan** runs only on purpose (`just test-ui-only`, `just
+  test-ui`), one run at a time across a clone's worktrees: the recipes build
+  first, then wait for `scripts/with-ui-lock.sh`'s lock in the common git
+  folder, refuse a locked screen, and keep each run's result bundle in
+  `tmp/ui-results/` (skill `ui-tests-local`). It runs:
   - with coverage of the app's own code while the tests drive it, read
     by `scripts/check-app-coverage.sh`;
   - with XCTest's own screen captures off: a screenshot before and
