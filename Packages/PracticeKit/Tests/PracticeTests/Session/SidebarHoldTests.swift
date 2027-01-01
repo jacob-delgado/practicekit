@@ -332,7 +332,7 @@ extension SidebarHoldTests {
     }
 
     /// The steps, their divider and the player at its floor.
-    private static let besideTheColumns = 541.0
+    private static let fixed = 541.0
 
     private static let drags: [Drag] = [
         Drag(
@@ -364,7 +364,7 @@ extension SidebarHoldTests {
     func aColumnDraggedWiderStopsAtThePlayersFloor(_ drag: Drag) {
         // Act
         let widest = SessionRoom.widestColumn(
-            inWindow: drag.window, beside: Self.besideTheColumns, other: drag.other,
+            inWindow: drag.window, fixed: Self.fixed, other: drag.other,
             least: drag.least, most: drag.most)
 
         // Assert

@@ -51,7 +51,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
     /// read here, so showing the sidebar runs this, not the window's body.
     @Binding var columns: NavigationSplitViewVisibility
     /// The columns' widths as laid out, read only as the columns or the
-    /// room change, and told what the window shows beside the player.
+    /// room change, and told which columns show beside the player.
     let widths: ColumnWidths
     /// The window's models, its window among them, whose screen it stays
     /// on: read here for the same reason.
@@ -93,7 +93,7 @@ struct RoomForTheSessionsMixer: ViewModifier {
             .onChange(of: room) { earlier, now in
                 count = count.roomChanged(from: earlier, to: now, laidOut: widths.laidOut)
             }
-            .onChange(of: besideThePlayer, initial: true) { widths.beside = besideThePlayer }
+            .onChange(of: shown, initial: true) { widths.shown = shown }
             .onChange(of: least, initial: true) { widths.least = least }
             .onReceive(windowResizes) { note in
                 if let window, note.object as? NSWindow === window { growth.resized(window) }
@@ -114,11 +114,11 @@ struct RoomForTheSessionsMixer: ViewModifier {
         SessionRoom(of: session, onTheSessionsScreen: onTheSessionsScreen)
     }
 
-    /// What the window shows beside the player on the session's screen,
-    /// nil elsewhere.
-    private var besideThePlayer: ColumnWidths.Beside? {
+    /// Which columns the window shows beside the player on the session's
+    /// screen, nil elsewhere.
+    private var shown: ColumnWidths.Shown? {
         guard session != nil, onTheSessionsScreen else { return nil }
-        return ColumnWidths.Beside(sidebar: columns != .sidebarAway, mixer: room.mixer)
+        return ColumnWidths.Shown(sidebar: columns != .sidebarAway, mixer: room.mixer)
     }
 
     private var leastWidth: Double? {
