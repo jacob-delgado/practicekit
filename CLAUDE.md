@@ -40,7 +40,7 @@ cloning: `mise trust && mise install && just setup` (CONTRIBUTING.md,
 | `just test` | unit tests (the packages and TestShape) and the gate scripts' tests |
 | `just test-ui-only LearnUITests` | the named UI suites, one run at a time across worktrees |
 | `just lint` / `just fmt` | every `lint-*` recipe / format everything in place |
-| `just check` | **the full gate** CI runs (UI tests separately) |
+| `CI=true just check` | **the full gate**, as CI runs it, warnings failing (UI tests separately) |
 | `just watch-pr <pr>` | wait for a pull request's CI to fail, restart or end |
 
 ## Working agreement
