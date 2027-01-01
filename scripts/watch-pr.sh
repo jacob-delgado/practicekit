@@ -8,7 +8,12 @@
 #
 # Usage:
 #   scripts/watch-pr.sh <pull request number>
-#     exits 0 at the first event, 1 when nothing happened in its looks
+#     exits at the first event, saying what it was, with
+#       0   the run completed green
+#       10  the run completed, not green
+#       11  a job failed while the run goes on
+#       12  a new run or attempt started
+#       13  nothing happened in its looks
 #
 # It waits for a run of ci.yml on the pull request's head commit, passing
 # over an older commit's and cancelled runs. A job that had already failed
@@ -65,20 +70,21 @@ for ((look = 1; look <= looks; look++)); do
     seen_failures="$(failed_jobs "${run}")"
   elif [[ "${now}" != "${first}" ]]; then
     echo "watch-pr: new run or attempt: ${now} (was ${first})"
-    exit 0
+    exit 12
   fi
   failures="$(failed_jobs "${run}")"
   read -r status conclusion <<<"$("${gh}" run view "${run}" --json status,conclusion \
     -q '"\(.status) \(.conclusion)"')" || true
   if [[ -n "${failures}" && "${failures}" != "${seen_failures}" ]]; then
     echo "watch-pr: job failed in run ${run}: ${failures} (${status})"
-    exit 0
+    exit 11
   fi
   if [[ "${status}" == completed ]]; then
     echo "watch-pr: run ${run} completed: ${conclusion}"
+    [[ "${conclusion}" == success ]] || exit 10
     exit 0
   fi
   sleep "${poll}"
 done
 echo "watch-pr: stopped watching after ${looks} looks, with nothing new" >&2
-exit 1
+exit 13

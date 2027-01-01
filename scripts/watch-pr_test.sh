@@ -120,7 +120,7 @@ readonly watching=(env GH="${fake_gh}" ANSWERS="${answers}" WATCH_PR_POLL=0
 
 given abc "11 1 abc" "" "in_progress"
 jobs "" "lint"
-expect_output pass "a job that fails ends the watch" \
+expect_output 11 "a job that fails ends the watch" \
   "job failed in run 11: lint" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
@@ -130,12 +130,12 @@ expect_output pass "a run that completes ends the watch" \
 
 given abc "11 1 abc" "" "in_progress"
 runs "11 1 abc" "11 2 abc"
-expect_output pass "a new attempt ends the watch" \
+expect_output 12 "a new attempt ends the watch" \
   "new run or attempt: 11 2 abc (was 11 1 abc)" "${watching[@]}" 12
 
 given abc "11 2 abc" "lint" "in_progress"
 status "in_progress" "completed failure"
-expect_output pass "a failure seen as the watch began is not news; the end is" \
+expect_output 10 "a failure seen as the watch began is not news; the end is" \
   "run 11 completed: failure" "${watching[@]}" 12
 
 given abc "10 1 old" "" "completed success"
@@ -149,7 +149,7 @@ expect_output pass "a cancelled run is passed over for the one before it" \
   "run 11 completed: success" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
-expect_output 1 "a watch that sees nothing happen stops at its limit" \
+expect_output 13 "a watch that sees nothing happen stops at its limit" \
   "stopped watching after 5 looks" "${watching[@]}" 12
 
 given abc "11 1 abc" "" "in_progress"
