@@ -19,6 +19,10 @@ struct ExportSheet: View {
     /// Closes the sheet to import songs, offered when none can play;
     /// nil offers nothing.
     var importSongs: (() -> Void)?
+    /// Closes the sheet to check the chosen song's tempo in Song Tempo,
+    /// offered when its mixes' names would give an estimate; nil where
+    /// the window can't open Song Tempo for it.
+    var checkTempo: (() -> Void)?
     /// Whether what the file names mean is shown, closed as the sheet opens.
     @State private var showsFileNames = false
     /// The person practicing's, whose tuner's A the notices compare with;
@@ -175,9 +179,18 @@ struct ExportSheet: View {
             .fixedSize(horizontal: false, vertical: true)
             if isRead {
                 ForEach(
-                    model.notices(tunerAt: preferences?.pitchOfA ?? .standard), id: \.self
+                    model.notices(
+                        tunerAt: preferences?.pitchOfA ?? .standard,
+                        checkingTempo: offersCheckTempo ? .checkTempoButton : .songMenu),
+                    id: \.self
                 ) { notice in
                     TintedIconLabel.notice(notice)
+                }
+                // Beside the estimate it checks, the last notice; the
+                // buttons' row keeps What the File Names Mean whole.
+                if offersCheckTempo, let checkTempo {
+                    Button("Check Tempo…", action: checkTempo)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
         }
@@ -334,6 +347,17 @@ struct ExportSheet: View {
     }
 }
 
+extension ExportSheet {
+    /// Whether Check Tempo… shows: the song chosen has its mixes' names
+    /// give an estimated tempo, and the window can open Song Tempo for it.
+    fileprivate var offersCheckTempo: Bool {
+        guard checkTempo != nil, model.scope == .song, let plan = model.plan,
+            case .chosen(let song) = plan.songs
+        else { return false }
+        return plan.estimatedSongs.map(\.id) == [song.id]
+    }
+}
+
 /// The sheet grown to show the summary whole, as far as the window lets
 /// it, and the summary scrolled past that.
 #Preview("A song chosen") {
@@ -348,6 +372,15 @@ struct ExportSheet: View {
         listing: .listed(PreviewLibrary.songs)
     )
     .preferredColorScheme(.dark)
+}
+
+// A song whose tempo was found, not confirmed, in a window that plays
+// it, at its first size: the estimate said, and Check Tempo… to check it
+// first.
+#Preview("A song chosen, its tempo estimated, Check Tempo… offered") {
+    ExportSheet(
+        model: .preview(), selected: PreviewLibrary.typicalSong,
+        listing: .listed(PreviewLibrary.songs), room: 700, checkTempo: {})
 }
 
 #Preview("No song chosen: all songs") {

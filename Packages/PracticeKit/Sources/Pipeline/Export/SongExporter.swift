@@ -359,12 +359,16 @@ extension SongExporter {
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
                 let renamed = try songOptions.retagged(for: song)
+                let fileExtension = songOptions.format.fileExtension
                 plan.add(
-                    renamed: renamed.count,
+                    renamed: renamed.map(\.variant.speed),
                     untimed: renamed.count {
                         $0.variant.namesTempo(
-                            SongTempo(), in: $0.file,
-                            fileExtension: songOptions.format.fileExtension)
+                            SongTempo(), in: $0.file, fileExtension: fileExtension)
+                    },
+                    byRounding: renamed.count {
+                        $0.variant.namesEarlierRounding(
+                            song.tempo, in: $0.file, fileExtension: fileExtension)
                     }, of: song)
                 let saved = song.withCoverAsSaved()
                 plan.addArtwork(

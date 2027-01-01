@@ -369,6 +369,8 @@ extension ExportPlanTests {
         let songs: ExportPlan.Songs
         let renamed: Int
         var untimed = 0
+        var byRounding = 0
+        var slowed: Double?
         let said: String
 
         var testDescription: String { said }
@@ -387,9 +389,9 @@ extension ExportPlanTests {
 
     static let renamingSaid = [
         Renaming(
-            songs: .chosen(confirmed), renamed: 12, untimed: 4,
-            said: "Renames 12 mixes to show the song's tempo, 76 BPM: 8 named with an old tempo "
-                + "and 4 named without one. Their sound doesn't change."),
+            songs: .chosen(confirmed), renamed: 12, untimed: 4, slowed: 0.75,
+            said: "Renames 12 mixes to show the song's tempo, 76 BPM (57 at 75% speed): 8 named "
+                + "with an old tempo and 4 named without one. Their sound doesn't change."),
         Renaming(
             songs: .chosen(confirmed), renamed: 8,
             said: "Renames 8 mixes named with an old tempo to show the song's tempo, 76 BPM. "
@@ -399,38 +401,38 @@ extension ExportPlanTests {
             said: "Renames 1 mix named without a tempo to show the song's tempo, 76 BPM. Its "
                 + "sound doesn't change."),
         Renaming(
+            songs: .chosen(alsoEstimated), renamed: 4, byRounding: 4, slowed: 0.75,
+            said: "Renames 4 mixes an earlier version named with their tempo rounded another way "
+                + "to show the song's estimated tempo, about 118 BPM (about 89 at 75% speed). "
+                + "Their sound doesn't change."),
+        Renaming(
             songs: .chosen(estimated), renamed: 4, untimed: 4,
             said: "Renames 4 mixes named without a tempo to show the song's estimated tempo, "
-                + "about 92 BPM. Their sound doesn't change. To check it first, choose Cancel, "
-                + "then Song › Song Tempo… (⌥⌘B)."),
+                + "about 92 BPM. Their sound doesn't change."),
         Renaming(
-            songs: .every([confirmed, alsoConfirmed]), renamed: 12, untimed: 4,
-            said: "Renames 12 mixes to show their song's tempo: 8 named with an old tempo and 4 "
-                + "named without one. Their sound doesn't change."),
+            songs: .every([confirmed, alsoConfirmed]), renamed: 12, untimed: 4, byRounding: 2,
+            slowed: 0.75,
+            said: "Renames 12 mixes to show their song's tempo: 6 named with an old tempo, 4 "
+                + "named without one, and 2 an earlier version named with their tempo rounded "
+                + "another way. Their sound doesn't change."),
         Renaming(
             songs: .every([confirmed, estimated]), renamed: 12,
             said: "Renames 12 mixes named with an old tempo to show their song's tempo. Their "
-                + "sound doesn't change. Night Drive's tempo is estimated: to check it first, "
-                + "choose Cancel, choose Night Drive in the sidebar, then Song › Song Tempo… (⌥⌘B)."
-        ),
-        Renaming(
-            songs: .every([estimated, confirmed, alsoEstimated]), renamed: 12,
-            said: "Renames 12 mixes named with an old tempo to show their song's tempo. Their "
-                + "sound doesn't change. Night Drive and Harbor Road have estimated tempos: to "
-                + "check them first, choose Cancel, choose each in the sidebar, then Song › Song "
-                + "Tempo… (⌥⌘B)."),
+                + "sound doesn't change."),
     ]
 
-    /// Mixes renamed are said by what they were named, with an old tempo
-    /// or without one, and the tempo they show now: the song's, or their
-    /// song's for many; one found and not confirmed said as estimated,
-    /// with where to check it before its names go to other players.
+    /// Mixes renamed are said by what they were named, with an old tempo,
+    /// without one, or by an earlier version's rounding, and the tempo
+    /// they show now: the song's, and at its slower speed where slowed
+    /// mixes are among them, or their song's for many; one found and not
+    /// confirmed said as estimated.
     @Test(arguments: renamingSaid)
     func theRenamingSaysWhatEachWasNamedAndTheTempoItShows(_ renaming: Renaming) {
         // Act
         let plan = ExportPlan(
             songs: renaming.songs, slowerSpeeds: [0.75], toMake: 0, kept: 12,
-            renamed: renaming.renamed, renamedUntimed: renaming.untimed)
+            renamed: renaming.renamed, renamedUntimed: renaming.untimed,
+            renamedByRounding: renaming.byRounding, slowestRenamed: renaming.slowed)
 
         // Assert
         #expect(plan.sentence.contains(renaming.said), "\(plan.sentence)")
@@ -451,6 +453,56 @@ extension ExportPlanTests {
             plan.sentence.hasSuffix(
                 " doesn't change. To make every mix again, turn on “Replace mixes already "
                     + "made”."), "\(plan.sentence)")
+    }
+
+    struct Estimate: Sendable, CustomTestStringConvertible {
+        let songs: ExportPlan.Songs
+        var toMake = 12
+        var renamed = 0
+        var check = ExportPlan.TempoCheck.songMenu
+        let said: String?
+
+        var testDescription: String { said ?? "nothing" }
+    }
+
+    static let estimatesSaid = [
+        Estimate(
+            songs: .chosen(estimated), check: .checkTempoButton,
+            said: "Night Drive's tempo, about 92 BPM, is estimated, and its mixes' names give "
+                + "it: choose Check Tempo… to check it first."),
+        Estimate(
+            songs: .chosen(estimated), toMake: 0, renamed: 4,
+            said: "Night Drive's tempo, about 92 BPM, is estimated, and its mixes' names give "
+                + "it: to check it first, choose Cancel, then Song › Song Tempo… (⌥⌘B)."),
+        Estimate(
+            songs: .every([confirmed, estimated]),
+            said: "Night Drive's tempo, about 92 BPM, is estimated, and its mixes' names give "
+                + "it: to check it first, choose Cancel, choose Night Drive in the sidebar, then "
+                + "Song › Song Tempo… (⌥⌘B)."),
+        Estimate(
+            songs: .every([estimated, confirmed, alsoEstimated]),
+            said: "Night Drive and Harbor Road have estimated tempos, which their mixes' names "
+                + "give: to check them first, choose Cancel, choose each in the sidebar, then "
+                + "Song › Song Tempo… (⌥⌘B)."),
+        Estimate(songs: .chosen(confirmed), said: nil),
+        Estimate(songs: .chosen(estimated), toMake: 0, said: nil),
+    ]
+
+    /// A song whose tempo was found, not confirmed, is said to be
+    /// estimated wherever its mixes' names will give it, made or renamed,
+    /// with how to check it first: Check Tempo… where the sheet offers it,
+    /// else the Song menu; never for a confirmed tempo, or mixes only kept.
+    @Test(arguments: estimatesSaid)
+    func anEstimatedTempoInTheNamesIsSaidWithHowToCheckIt(_ estimate: Estimate) {
+        // Act
+        let plan = ExportPlan(
+            songs: estimate.songs, slowerSpeeds: [0.75], toMake: estimate.toMake, kept: 12,
+            renamed: estimate.renamed)
+
+        // Assert
+        let notices = plan.notices(tunerAt: 440, checkingTempo: estimate.check)
+        #expect(notices.filter { $0.contains("estimated") } == [estimate.said].compactMap(\.self))
+        #expect(!plan.sentence.contains("Song Tempo"), "said once, as a notice")
     }
 
     struct TempoNamed: Sendable {

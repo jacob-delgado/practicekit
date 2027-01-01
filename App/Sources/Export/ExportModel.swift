@@ -65,10 +65,15 @@ final class ExportModel {
     var run: ExportRun { runner.run }
 
     /// What the mixes to make differ by from the recording, a line each,
-    /// as last counted, with the person practicing's tuner at `pitchOfA`;
+    /// as last counted, with the person practicing's tuner at `pitchOfA`,
+    /// and an estimated tempo the names give, checked as `check` offers;
     /// none before the first count.
-    func notices(tunerAt pitchOfA: PitchOfA) -> [String] {
-        plan?.notices(tunerAt: pitchOfA.shownHertz) ?? []
+    func notices(
+        tunerAt pitchOfA: PitchOfA, checkingTempo check: ExportPlan.TempoCheck
+    )
+        -> [String]
+    {
+        plan?.notices(tunerAt: pitchOfA.shownHertz, checkingTempo: check) ?? []
     }
 
     /// Opens the sheet ready for a new export of the chosen song (the sheet
@@ -219,7 +224,7 @@ extension ExportModel {
             return ExportPlan(
                 songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: 0,
                 kept: plan.filesToMake, renamed: renamed, renamedUntimed: renamedUntimed,
-                givenArtwork: mixes)
+                slowestRenamed: options.slowerSpeeds.min(), givenArtwork: mixes)
         }
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         return ExportModel(

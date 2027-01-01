@@ -351,8 +351,9 @@ extension ExportRetagTests {
     }
 
     /// An export renames each mix an earlier version named for 88 BPM to
-    /// the 89 the app says, makes none again, and leaves one mix of each,
-    /// none named for the earlier tempo; made again, the same.
+    /// the 89 the app says, makes none again, says why, and leaves one
+    /// mix of each, none named for the earlier tempo; made again, the
+    /// same.
     @Test(arguments: [false, true])
     func mixesNamedByTheEarlierRoundingEndOneEachAtTheTempoSaid(
         madeAgain: Bool
@@ -377,6 +378,11 @@ extension ExportRetagTests {
         #expect(made.renamed.count == (madeAgain ? 0 : 4))
         #expect(plan.filesRenamed == (madeAgain ? 0 : 4))
         #expect(made.files.count == (madeAgain ? names.count : 0))
+        #expect(
+            plan.sentence.contains(
+                "Renames 4 mixes an earlier version named with their tempo rounded another way "
+                    + "to show the song's tempo, 118 BPM (89 at 75% speed).") != madeAgain,
+            "\(plan.sentence)")
     }
 }
 
