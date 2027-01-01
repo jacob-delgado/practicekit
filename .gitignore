@@ -11,9 +11,10 @@ PracticeKit.xcodeproj/project.pbxproj
 PracticeKit.xcodeproj/swift-files.xcfilelist
 DerivedData/
 
-# Claude Code: a person's own settings stay local; the project's rules,
-# reviewer agents and skills are shared.
+# Claude Code: a person's own settings (settings.local.json) stay local;
+# the project's settings, rules, reviewer agents and skills are shared.
 .claude/*
+!.claude/settings.json
 !.claude/rules/
 !.claude/agents/
 !.claude/skills/

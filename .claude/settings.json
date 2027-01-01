@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "swift-lsp@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Bash(gh release create *)",
+      "Bash(gh release edit *)",
+      "Bash(gh release upload *)",
+      "Bash(gh release delete *)",
+      "Bash(git push * v*)",
+      "Bash(git push *refs/tags/*)",
+      "Bash(git push *--tags*)",
+      "Bash(git push *--follow-tags*)",
+      "Bash(scripts/release/push-release-tag.sh *)",
+      "Bash(./scripts/release/push-release-tag.sh *)",
+      "Bash(gh workflow run release*)",
+      "Bash(gh workflow run Release*)",
+      "Bash(gh api *actions/workflows/release*dispatches*)",
+      "Bash(gh api *pending_deployments*)",
+      "Bash(gh secret set *)",
+      "Bash(gh secret delete *)",
+      "Bash(generate_keys)",
+      "Bash(generate_keys *)",
+      "Bash(*/generate_keys)",
+      "Bash(*/generate_keys *)",
+      "Bash(security find-generic-password *)",
+      "Bash(security export *)",
+      "Read(**/*.p12)",
+      "Read(**/*sparkle*private*)",
+      "Read(**/*ed25519*)"
+    ]
+  }
+}
