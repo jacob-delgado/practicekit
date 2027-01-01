@@ -19,10 +19,14 @@ source "${here}/lib/testing.sh"
 
 readonly lock_dir="${workdir}/common"
 mkdir -p "${lock_dir}"
-# The script with the screen unlocked, no caffeinate, a one-second poll
-# and the lock in its own folder.
+# The script with the screen unlocked, no caffeinate, a tenth of a
+# second between looks and the lock in its own folder.
+readonly poll=0.1
 readonly locked_run=(env UI_LOCK_DIR="${lock_dir}" SCREEN_LOCKED=false
-  CAFFEINATE="" UI_LOCK_POLL=1 "${run}")
+  CAFFEINATE="" UI_LOCK_POLL="${poll}" "${run}")
+# As long as five of its looks: time for a run that has said it waits
+# to keep waiting, or not.
+readonly five_looks=0.5
 
 # fresh clears the lock folder between cases.
 fresh() {
@@ -32,6 +36,19 @@ fresh() {
 # Every case runs within a limit, so a run that waits forever fails its
 # case instead of hanging the test.
 readonly limit=30
+
+# await_saying <pid> <file> <text> [times] waits until the run <pid> has
+# said <text> in <file> [times] times (once if none is given), or has
+# ended. A case waits on what a run says, not for a while: the run has
+# looked and chosen to wait, however busy the Mac is.
+await_saying() {
+  local pid="$1" file="$2" text="$3" times="${4:-1}" said=0
+  while ((said < times)) && kill -0 "${pid}" 2>/dev/null; do
+    sleep 0.05
+    said="$(grep -c -- "${text}" "${file}" 2>/dev/null || true)"
+    said="${said:-0}"
+  done
+}
 
 # token_of prints the token a run of the process would hold: its pid and
 # when it started, in UTC.
@@ -76,9 +93,9 @@ expect_output 3 "a locked screen runs nothing" "the screen is locked" \
 # lock while a run waits its turn, lets the lock go, and fails if the run
 # ran its command or kept the lock.
 locks_while_waiting() {
-  local holder answers="${workdir}/screen-answers" status=0
+  local holder answers="${workdir}/screen-answers" said="${workdir}/waiter-said" status=0
   fresh
-  rm -f "${workdir}/ran-after-lock" "${answers}"
+  rm -f "${workdir}/ran-after-lock" "${answers}" "${said}"
   sleep 30 &
   holder=$!
   printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
@@ -88,12 +105,13 @@ locks_while_waiting() {
     "${answers}" "${answers}" >"${workdir}/screen"
   chmod +x "${workdir}/screen"
   env UI_LOCK_DIR="${lock_dir}" SCREEN_LOCKED="${workdir}/screen" CAFFEINATE="" \
-    UI_LOCK_POLL=1 "${run}" touch "${workdir}/ran-after-lock" &
+    UI_LOCK_POLL="${poll}" "${run}" touch "${workdir}/ran-after-lock" 2>"${said}" &
   local waiter=$!
-  sleep 2
+  await_saying "${waiter}" "${said}" "waiting for the screen"
   rm -f "${lock_dir}/ui-test.lock"
   kill "${holder}"
   wait "${waiter}" || status=$?
+  cat "${said}"
   if [[ -e "${workdir}/ran-after-lock" || -e "${lock_dir}/ui-test.lock" ]]; then
     echo "ran, or kept the lock, once the screen locked"
     return 99
@@ -106,14 +124,14 @@ expect_output 3 "a screen that locks while a run waits runs nothing" \
 # stopped_while_waiting stops a run waiting its turn, and fails unless it
 # exits as TERM asks and leaves no ticket behind.
 stopped_while_waiting() {
-  local holder waiter status=0
+  local holder waiter said="${workdir}/waiter-said" status=0
   fresh
   sleep 30 &
   holder=$!
   printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
-  "${locked_run[@]}" true &
+  "${locked_run[@]}" true 2>"${said}" &
   waiter=$!
-  sleep 2
+  await_saying "${waiter}" "${said}" "waiting for the screen"
   kill -TERM "${waiter}"
   wait "${waiter}" || status=$?
   kill "${holder}"
@@ -131,10 +149,10 @@ expect_exit 143 "a run stopped while it waits leaves its place in the queue" \
 # in the time zone given if one is, and fails if the run's command starts
 # before that process ends, or doesn't after.
 waits_for() {
-  local how="$1" holder marker="${workdir}/ran-in-turn" zone=()
+  local how="$1" holder marker="${workdir}/ran-in-turn" said="${workdir}/waiter-said" zone=()
   [[ -z "${2:-}" ]] || zone=(TZ="$2")
   fresh
-  rm -f "${marker}"
+  rm -f "${marker}" "${said}"
   sleep 30 &
   holder=$!
   if [[ "${how}" == lock ]]; then
@@ -144,9 +162,10 @@ waits_for() {
     printf '%s\nanother run\n' "$(token_of "${holder}")" \
       >"${lock_dir}/ui-test.queue/1-${holder}"
   fi
-  env ${zone[@]+"${zone[@]}"} "${locked_run[@]}" touch "${marker}" &
+  env ${zone[@]+"${zone[@]}"} "${locked_run[@]}" touch "${marker}" 2>"${said}" &
   local waiter=$!
-  sleep 3
+  await_saying "${waiter}" "${said}" "with-ui-lock: waiting"
+  sleep "${five_looks}"
   if [[ -e "${marker}" ]]; then
     kill "${holder}" "${waiter}" 2>/dev/null || true
     echo "ran while another held the ${how}"
@@ -183,13 +202,13 @@ says_what_it_waits_for() {
     "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
   "${locked_run[@]}" true 2>"${said}" &
   waiter=$!
-  sleep 5
+  await_saying "${waiter}" "${said}" "LearnUITests" 2
   sleep 30 &
   ahead=$!
   mkdir -p "${lock_dir}/ui-test.queue"
   printf '%s\na person, from 09:01:00\n' "$(token_of "${ahead}")" \
     >"${lock_dir}/ui-test.queue/1-${ahead}"
-  sleep 2
+  await_saying "${waiter}" "${said}" "waiting behind a run queued first"
   kill "${holder}" "${ahead}"
   wait "${waiter}"
   cat "${said}"
@@ -265,9 +284,9 @@ expect_output pass "a ticket being written is passed over, never deleted" "ran" 
 # them a live run's, so it fails if the run behind touches the dead lock
 # before the one ahead leaves, or never runs after.
 only_first_in_line_takes_over() {
-  local gone ahead waiter marker="${workdir}/ran-behind"
+  local gone ahead waiter marker="${workdir}/ran-behind" said="${workdir}/waiter-said"
   fresh
-  rm -f "${marker}"
+  rm -f "${marker}" "${said}"
   true &
   gone=$!
   wait "${gone}"
@@ -276,9 +295,10 @@ only_first_in_line_takes_over() {
   ahead=$!
   mkdir -p "${lock_dir}/ui-test.queue"
   printf '%s\na run ahead\n' "$(token_of "${ahead}")" >"${lock_dir}/ui-test.queue/1-${ahead}"
-  "${locked_run[@]}" touch "${marker}" &
+  "${locked_run[@]}" touch "${marker}" 2>"${said}" &
   waiter=$!
-  sleep 3
+  await_saying "${waiter}" "${said}" "waiting behind a run queued first"
+  sleep "${five_looks}"
   if [[ "$(head -1 "${lock_dir}/ui-test.lock" 2>/dev/null)" != "pid ${gone} 1" ]]; then
     kill "${ahead}" "${waiter}" 2>/dev/null || true
     echo "a run behind another broke the dead lock"
@@ -343,16 +363,18 @@ expect_output pass "every clone and worktree on the Mac shares one lock" \
 # started meanwhile waited for it.
 holds_for_a_person() {
   local marker="${workdir}/ran-after-hold" fifo="${workdir}/return"
+  local held="${workdir}/hold-said" said="${workdir}/waiter-said"
   fresh
-  rm -f "${marker}" "${fifo}"
+  rm -f "${marker}" "${fifo}" "${held}" "${said}"
   mkfifo "${fifo}"
-  "${locked_run[@]}" --hold <"${fifo}" &
+  "${locked_run[@]}" --hold <"${fifo}" >"${held}" &
   local holder=$!
   exec 3>"${fifo}"
-  sleep 2
-  "${locked_run[@]}" touch "${marker}" &
+  await_saying "${holder}" "${held}" "the screen is held from"
+  "${locked_run[@]}" touch "${marker}" 2>"${said}" &
   local waiter=$!
-  sleep 3
+  await_saying "${waiter}" "${said}" "waiting for the screen: a person"
+  sleep "${five_looks}"
   if [[ -e "${marker}" ]]; then
     exec 3>&-
     echo "a run started during the hold"
@@ -400,23 +422,25 @@ expect_output pass "the status of a lock left by a run that's gone says it's fre
 # hold, once it begins, still keeps a run waiting until the next Return.
 early_return_keeps_the_hold() {
   local holder hold waiter marker="${workdir}/ran-after-early-return" fifo="${workdir}/early"
+  local held="${workdir}/hold-said" said="${workdir}/waiter-said"
   fresh
-  rm -f "${marker}" "${fifo}"
+  rm -f "${marker}" "${fifo}" "${held}" "${said}"
   mkfifo "${fifo}"
   sleep 30 &
   holder=$!
   printf '%s\nanother run\n' "$(token_of "${holder}")" >"${lock_dir}/ui-test.lock"
-  "${locked_run[@]}" --hold <"${fifo}" &
+  "${locked_run[@]}" --hold <"${fifo}" >"${held}" 2>&1 &
   hold=$!
   exec 4>"${fifo}"
+  await_saying "${hold}" "${held}" "waiting for the screen: another run"
   echo >&4
-  sleep 2
   rm -f "${lock_dir}/ui-test.lock"
   kill "${holder}"
-  sleep 3
-  "${locked_run[@]}" touch "${marker}" &
+  await_saying "${hold}" "${held}" "the screen is held from"
+  "${locked_run[@]}" touch "${marker}" 2>"${said}" &
   waiter=$!
-  sleep 3
+  await_saying "${waiter}" "${said}" "waiting for the screen: a person"
+  sleep "${five_looks}"
   if [[ -e "${marker}" ]]; then
     exec 4>&-
     echo "a Return typed before the hold began ended it"
@@ -454,7 +478,7 @@ in_folder() {
       ;;
     *) return 64 ;;
   esac
-  env UI_LOCK_DIR="${folder}" SCREEN_LOCKED=false CAFFEINATE="" UI_LOCK_POLL=1 \
+  env UI_LOCK_DIR="${folder}" SCREEN_LOCKED=false CAFFEINATE="" UI_LOCK_POLL="${poll}" \
     "${run}" touch "${workdir}/ran-in-folder" || status=$?
   chmod u+w "${workdir}/sealed" 2>/dev/null || true
   if [[ -e "${workdir}/ran-in-folder" ]]; then
