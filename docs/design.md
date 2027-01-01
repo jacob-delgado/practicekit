@@ -4102,17 +4102,26 @@ suggestion the user takes is recorded.
   a name gives the tempo the player says at its speed, 89 BPM for 75%
   of 118, never one of its own),
   counted as made and said apart by what each was named and the tempo
-  it shows now ("Renames 12 mixes to show the song's tempo, 76 BPM: 8
-  named with an old tempo and 4 named without one. Their sound doesn't
-  change.", "Renames 4 mixes named without a tempo to show…", "…their
-  song's tempo" for many songs, as only a mix's name and tags carry its
-  tempo, never "made for a tempo", which says its sound was); a tempo
-  found and not confirmed is said as one, with where to check it before
-  the names go to other players ("…to show the song's estimated tempo,
-  about 92 BPM. … To check it first, choose Cancel, then Song › Song
-  Tempo… (⌥⌘B).", and for many songs "Night Drive's tempo is
-  estimated: to check it first, choose Cancel, choose Night Drive in the
-  sidebar, then…"). Export renames and retags them for the tempo it has
+  it shows now, a slowed mix's too where some are among them ("Renames
+  12 mixes to show the song's tempo, 76 BPM (57 at 75% speed): 8 named
+  with an old tempo and 4 named without one. Their sound doesn't
+  change.", "Renames 4 mixes named without a tempo to show…", "…an
+  earlier version named with their tempo rounded another way…", never
+  "an old tempo" for a tempo that didn't change, "…their song's tempo"
+  for many songs, as only a mix's name and tags carry its tempo, never
+  "made for a tempo", which says its sound was). Wherever the names
+  made or renamed will give a tempo found and not confirmed, a notice
+  says it's estimated and how to check it before the names go to other
+  players: "Harbor Road's tempo, about 92 BPM, is estimated, and its
+  mixes' names give it: choose Check Tempo… to check it first.", its
+  Check Tempo… under it closing the sheet and opening Song Tempo for
+  the song, where the window plays it; elsewhere "…to check it first,
+  choose Cancel, then Song › Song Tempo… (⌥⌘B).", and for many songs
+  "Night Drive and Harbor Road have estimated tempos, which their mixes'
+  names give: to check them first, choose Cancel, choose each in the
+  sidebar, then…". The names keep a plain "92 BPM": a "~" would break
+  how the app reads a name's tempo and sort oddly elsewhere. Export
+  renames and retags them for the tempo it has
   now, their audio left as it was, and its end says so ("Renamed 8
   mixes for the song's tempo now.", or "Made 4 mixes, and renamed 8
   for the song's tempo now.", "their song's" for several songs);

@@ -114,6 +114,20 @@ public struct ExportVariant: Equatable, Sendable {
         return fileName.hasSuffix(" - \(label)\(bpm).\(fileExtension)")
     }
 
+    /// Whether `fileName`, this variant's file, names `tempo` as an
+    /// earlier version did, rounded half to even at this speed, where the
+    /// app now says another (``SongTempo/bpm(atSpeed:)``).
+    func namesEarlierRounding(
+        _ tempo: SongTempo, in fileName: String, fileExtension: String
+    )
+        -> Bool
+    {
+        guard let bpm = tempo.bpm else { return false }
+        let earlier = Int((bpm * speed).rounded(.toNearestOrEven))
+        return earlier != tempo.bpm(atSpeed: speed)
+            && fileName.hasSuffix(" - \(label) - \(earlier) BPM.\(fileExtension)")
+    }
+
     /// Whether `fileName` is this variant's file at any tempo or none,
     /// whatever the song's title: one renamed since keeps its mixes.
     public func names(_ fileName: String, fileExtension: String) -> Bool {
