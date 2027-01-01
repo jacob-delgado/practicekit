@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
 # Tests for with-ui-lock.sh, with stand-ins for the screen check and
-# caffeinate: a run in turn, a locked screen, a lock or ticket another
-# live run holds, one left by a process that's gone, the lock shared by a
-# clone's worktrees, and a person's hold.
+# caffeinate: a run in turn, a locked screen, one that locks while a run
+# waits, a lock or ticket another live run holds, one left by a process
+# that's gone, a run stopped while it waits, the lock shared by a clone's
+# worktrees, and a person's hold.
 #
 # Usage:
 #   scripts/with-ui-lock_test.sh
@@ -27,10 +28,14 @@ fresh() {
   rm -rf "${lock_dir:?}"/*
 }
 
+# Every case runs within a limit, so a run that waits forever fails its
+# case instead of hanging the test.
+readonly limit=30
+
 expect_output pass "a command runs when no one holds the lock" "ran" \
-  "${locked_run[@]}" echo ran
+  within "${limit}" "${locked_run[@]}" echo ran
 expect_exit 7 "a command that fails exits as it does" \
-  "${locked_run[@]}" bash -c 'exit 7'
+  within "${limit}" "${locked_run[@]}" bash -c 'exit 7'
 
 # holds_the_lock_while_running fails unless the lock names the run while
 # its command runs, and is gone once it ends.
@@ -43,7 +48,7 @@ holds_the_lock_while_running() {
   fi
 }
 expect_output pass "the lock is held while the command runs and let go after" \
-  "pid " holds_the_lock_while_running
+  "pid " within "${limit}" holds_the_lock_while_running
 
 # refuses_on_locked_screen fails if the command ran or the lock is left.
 refuses_on_locked_screen() {
@@ -58,7 +63,61 @@ refuses_on_locked_screen() {
   return "${status}"
 }
 expect_output 3 "a locked screen runs nothing" "the screen is locked" \
-  refuses_on_locked_screen
+  within "${limit}" refuses_on_locked_screen
+
+# locks_while_waiting holds the lock by a live process, has the screen
+# lock while a run waits its turn, lets the lock go, and fails if the run
+# ran its command or kept the lock.
+locks_while_waiting() {
+  local holder answers="${workdir}/screen-answers" status=0
+  fresh
+  rm -f "${workdir}/ran-after-lock" "${answers}"
+  sleep 30 &
+  holder=$!
+  printf 'pid %s 1\nanother run\n' "${holder}" >"${lock_dir}/ui-test.lock"
+  # The screen is unlocked as the run starts, locked once it has waited.
+  # shellcheck disable=SC2016 # the stand-in expands it
+  printf '#!/usr/bin/env bash\necho >>"%s"\n[[ $(wc -l <"%s") -gt 1 ]]\n' \
+    "${answers}" "${answers}" >"${workdir}/screen"
+  chmod +x "${workdir}/screen"
+  env UI_LOCK_DIR="${lock_dir}" SCREEN_LOCKED="${workdir}/screen" CAFFEINATE="" \
+    UI_LOCK_POLL=1 "${run}" touch "${workdir}/ran-after-lock" &
+  local waiter=$!
+  sleep 2
+  rm -f "${lock_dir}/ui-test.lock"
+  kill "${holder}"
+  wait "${waiter}" || status=$?
+  if [[ -e "${workdir}/ran-after-lock" || -e "${lock_dir}/ui-test.lock" ]]; then
+    echo "ran, or kept the lock, once the screen locked"
+    return 99
+  fi
+  return "${status}"
+}
+expect_output 3 "a screen that locks while a run waits runs nothing" \
+  "the screen is locked" within "${limit}" locks_while_waiting
+
+# stopped_while_waiting stops a run waiting its turn, and fails unless it
+# exits as TERM asks and leaves no ticket behind.
+stopped_while_waiting() {
+  local holder waiter status=0
+  fresh
+  sleep 30 &
+  holder=$!
+  printf 'pid %s 1\nanother run\n' "${holder}" >"${lock_dir}/ui-test.lock"
+  "${locked_run[@]}" true &
+  waiter=$!
+  sleep 2
+  kill -TERM "${waiter}"
+  wait "${waiter}" || status=$?
+  kill "${holder}"
+  if [[ -n "$(ls -A "${lock_dir}/ui-test.queue")" ]]; then
+    echo "left its ticket: $(ls "${lock_dir}/ui-test.queue")"
+    return 99
+  fi
+  return "${status}"
+}
+expect_exit 143 "a run stopped while it waits leaves its place in the queue" \
+  within "${limit}" stopped_while_waiting
 
 # waits_for <how> makes another live process hold the lock (<how> = lock)
 # or an older place in the queue (<how> = ticket), starts a run, and fails
@@ -92,8 +151,10 @@ waits_for() {
     return 98
   }
 }
-expect_exit pass "a run waits while another live run holds the lock" waits_for lock
-expect_exit pass "a run waits behind an older live ticket" waits_for ticket
+expect_exit pass "a run waits while another live run holds the lock" \
+  within "${limit}" waits_for lock
+expect_exit pass "a run waits behind an older live ticket" \
+  within "${limit}" waits_for ticket
 
 # takes_over_a_dead_lock leaves a lock naming a process that's gone.
 takes_over_a_dead_lock() {
@@ -106,7 +167,7 @@ takes_over_a_dead_lock() {
   "${locked_run[@]}" echo ran
 }
 expect_output pass "a lock left by a process that's gone is taken over" \
-  "taking over a lock left by pid" takes_over_a_dead_lock
+  "taking over a lock left by pid" within "${limit}" takes_over_a_dead_lock
 
 # leaves_another_runs_lock has the command put another run's token in the
 # lock, as a takeover would, and fails if the run's exit removes it.
@@ -118,7 +179,8 @@ leaves_another_runs_lock() {
     return 99
   }
 }
-expect_exit pass "a run's exit never removes another run's lock" leaves_another_runs_lock
+expect_exit pass "a run's exit never removes another run's lock" \
+  within "${limit}" leaves_another_runs_lock
 
 # shared_by_worktrees runs from a worktree of a repository, with no lock
 # folder named, and prints where its lock was: the repository's own git
@@ -135,7 +197,7 @@ shared_by_worktrees() {
     bash -c "ls '${repo}/.git/ui-test.lock' && echo shared"
 }
 expect_output pass "every worktree of a clone shares one lock" "shared" \
-  shared_by_worktrees
+  within "${limit}" shared_by_worktrees
 
 # holds_for_a_person holds the lock until Return, and fails unless a run
 # started meanwhile waited for it.
@@ -165,7 +227,8 @@ holds_for_a_person() {
     return 98
   }
 }
-expect_exit pass "a person's hold keeps runs waiting until Return" holds_for_a_person
+expect_exit pass "a person's hold keeps runs waiting until Return" \
+  within "${limit}" holds_for_a_person
 
 expect_output 2 "no command prints the usage" "Usage:" "${run}"
 

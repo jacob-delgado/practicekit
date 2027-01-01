@@ -22,8 +22,9 @@
 # the test's own, and `run_in <dir> <command>` runs one from a directory. What
 # it printed is kept in the file ${case_output} names, and shown when the case
 # fails; its exit status is left in ${case_status}. A case a test checks itself
-# calls count_case, and fail_case when its check fails. The test ends with
-# finish_tests.
+# calls count_case, and fail_case when its check fails. A case that could
+# hang if the code under test goes wrong runs its command as `within
+# <seconds> <command>`, so it fails instead. The test ends with finish_tests.
 
 # A git hook or `git rebase --exec` exports the variables that locate its
 # repository; the repositories a test builds must not inherit them.
@@ -58,6 +59,41 @@ run_in() {
   cd "$1" || return
   shift
   "$@"
+}
+
+# stop_tree stops a process and every process under it.
+#   stop_tree <pid>
+stop_tree() {
+  local child
+  for child in $(pgrep -P "$1" || true); do
+    stop_tree "${child}"
+  done
+  kill -TERM "$1" 2>/dev/null || true
+}
+
+# within runs a command and exits as it does, unless it runs past a limit:
+# then it stops the command and everything it started, says so, and exits
+# 124, so a case that would hang fails instead.
+#   within <seconds> <command> [arg...]
+within() {
+  local seconds="$1" command_pid watchdog status=0
+  shift
+  "$@" &
+  command_pid=$!
+  (
+    sleep "${seconds}"
+    echo "within: stopped after ${seconds} seconds: $*" >&2
+    stop_tree "${command_pid}"
+    touch "${workdir}/.testing/stopped.${command_pid}"
+  ) &
+  watchdog=$!
+  wait "${command_pid}" || status=$?
+  stop_tree "${watchdog}"
+  wait "${watchdog}" 2>/dev/null || true
+  if [[ -e "${workdir}/.testing/stopped.${command_pid}" ]]; then
+    return 124
+  fi
+  return "${status}"
 }
 
 # exit_matches says whether an exit status is the one a case wants. A want
