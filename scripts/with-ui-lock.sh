@@ -48,10 +48,12 @@ readonly lock_dir
 readonly lock="${lock_dir}/ui-test.lock" queue="${lock_dir}/ui-test.queue"
 readonly poll="${UI_LOCK_POLL:-20}"
 readonly hold_seconds=2700
-# process_start prints when a process started, or nothing once it's gone.
+# process_start prints when a process started, or nothing once it's gone:
+# in UTC, as ps prints it in the reader's zone, and a run reading another's
+# token may have TZ set, or the Mac may change zone while it waits.
 #   process_start <pid>
 process_start() {
-  LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null || true
+  LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null || true
 }
 
 token="pid $$ $(process_start $$)"
