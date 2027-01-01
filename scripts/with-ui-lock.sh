@@ -75,7 +75,7 @@ screen_locked() {
 # token.
 # shellcheck disable=SC2329 # the traps call it
 release() {
-  [[ -z "${ticket}" ]] || rm -f "${queue}/${ticket}"
+  [[ -z "${ticket}" ]] || rm -f "${queue}/${ticket}" "${queue}/.${ticket}"
   if [[ -e "${lock}" ]] && [[ "$(head -1 "${lock}")" == "${token}" ]]; then
     rm -f "${lock}"
   fi
@@ -93,17 +93,20 @@ holder_alive() {
 }
 
 # first_in_queue exits 0 when this run's ticket is the oldest live one,
-# dropping the tickets of runs that are gone. When another is older, it
-# leaves that run's label in ${ahead}.
+# dropping the tickets of runs that are gone. An empty ticket is passed
+# over, not dropped: a run that wrote one some other way may be writing
+# it. When another is older, it leaves that run's label in ${ahead}.
 first_in_queue() {
-  local entry tickets=()
+  local entry holder tickets=()
   shopt -s nullglob
   tickets=("${queue}"/*)
   shopt -u nullglob
   # shellcheck disable=SC2310 # holder_alive only returns a status
   while read -r entry; do
     [[ -n "${entry}" ]] || continue
-    if holder_alive "$(head -1 "${queue}/${entry}" 2>/dev/null || true)"; then
+    holder="$(head -1 "${queue}/${entry}" 2>/dev/null || true)"
+    [[ -n "${holder}" ]] || continue
+    if holder_alive "${holder}"; then
       ahead="$(sed -n 2p "${queue}/${entry}" 2>/dev/null || true)"
       [[ "${entry}" == "${ticket}" ]]
       return
@@ -148,11 +151,13 @@ take_lock() {
   fi
   mkdir -p "${queue}"
   ticket="$(date +%s)-$$"
-  printf '%s\n%s\n' "${token}" "${label}" >"${queue}/${ticket}"
   trap release EXIT
   trap 'release; exit 130' INT
   trap 'release; exit 143' TERM
   trap 'release; exit 129' HUP
+  # Written aside and moved in whole, so no run reads it half written.
+  printf '%s\n%s\n' "${token}" "${label}" >"${queue}/.${ticket}"
+  mv "${queue}/.${ticket}" "${queue}/${ticket}"
   # shellcheck disable=SC2310 # first_in_queue and holder_alive only return a status
   while :; do
     if first_in_queue; then
