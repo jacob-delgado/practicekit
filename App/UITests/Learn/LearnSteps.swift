@@ -32,34 +32,73 @@ extension XCUIApplication {
 }
 
 extension XCUIApplication {
-    /// Whether `element`'s help tag comes up within `timeout`, the pointer
-    /// resting on it, saying `words` where XCUI reads them. On macOS 27.3
-    /// a help tag has no label or value, so its words are unit tested
-    /// where the package builds them (`ModeGuide.rungHelp`, `CardKey`),
-    /// and a tag is told from another left showing by where it comes up:
-    /// across the pointer, which `hover()` rests on the element's middle,
-    /// just under it, or just over it where the screen's bottom edge has
-    /// no room, as on CI's 1024-point display, where AppKit also moves a
-    /// tag left from a right edge.
+    /// Whether `element`'s help tag comes up, the pointer resting on it,
+    /// saying `words` where XCUI reads them. On macOS 27.3 a help tag has
+    /// no label or value, so its words are unit tested where the package
+    /// builds them (`ModeGuide.rungHelp`, `CardKey`), and a tag is told
+    /// from another left showing by where it comes up: across the
+    /// pointer, which `hover()` rests on the element's middle, just under
+    /// it, or just over it where the screen's bottom edge has no room, as
+    /// on CI's 1024-point display, where AppKit also moves a tag left
+    /// from a right edge.
+    ///
+    /// About 15 seconds after launch, AppKit connects the window's zoom
+    /// button afresh to the process that draws its tiling menu. A tag
+    /// still waiting to show then never comes, nor after the pointer
+    /// moves within the window, only once it has left the window and come
+    /// back: on CI (2026-12-31), and here with the hover moved to that
+    /// moment, where moving the pointer 4 or 60 points off the element
+    /// and back brought no tag. So where none has come within AppKit's
+    /// delay, the pointer leaves the window over its top edge and rests
+    /// on the element again, and the tag has `timeout` more to come.
     @MainActor
     func showsHelpTag(
         of element: XCUIElement, saying words: String, within timeout: TimeInterval
     ) -> Bool {
         let pointer = CGPoint(x: element.frame.midX, y: element.frame.midY)
-        return eventually(within: timeout, for: "\(element)'s help tag") {
-            helpTags.allElementsBoundByIndex.contains { tag in
-                let frame = tag.frame
-                let across = (frame.minX - 4...frame.maxX + 4).contains(pointer.x)
-                let near =
-                    (0...40).contains(frame.minY - pointer.y)
-                    || (0...40).contains(pointer.y - frame.maxY)
-                return across && near && tag.says(words)
-            }
+        let cameFirst = eventually(within: Self.helpTagDelay, for: "\(element)'s help tag") {
+            hasHelpTag(across: pointer, saying: words)
+        }
+        if cameFirst { return true }
+        let underPointer = windows.allElementsBoundByIndex.first { $0.frame.contains(pointer) }
+        guard let window = underPointer else { return false }
+        element.restPointerAgain(leaving: window)
+        return eventually(within: timeout, for: "\(element)'s help tag, rested on again") {
+            hasHelpTag(across: pointer, saying: words)
+        }
+    }
+
+    /// AppKit's delay before a help tag shows, with room: 1.7 s here and
+    /// 1.9 s on CI (2026-12-31).
+    private static let helpTagDelay: TimeInterval = 3
+
+    /// Whether a help tag saying `words` shows across `pointer`, just
+    /// under it or just over it.
+    @MainActor
+    private func hasHelpTag(across pointer: CGPoint, saying words: String) -> Bool {
+        helpTags.allElementsBoundByIndex.contains { tag in
+            let frame = tag.frame
+            let across = (frame.minX - 4...frame.maxX + 4).contains(pointer.x)
+            let near =
+                (0...40).contains(frame.minY - pointer.y)
+                || (0...40).contains(pointer.y - frame.maxY)
+            return across && near && tag.says(words)
         }
     }
 }
 
 extension XCUIElement {
+    /// Moves the pointer out of `window`, just over its top edge, and
+    /// back onto the element's middle, which lets AppKit show the
+    /// element's help tag again.
+    @MainActor
+    fileprivate func restPointerAgain(leaving window: XCUIElement) {
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: -10))
+            .hover()
+        hover()
+    }
+
     /// Whether the element's label or value is `words`, or it has neither,
     /// as a help tag on macOS 27.3 doesn't.
     @MainActor

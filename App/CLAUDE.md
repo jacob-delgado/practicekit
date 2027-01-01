@@ -1094,8 +1094,13 @@ the flow, and its doc comment lists what else it checks along the way.
   on the element's middle, just under it, or just over it where the
   screen's bottom edge has no room, as on CI's 1024-point display, where
   AppKit also moves a tag left from a right edge. Where XCUI reads a
-  tag's words, the helper checks them too. Move it to `Waits.swift`
-  when a second feature needs it.
+  tag's words, the helper checks them too. About 15 seconds after
+  launch AppKit connects the window's zoom button afresh to the process
+  that draws its tiling menu, and a tag then waiting to show comes only
+  once the pointer has left the window and come back (CI, 2026-12-31):
+  where none came in AppKit's delay, the helper moves the pointer out of
+  the window and back. Wait for a tag only through it. Move it to
+  `Waits.swift` when a second feature needs it.
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - Match a text's words by `label == %@ OR value == %@`, as macOS gives
