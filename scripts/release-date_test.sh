@@ -152,6 +152,10 @@ expect_output 2 "a repository that could be a flag prints the usage" "Usage:" \
   "${dating[@]}" -X/POST
 expect_output 2 "a tag that starts like a flag prints the usage" "Usage:" \
   "${dating[@]}" apple/swift-syntax -XPOST
+expect_output 2 "a tag that climbs out of the tags path prints the usage" "Usage:" \
+  "${dating[@]}" apple/swift-syntax ../../../actions/runs
+expect_output 2 "a repository that climbs out of its path prints the usage" "Usage:" \
+  "${dating[@]}" ../..
 expect_output 2 "a tag with a space prints the usage" "Usage:" \
   "${dating[@]}" apple/swift-syntax "1.2.3 --method"
 expect_output 2 "no arguments print the usage" "Usage:" "${script}"

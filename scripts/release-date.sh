@@ -33,9 +33,10 @@ usage() {
 
 (($# == 1 || $# == 2)) || usage
 # GitHub's own characters for an owner and a repository, and a tag that
-# can't start like a flag.
-[[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$1" != -* ]] || usage
-[[ $# == 1 || "$2" =~ ^[A-Za-z0-9_.+][A-Za-z0-9_.+/-]*$ ]] || usage
+# can't start like a flag; neither may hold "..", which would climb out
+# of the path asked for (git refuses it in a tag too).
+[[ "$1" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$1" != -* && "$1" != *..* ]] || usage
+[[ $# == 1 || ("$2" =~ ^[A-Za-z0-9_.+][A-Za-z0-9_.+/-]*$ && "$2" != *..*) ]] || usage
 readonly repo="$1" asked_tag="${2:-}"
 readonly gh="${GH:-gh}"
 readonly unverified=3
