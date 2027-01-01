@@ -3,9 +3,12 @@
 # Tests for merge-when-green.sh, with a stand-in for gh that answers each
 # kind of question in JSON from numbered files, one a look, the last
 # repeated, and applies the script's own -q filter with jq: a green pull
-# request merged, one already closed, a moved head, a failed job, a
-# cancelled run's red checks, a UI part left to its rerun, a branch behind
-# main, and a red nightly run, found and not found.
+# request merged; one merged or closed already; the release pull request
+# and one into another branch, refused; a moved head; a failed job; a
+# cancelled run's red checks; a UI part left to its rerun; a pending
+# check, an older run's green gate and a newest run not yet green, waited
+# for; the questions a look asks; a branch behind main; a red nightly run,
+# found and not found; and gh failing for a moment.
 #
 # Usage:
 #   scripts/merge-when-green_test.sh
@@ -23,17 +26,14 @@ readonly sha=0123456789abcdef0123456789abcdef01234567
 # The stand-in for gh. Each kind of question answers with the file
 # ${answers}/<kind>.<n> for its nth asking, or its last one, through the
 # question's -q filter; an answer of !gh-fails fails as gh does when it
-# can't reach GitHub. `run view <id>` answers from the runs the last
-# `run list --commit` was given, without counting as an asking. A merge
-# writes what it was asked into ${answers}/merged. Every call is counted in
-# ${answers}/calls.
+# can't reach GitHub. A merge writes what it was asked into
+# ${answers}/merged. Every call is counted in ${answers}/calls.
 fake_gh="${workdir}/gh"
 cat >"${fake_gh}" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"${ANSWERS}/calls"
 filter=.
-run=""
 previous=""
 for arg in "$@"; do
   case "${previous}" in -q | --jq) filter="${arg}" ;; esac
@@ -42,7 +42,6 @@ done
 case "$*" in
   "pr view"*) kind=pr ;;
   "pr checks"*) kind=checks ;;
-  "run view "[0-9]*) kind=runs run="$3" ;;
   "run list"*"--commit"*) kind=runs ;;
   "api repos/{owner}/{repo}/actions/workflows/ci.yml"*) kind=workflow ;;
   "api repos/{owner}/{repo}/compare/main..."*) kind=behind ;;
@@ -54,10 +53,8 @@ case "$*" in
 esac
 count_file="${ANSWERS}/${kind}.count"
 count="$(cat "${count_file}" 2>/dev/null || echo 0)"
-if [[ -z "${run}" ]]; then
-  count=$((count + 1))
-  echo "${count}" >"${count_file}"
-fi
+count=$((count + 1))
+echo "${count}" >"${count_file}"
 while (( count > 1 )) && [[ ! -e "${ANSWERS}/${kind}.${count}" ]]; do
   count=$((count - 1))
 done
@@ -66,11 +63,7 @@ if [[ "$(cat "${answer_file}")" == '!gh-fails' ]]; then
   echo "error connecting to api.github.com" >&2
   exit 1
 fi
-if [[ -n "${run}" ]]; then
-  jq -r ".[] | select(.databaseId == ${run}) | ${filter}" "${answer_file}"
-else
-  jq -r "${filter}" "${answer_file}"
-fi
+jq -r "${filter}" "${answer_file}"
 EOF
 chmod +x "${fake_gh}"
 readonly fake_gh
@@ -207,8 +200,8 @@ expect_output 1 "a failed job stops the wait" "failed: lint" \
   not_merged "${merging[@]}"
 
 green
-checks $'fail\tci-gate\t6\nfail\tlint\t6\npass\tci-gate\t7'
-runs $'7 completed success ci\n6 completed cancelled ci'
+checks $'fail\tDependency review\t6\npass\tci-gate\t7\npass\tlint\t7'
+runs $'7 completed success ci\n6 completed cancelled other'
 expect_output pass "a cancelled run's red checks are passed over" "merged #12" \
   merged_as_asked "${merging[@]}"
 
@@ -228,6 +221,11 @@ green
 checks $'pass\tci-gate\t7\npending\tScope\t8\npending\tLint, unit tests and coverage\t8'
 runs $'8 in_progress - ci\n7 completed success ci'
 expect_output 1 "an older run's green gate doesn't merge while a newer run goes" \
+  "stopped waiting for ci-gate after 3 looks" not_merged "${merging[@]}"
+
+green
+runs '7 queued - ci'
+expect_output 1 "a newest run queued again, its old green gate showing, is waited for" \
   "stopped waiting for ci-gate after 3 looks" not_merged "${merging[@]}"
 
 green
