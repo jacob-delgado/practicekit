@@ -42,7 +42,9 @@ done
 case "$*" in
   "pr view"*) kind=pr ;;
   "pr checks"*) kind=checks ;;
-  "pr list"*) kind=stacked ;;
+  # Only the pull requests based on this one's head branch, as the
+  # pull request the tests view names it, are its stack.
+  "pr list --base fix/tempo "*) kind=stacked ;;
   "run list"*"--commit"*) kind=runs ;;
   "api repos/{owner}/{repo}/actions/workflows/ci.yml"*) kind=workflow ;;
   "api repos/{owner}/{repo}/compare/main..."*) kind=behind ;;
