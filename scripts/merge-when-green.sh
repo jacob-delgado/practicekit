@@ -16,7 +16,9 @@
 #
 # It never merges the release pull request (release-please's branch, or
 # the autorelease: pending label): merging it tags and publishes a
-# release, which is the maintainer's to do (CLAUDE.md).
+# release, which is the maintainer's to do (CLAUDE.md). Nor any pull
+# request of a stack: one into another branch, or the bottom, into main,
+# with another open pull request based on it, which would land alone.
 #
 # A label (ui-tests, full-ci) starts a newer run of the same commit, and an
 # older run's green gate still shows until the new one reports, so only
@@ -30,8 +32,8 @@
 # NIGHTLY_CAUSE_FIXED=<run id>; a newer red run holds it again.
 #
 # GitHub allows 5,000 API requests an hour, shared by every gh on the Mac.
-# A look asks three questions (two more once it's green) every two and a
-# half minutes: about 75 an hour, so a stack's merges and watchers waiting
+# A look asks four questions (two more once it's green) every two and a
+# half minutes: about 100 an hour, so several merges and watchers waiting
 # at once stay far under the limit.
 #
 # Seams: GH replaces gh; MERGE_POLL replaces the 150 seconds between
@@ -135,6 +137,16 @@ for ((look = 1; look <= looks; look++)); do
   # whole, into main, with gh stack merge.
   if [[ "${base}" != main ]]; then
     echo "merge-when-green: #${pr} merges into ${base}, not main; a stack lands with gh stack merge" >&2
+    exit 1
+  fi
+  # A stack's bottom merges into main, and would land without the rest.
+  if ! stacked="$("${gh}" pr list --base "${branch}" --state open --json number \
+    -q '[.[].number | "#\(.)"] | join(", ")')"; then
+    sleep "${poll}"
+    continue
+  fi
+  if [[ -n "${stacked}" ]]; then
+    echo "merge-when-green: #${pr} is the base of ${stacked}; a stack lands whole, with gh stack merge" >&2
     exit 1
   fi
   if [[ "${head}" != "${sha}" ]]; then
